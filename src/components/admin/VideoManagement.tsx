@@ -59,7 +59,11 @@ import axios from "axios";
 import { useTranslation } from "react-i18next";
 import _ from "lodash";
 import YouTube, { YouTubePlayer } from "react-youtube";
-import { autoMergeTranscriptItems, formatTimestamp } from "@/utils/util";
+import {
+  autoMergeTranscriptItems,
+  formatTimestamp,
+  findTextSplitOffset,
+} from "@/utils/util";
 import {
   VideoPlaybackController,
   VideoPlaybackState,
@@ -598,6 +602,7 @@ const TranscriptItemCard: React.FC<{
   onDeleteRow: () => void;
   onSelect: (selected: boolean) => void;
   onSplit: (head: string, tail: string) => void;
+  onSplitAtPlayhead: () => void;
 }> = ({
   item,
   index,
@@ -624,6 +629,7 @@ const TranscriptItemCard: React.FC<{
   onDeleteRow,
   onSelect,
   onSplit,
+  onSplitAtPlayhead,
 }) => {
   const [editingText, setEditingText] = useState(item.transcript);
   // Caret offset inside the textarea, used as the split point
@@ -660,6 +666,11 @@ const TranscriptItemCard: React.FC<{
     caretPos !== null &&
     editingText.slice(0, caretPos).trim().length > 0 &&
     editingText.slice(caretPos).trim().length > 0;
+
+  // Outside edit mode the split point comes from the playhead instead of a
+  // caret, so the row only needs enough text to divide in two.
+  const canSplitAtPlayhead = item.transcript.trim().split(/\s+/).length > 1 ||
+    item.transcript.trim().length > 1;
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -930,6 +941,15 @@ const TranscriptItemCard: React.FC<{
               >
                 <EditOutlined className="mr-1" />
                 Edit
+              </button>
+              <button
+                onClick={onSplitAtPlayhead}
+                disabled={!canSplitAtPlayhead}
+                title="Split this row at the current playback position"
+                className="px-3 py-1 text-sm rounded bg-amber-500 text-white hover:bg-amber-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ScissorOutlined className="mr-1" />
+                Split
               </button>
               <button
                 onClick={onAddRow}
@@ -2191,13 +2211,13 @@ const VideoManagement: React.FC = () => {
     }
   };
 
-  // Split a row in two at the caret position, keeping the original time span.
-  // The cut point is interpolated by character count, so it still needs
-  // fine-tuning with Record/±0.05s afterwards.
-  const splitRowAtCaret = (
+  // Replace a row with two rows that divide its time span at `cut`.
+  const splitRowAtTime = (
     record: TranscriptItem,
     head: string,
-    tail: string
+    tail: string,
+    cut: number,
+    note?: string
   ) => {
     const currentIndex = currentTranscript.findIndex(
       (item) => item.start === record.start && item.end === record.end
@@ -2211,18 +2231,6 @@ const VideoManagement: React.FC = () => {
     ]);
 
     const row = currentTranscript[currentIndex];
-    const span = row.end - row.start;
-    const ratio = head.length / (head.length + tail.length);
-    // Interpolate the cut, then keep it strictly inside the span. The clamp
-    // margin shrinks for very short rows so it can never invert the range.
-    const margin = Math.min(0.05, span / 4);
-    const cut = Number(
-      Math.min(
-        Math.max(row.start + span * ratio, row.start + margin),
-        row.end - margin
-      ).toFixed(2)
-    );
-
     const newData = currentTranscript.map((item) => ({ ...item }));
     newData.splice(
       currentIndex,
@@ -2234,8 +2242,73 @@ const VideoManagement: React.FC = () => {
     setCurrentTranscript(newData);
     setEditingKey("");
     message.success(
-      `Split into two rows at ${formatTime(cut)} - adjust the times if needed`
+      `Split into two rows at ${formatTime(cut)}${note ? ` - ${note}` : ""}`
     );
+  };
+
+  // Split at the caret while editing. No playhead is involved here, so the cut
+  // time is interpolated by character count and still needs fine-tuning.
+  const splitRowAtCaret = (
+    record: TranscriptItem,
+    head: string,
+    tail: string
+  ) => {
+    const span = record.end - record.start;
+    const ratio = head.length / (head.length + tail.length);
+    // Keep the cut strictly inside the span. The clamp margin shrinks for very
+    // short rows so it can never invert the range.
+    const margin = Math.min(0.05, span / 4);
+    const cut = Number(
+      Math.min(
+        Math.max(record.start + span * ratio, record.start + margin),
+        record.end - margin
+      ).toFixed(2)
+    );
+
+    splitRowAtTime(record, head, tail, cut, "adjust the times if needed");
+  };
+
+  // Split a row at the current playback position. The cut time is exact
+  // because it comes from the player; the text offset is derived from where
+  // the playhead sits within the row and snapped to a word boundary.
+  const splitRowAtPlayhead = (record: TranscriptItem) => {
+    const playhead = getCurrentVideoTime();
+    const span = record.end - record.start;
+
+    if (span <= 0) {
+      message.warning("This row has no duration to split");
+      return;
+    }
+
+    // Require the playhead to sit inside the row, with a small margin so
+    // neither half ends up empty
+    const margin = Math.min(0.05, span / 4);
+    if (
+      playhead <= record.start + margin ||
+      playhead >= record.end - margin
+    ) {
+      message.warning(
+        `Play this row and pause where it should break (playhead is at ${formatTime(
+          playhead
+        )}, row is ${formatTime(record.start)} - ${formatTime(record.end)})`
+      );
+      return;
+    }
+
+    const ratio = (playhead - record.start) / span;
+    const trimmed = record.transcript.trim();
+    const offset = findTextSplitOffset(trimmed, ratio);
+
+    if (offset === null) {
+      message.warning("This row's text cannot be split in two");
+      return;
+    }
+
+    const head = trimmed.slice(0, offset).trim();
+    const tail = trimmed.slice(offset).trim();
+    const cut = Number(playhead.toFixed(2));
+
+    splitRowAtTime(record, head, tail, cut);
   };
 
   // Delete current row
@@ -4647,6 +4720,7 @@ const VideoManagement: React.FC = () => {
                         onSplit={(head, tail) =>
                           splitRowAtCaret(item, head, tail)
                         }
+                        onSplitAtPlayhead={() => splitRowAtPlayhead(item)}
                         onDeleteRow={() => deleteCurrentRow(item)}
                         onSelect={(selected) =>
                           handleTranscriptSelection(item, selected)

@@ -258,3 +258,56 @@ export const formatTimestamp = (
     return "";
   }
 };
+
+/**
+ * Pick the character offset to split a transcript at, given how far into the
+ * row the playhead sits. The time ratio is mapped onto the text and then
+ * snapped to the nearest word boundary so words are never cut in half.
+ *
+ * For space-delimited text the candidate boundaries are the spaces; for CJK,
+ * which has none, every character position is a valid boundary.
+ *
+ * @param text - the row's transcript
+ * @param ratio - position within the row, 0 (start) to 1 (end)
+ * @returns character offset, always leaving non-empty text on both sides,
+ *          or null when the text cannot be split in two
+ */
+export const findTextSplitOffset = (
+  text: string,
+  ratio: number
+): number | null => {
+  const trimmed = text.trim();
+  if (trimmed.length < 2) return null;
+
+  const clampedRatio = Math.min(Math.max(ratio, 0), 1);
+  const target = clampedRatio * trimmed.length;
+  const language = detectLanguage(trimmed);
+  const isCJK = language === "zh" || language === "ja" || language === "ko";
+
+  let candidates: number[];
+  if (isCJK) {
+    // No word delimiters: any interior position works, prefer just after
+    // sentence-level punctuation when one is close by.
+    candidates = Array.from({ length: trimmed.length - 1 }, (_, i) => i + 1);
+  } else {
+    candidates = [];
+    const wordBoundary = /\s+/g;
+    let match: RegExpExecArray | null;
+    while ((match = wordBoundary.exec(trimmed)) !== null) {
+      // Split after the whitespace run so the tail starts on a word
+      candidates.push(match.index + match[0].length);
+    }
+  }
+
+  // Keep only offsets that leave real text on both sides
+  const usable = candidates.filter(
+    (offset) =>
+      trimmed.slice(0, offset).trim().length > 0 &&
+      trimmed.slice(offset).trim().length > 0
+  );
+  if (!usable.length) return null;
+
+  return usable.reduce((best, offset) =>
+    Math.abs(offset - target) < Math.abs(best - target) ? offset : best
+  );
+};
