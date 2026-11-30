@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import {
   Form,
   Select,
@@ -683,6 +689,7 @@ const TranscriptItemCard: React.FC<{
 
   return (
     <div
+      data-segment-key={`${item.start}-${item.end}`}
       className={`bg-white dark:bg-gray-800 rounded-lg border p-4 mb-4 transition-all duration-200 hover:shadow-md ${
         isSelected
           ? "border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-900/20"
@@ -1011,6 +1018,10 @@ const VideoManagement: React.FC = () => {
   const [isEditVideoModalVisible, setIsEditVideoModalVisible] = useState(false);
   const [editingVideo, setEditingVideo] = useState<Video | null>(null);
   const [isUpdatingVideo, setIsUpdatingVideo] = useState(false);
+
+  // Scroll container for the transcript cards, used to keep a row visually
+  // anchored when splitting changes the list height above it
+  const transcriptListRef = useRef<HTMLDivElement | null>(null);
 
   // YouTube Player related states
   const [youtubePlayer, setYoutubePlayer] = useState<YouTubePlayer | null>(
@@ -2239,11 +2250,39 @@ const VideoManagement: React.FC = () => {
       { start: cut, end: row.end, transcript: tail }
     );
 
+    // The row becomes two cards, so everything below it shifts down by roughly
+    // one card height. Record where the row sits on screen now and restore that
+    // offset after the re-render, otherwise the unchanged scrollTop would leave
+    // the viewport showing the second half with the first pushed out of sight.
+    const container = transcriptListRef.current;
+    const anchor = container?.querySelector<HTMLElement>(
+      `[data-segment-key="${row.start}-${row.end}"]`
+    );
+    const offsetBefore = anchor
+      ? anchor.getBoundingClientRect().top -
+        container!.getBoundingClientRect().top
+      : null;
+
     setCurrentTranscript(newData);
     setEditingKey("");
     message.success(
       `Split into two rows at ${formatTime(cut)}${note ? ` - ${note}` : ""}`
     );
+
+    if (offsetBefore === null || !container) return;
+
+    // The head keeps the original start, so its key identifies it after the split
+    const headKey = `${row.start}-${cut}`;
+    requestAnimationFrame(() => {
+      const headCard = container.querySelector<HTMLElement>(
+        `[data-segment-key="${headKey}"]`
+      );
+      if (!headCard) return;
+      const offsetAfter =
+        headCard.getBoundingClientRect().top -
+        container.getBoundingClientRect().top;
+      container.scrollTop += offsetAfter - offsetBefore;
+    });
   };
 
   // Split at the caret while editing. No playhead is involved here, so the cut
@@ -4627,6 +4666,7 @@ const VideoManagement: React.FC = () => {
             >
               {/* Card-Based Transcript Editor */}
               <div
+                ref={transcriptListRef}
                 className="flex-1 overflow-y-auto px-4 py-2 space-y-4"
                 style={{ maxHeight: "calc(85vh - 320px)" }}
               >
