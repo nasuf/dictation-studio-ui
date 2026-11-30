@@ -42,6 +42,7 @@ import {
   EyeOutlined,
   EyeInvisibleOutlined,
   BarChartOutlined,
+  ScissorOutlined,
 } from "@ant-design/icons";
 import { api } from "@/api/api";
 import getYoutubeId from "get-youtube-id";
@@ -596,6 +597,7 @@ const TranscriptItemCard: React.FC<{
   onAddRow: () => void;
   onDeleteRow: () => void;
   onSelect: (selected: boolean) => void;
+  onSplit: (head: string, tail: string) => void;
 }> = ({
   item,
   index,
@@ -621,11 +623,15 @@ const TranscriptItemCard: React.FC<{
   onAddRow,
   onDeleteRow,
   onSelect,
+  onSplit,
 }) => {
   const [editingText, setEditingText] = useState(item.transcript);
+  // Caret offset inside the textarea, used as the split point
+  const [caretPos, setCaretPos] = useState<number | null>(null);
 
   useEffect(() => {
     setEditingText(item.transcript);
+    setCaretPos(null);
   }, [item.transcript, isEditing]);
 
   const handleSave = () => {
@@ -637,6 +643,23 @@ const TranscriptItemCard: React.FC<{
       onEdit();
     }
   };
+
+  // Split at the caret: text before it stays, text after it moves to a new row
+  const splitAtCaret = () => {
+    if (caretPos === null) return;
+    const head = editingText.slice(0, caretPos).trim();
+    const tail = editingText.slice(caretPos).trim();
+    if (!head || !tail) {
+      message.warning("Place the cursor where both sides have text");
+      return;
+    }
+    onSplit(head, tail);
+  };
+
+  const canSplit =
+    caretPos !== null &&
+    editingText.slice(0, caretPos).trim().length > 0 &&
+    editingText.slice(caretPos).trim().length > 0;
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -816,7 +839,19 @@ const TranscriptItemCard: React.FC<{
           {isEditing ? (
             <textarea
               value={editingText}
-              onChange={(e) => setEditingText(e.target.value)}
+              onChange={(e) => {
+                setEditingText(e.target.value);
+                setCaretPos(e.target.selectionStart);
+              }}
+              onSelect={(e) =>
+                setCaretPos((e.target as HTMLTextAreaElement).selectionStart)
+              }
+              onKeyUp={(e) =>
+                setCaretPos((e.target as HTMLTextAreaElement).selectionStart)
+              }
+              onClick={(e) =>
+                setCaretPos((e.target as HTMLTextAreaElement).selectionStart)
+              }
               className="w-full h-20 p-2 border-none outline-none resize-none bg-transparent text-gray-900 dark:text-gray-100"
               placeholder="Enter transcript text..."
               autoFocus
@@ -842,6 +877,15 @@ const TranscriptItemCard: React.FC<{
               >
                 <CheckOutlined className="mr-1" />
                 Save
+              </button>
+              <button
+                onClick={splitAtCaret}
+                disabled={!canSplit}
+                title="Place the cursor at the break point, then split this row in two"
+                className="px-3 py-1 text-sm rounded bg-amber-500 text-white hover:bg-amber-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ScissorOutlined className="mr-1" />
+                Split Here
               </button>
               <button
                 onClick={onCancel}
@@ -2080,10 +2124,15 @@ const VideoManagement: React.FC = () => {
 
   // Add new row below the current row
   const addNewRowBelow = (record: TranscriptItem) => {
-    // Save current state to history for undo functionality
-    setTranscriptHistory([...transcriptHistory, [...currentTranscript]]);
+    // Deep-copy the snapshot: this function mutates nextRow.start below, and a
+    // shallow copy would let that write reach the history entry too, leaving
+    // Undo unable to restore the next row's original start time.
+    setTranscriptHistory([
+      ...transcriptHistory,
+      currentTranscript.map((item) => ({ ...item })),
+    ]);
 
-    const newData = [...currentTranscript];
+    const newData = currentTranscript.map((item) => ({ ...item }));
     const currentIndex = newData.findIndex(
       (item) => item.start === record.start
     );
@@ -2140,6 +2189,53 @@ const VideoManagement: React.FC = () => {
         )} - ${formatTime(newEndTime)})`
       );
     }
+  };
+
+  // Split a row in two at the caret position, keeping the original time span.
+  // The cut point is interpolated by character count, so it still needs
+  // fine-tuning with Record/±0.05s afterwards.
+  const splitRowAtCaret = (
+    record: TranscriptItem,
+    head: string,
+    tail: string
+  ) => {
+    const currentIndex = currentTranscript.findIndex(
+      (item) => item.start === record.start && item.end === record.end
+    );
+    if (currentIndex === -1) return;
+
+    // Deep-copy the snapshot so later edits cannot mutate it through shared refs
+    setTranscriptHistory([
+      ...transcriptHistory,
+      currentTranscript.map((item) => ({ ...item })),
+    ]);
+
+    const row = currentTranscript[currentIndex];
+    const span = row.end - row.start;
+    const ratio = head.length / (head.length + tail.length);
+    // Interpolate the cut, then keep it strictly inside the span. The clamp
+    // margin shrinks for very short rows so it can never invert the range.
+    const margin = Math.min(0.05, span / 4);
+    const cut = Number(
+      Math.min(
+        Math.max(row.start + span * ratio, row.start + margin),
+        row.end - margin
+      ).toFixed(2)
+    );
+
+    const newData = currentTranscript.map((item) => ({ ...item }));
+    newData.splice(
+      currentIndex,
+      1,
+      { start: row.start, end: cut, transcript: head },
+      { start: cut, end: row.end, transcript: tail }
+    );
+
+    setCurrentTranscript(newData);
+    setEditingKey("");
+    message.success(
+      `Split into two rows at ${formatTime(cut)} - adjust the times if needed`
+    );
   };
 
   // Delete current row
@@ -4548,6 +4644,9 @@ const VideoManagement: React.FC = () => {
                           fineTuneEndTime(segmentKey, delta)
                         }
                         onAddRow={() => addNewRowBelow(item)}
+                        onSplit={(head, tail) =>
+                          splitRowAtCaret(item, head, tail)
+                        }
                         onDeleteRow={() => deleteCurrentRow(item)}
                         onSelect={(selected) =>
                           handleTranscriptSelection(item, selected)
