@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import { Layout, message } from "antd";
 import { I18nextProvider, useTranslation } from "react-i18next";
@@ -65,10 +65,20 @@ const App: React.FC = () => {
     setIsDarkMode(!isDarkMode);
   };
 
+  // Access token of the Supabase session we last exchanged for our own JWT
+  const syncedSessionTokenRef = useRef<string | null>(null);
+
   useEffect(() => {
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        if (event === "SIGNED_IN" && session) {
+        // On page load Supabase restores the session before this listener is attached,
+        // so a returning user only gets INITIAL_SESSION, not SIGNED_IN.
+        if (
+          (event === "SIGNED_IN" || event === "INITIAL_SESSION") &&
+          session &&
+          syncedSessionTokenRef.current !== session.access_token
+        ) {
+          syncedSessionTokenRef.current = session.access_token;
           const user_metadata = session.user.user_metadata;
           const app_metadata = session.user.app_metadata;
           const provider = app_metadata.provider;
