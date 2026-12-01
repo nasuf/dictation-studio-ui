@@ -31,6 +31,10 @@ import {
 import { ScrollableContainer } from "@/components/dictation/video/Widget";
 import { formatTimestamp } from "../../utils/util";
 
+// ZPAY order tracking: poll every 3s, give up after 15 minutes
+const ZPAY_POLL_INTERVAL_MS = 3000;
+const ZPAY_TRACKING_TIMEOUT_MS = 15 * 60 * 1000;
+
 const LoadingIcon: React.FC = () => {
   const { t } = useTranslation();
   return (
@@ -670,11 +674,15 @@ export const UpgradePlan: React.FC = () => {
   const [verifyForm] = Form.useForm();
   const [activeTab, setActiveTab] = useState("code");
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
-  const [statusPollingInterval, setStatusPollingInterval] =
-    useState<NodeJS.Timeout | null>(null);
-  const [countdown, setCountdown] = useState<number | null>(null);
-  const [countdownInterval, setCountdownInterval] =
-    useState<NodeJS.Timeout | null>(null);
+  const [zpayPaymentUrl, setZPayPaymentUrl] = useState<string | null>(null);
+  const [paymentPopupBlocked, setPaymentPopupBlocked] = useState(false);
+  const [paymentWindowClosed, setPaymentWindowClosed] = useState(false);
+  const zpayPollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const zpayWindowTimerRef = useRef<ReturnType<typeof setInterval> | null>(
+    null
+  );
+  // The active order's status check; null when no order is being tracked
+  const zpayCheckRef = useRef<(() => void) | null>(null);
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [paymentHistoryLoading, setPaymentHistoryLoading] = useState(false);
   const navigate = useNavigate();
@@ -724,124 +732,93 @@ export const UpgradePlan: React.FC = () => {
     }
   };
 
-  // Poll ZPAY order status with exponential backoff
-  const pollZPayOrderStatus = async (
-    orderId: string,
-    attempt: number = 1,
-    maxAttempts: number = 20
-  ): Promise<ZPayOrderStatus> => {
-    try {
-      const response = await api.getZPayOrderStatus(orderId);
-      const status = response.data;
-
-      // If payment is completed or failed, return immediately
-      if (
-        status.status === "paid" ||
-        status.status === "failed" ||
-        status.status === "expired"
-      ) {
-        return status;
-      }
-
-      // If still pending and we haven't reached max attempts, retry with exponential backoff
-      if (attempt < maxAttempts) {
-        const delay = Math.min(1000 * Math.pow(1.5, attempt), 10000); // Cap at 10 seconds
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        return pollZPayOrderStatus(orderId, attempt + 1, maxAttempts);
-      }
-
-      return status;
-    } catch (error) {
-      console.error("Error polling order status:", error);
-      throw error;
-    }
-  };
-
-  // Start status polling for ZPAY orders with improved error handling
-  const startStatusPolling = (
-    orderId: string,
-    windowCloseChecker?: NodeJS.Timeout
-  ) => {
-    const interval = setInterval(async () => {
-      try {
-        const status = await pollZPayOrderStatus(orderId);
-
-        // Handle any definitive status (not pending)
-        if (status.status !== "pending") {
-          // Stop polling
-          clearInterval(interval);
-          setStatusPollingInterval(null);
-
-          // Clean up window close checker
-          if (windowCloseChecker) {
-            clearInterval(windowCloseChecker);
-          }
-
-          // Close modal
-          setIsLoading(false);
-          setCurrentOrderId(null);
-
-          if (status.status === "paid") {
-            // Payment successful
-            message.success(t("paymentSuccessful"));
-
-            // Update user info in global state
-            if (status.userInfo) {
-              dispatch(setUser(status.userInfo));
-              // Store updated user info in localStorage
-              localStorage.setItem(USER_KEY, JSON.stringify(status.userInfo));
-            }
-
-            // Refresh the page to show updated plan
-            window.location.reload();
-          } else if (
-            status.status === "failed" ||
-            status.status === "expired"
-          ) {
-            // Payment failed
-            message.error(t("paymentFailed"));
-          } else {
-            // Unknown status
-            message.warning(`${t("paymentStatus")}: ${status.status}`);
-          }
-        }
-      } catch (error) {
-        console.error("Error polling order status:", error);
-        // On error, continue polling but don't close modal yet
-        message.error(t("errorCheckingPaymentStatus"));
-      }
-    }, 3000); // Poll every 3 seconds
-
-    setStatusPollingInterval(interval);
-
-    // Stop polling after 10 minutes
-    setTimeout(() => {
-      if (interval) {
-        clearInterval(interval);
-        setStatusPollingInterval(null);
-        setIsLoading(false);
-        setCurrentOrderId(null);
-        message.warning(t("paymentTimeout"));
-      }
-      if (windowCloseChecker) {
-        clearInterval(windowCloseChecker);
-      }
-    }, 600000); // 10 minutes
-  };
-
-  // Cancel payment processing
-  const cancelPayment = () => {
-    if (statusPollingInterval) {
-      clearInterval(statusPollingInterval);
-      setStatusPollingInterval(null);
-    }
-    if (countdownInterval) {
-      clearInterval(countdownInterval);
-      setCountdownInterval(null);
-    }
+  const stopZPayTracking = () => {
+    if (zpayPollTimerRef.current) clearTimeout(zpayPollTimerRef.current);
+    if (zpayWindowTimerRef.current) clearInterval(zpayWindowTimerRef.current);
+    zpayPollTimerRef.current = null;
+    zpayWindowTimerRef.current = null;
+    zpayCheckRef.current = null;
     setIsLoading(false);
     setCurrentOrderId(null);
-    setCountdown(null);
+    setZPayPaymentUrl(null);
+    setPaymentPopupBlocked(false);
+    setPaymentWindowClosed(false);
+  };
+
+  const handleZPayPaid = (status: ZPayOrderStatus) => {
+    stopZPayTracking();
+    message.success(t("paymentSuccessful"));
+
+    // Update user info in global state and localStorage
+    if (status.userInfo) {
+      dispatch(setUser(status.userInfo));
+      localStorage.setItem(USER_KEY, JSON.stringify(status.userInfo));
+    }
+
+    // Refresh the page to show updated plan
+    window.location.reload();
+  };
+
+  // Poll a ZPAY order until it is paid or failed, the user cancels, or the
+  // time limit passes. Closing the payment window or returning to this tab
+  // triggers an immediate check instead of ending the wait.
+  const trackZPayOrder = (orderId: string, paymentWindow: Window | null) => {
+    const deadline = Date.now() + ZPAY_TRACKING_TIMEOUT_MS;
+    let inFlight = false;
+
+    const schedule = () => {
+      if (zpayPollTimerRef.current) clearTimeout(zpayPollTimerRef.current);
+      zpayPollTimerRef.current = setTimeout(check, ZPAY_POLL_INTERVAL_MS);
+    };
+
+    const check = async () => {
+      if (zpayCheckRef.current !== check || inFlight) return;
+      inFlight = true;
+      try {
+        const response = await api.getZPayOrderStatus(orderId);
+        const status: ZPayOrderStatus = response.data;
+        if (zpayCheckRef.current !== check) return;
+
+        if (status.status === "paid") {
+          handleZPayPaid(status);
+          return;
+        }
+        if (status.status === "failed" || status.status === "expired") {
+          stopZPayTracking();
+          message.error(t("paymentFailed"));
+          return;
+        }
+      } catch (error) {
+        // Network hiccups are expected while the user is paying, keep polling
+        console.error("Error polling order status:", error);
+      } finally {
+        inFlight = false;
+      }
+
+      if (zpayCheckRef.current !== check) return;
+      if (Date.now() >= deadline) {
+        stopZPayTracking();
+        message.info(t("paymentProcessTimeout"));
+        return;
+      }
+      schedule();
+    };
+
+    zpayCheckRef.current = check;
+    schedule();
+
+    if (paymentWindow) {
+      zpayWindowTimerRef.current = setInterval(() => {
+        if (paymentWindow.closed) {
+          if (zpayWindowTimerRef.current) {
+            clearInterval(zpayWindowTimerRef.current);
+          }
+          zpayWindowTimerRef.current = null;
+          setPaymentWindowClosed(true);
+          check();
+        }
+      }, 1000);
+    }
   };
 
   const handleSelectPayment = async (
@@ -851,6 +828,17 @@ export const UpgradePlan: React.FC = () => {
   ) => {
     // Set selected payment method
     setSelectedPayment(method);
+
+    // Open the payment window while still inside the click handler, before
+    // any await, so the browser does not treat it as an unsolicited popup
+    const paymentWindow =
+      paymentProvider === "zpay"
+        ? window.open(
+            "",
+            "zpay_payment",
+            "width=800,height=600,scrollbars=yes,resizable=yes"
+          )
+        : null;
 
     try {
       setIsLoading(true);
@@ -867,81 +855,19 @@ export const UpgradePlan: React.FC = () => {
           duration,
           method
         );
-        setCurrentOrderId(response.data.orderId);
+        const { orderId, paymentUrl } = response.data;
+        setCurrentOrderId(orderId);
+        setZPayPaymentUrl(paymentUrl);
 
-        // Open payment URL in new window
-        const paymentWindow = window.open(
-          response.data.paymentUrl,
-          "zpay_payment",
-          "width=800,height=600,scrollbars=yes,resizable=yes"
-        );
+        if (paymentWindow && !paymentWindow.closed) {
+          // Keep the payment page from reaching back into this tab
+          paymentWindow.opener = null;
+          paymentWindow.location.href = paymentUrl;
+        } else {
+          setPaymentPopupBlocked(true);
+        }
 
-        // Listen for window close (user returns)
-        const orderId = response.data.orderId; // Store orderId in closure
-        const checkClosed = setInterval(() => {
-          if (paymentWindow?.closed) {
-            clearInterval(checkClosed);
-
-            // Start countdown when window closes
-            setCountdown(30); // Set initial countdown value to 30 seconds
-            const countdownTimer = setInterval(() => {
-              setCountdown((prevCount) => {
-                if (prevCount === null || prevCount <= 1) {
-                  clearInterval(countdownTimer);
-                  setCountdownInterval(null);
-                  // Close popup and clean up when countdown ends
-                  setIsLoading(false);
-                  setCurrentOrderId(null);
-                  message.info(t("paymentProcessTimeout"));
-                  return null;
-                }
-                return prevCount - 1;
-              });
-            }, 1000);
-            setCountdownInterval(countdownTimer);
-
-            // Start polling immediately after window closes
-            pollZPayOrderStatus(orderId)
-              .then((status) => {
-                if (status.status === "paid") {
-                  // Payment was completed
-                  setIsLoading(false);
-                  setCurrentOrderId(null);
-                  message.success(t("paymentSuccessful"));
-
-                  // Update user info in global state and localStorage
-                  if (status.userInfo) {
-                    dispatch(setUser(status.userInfo));
-                    localStorage.setItem(
-                      USER_KEY,
-                      JSON.stringify(status.userInfo)
-                    );
-                  }
-
-                  // Refresh the page to show updated plan
-                  window.location.reload();
-                } else if (status.status === "pending") {
-                  // Start regular polling if still pending
-                  startStatusPolling(orderId);
-                  message.info(t("processingPayment"));
-                } else {
-                  // Payment failed or expired
-                  setIsLoading(false);
-                  setCurrentOrderId(null);
-                  message.error(t("paymentFailed"));
-                }
-              })
-              .catch((error) => {
-                console.error("Error checking payment status:", error);
-                setIsLoading(false);
-                setCurrentOrderId(null);
-                message.error(t("errorCheckingPaymentStatus"));
-              });
-          }
-        }, 1000);
-
-        // Start initial polling
-        startStatusPolling(orderId, checkClosed);
+        trackZPayOrder(orderId, paymentWindow);
       } else {
         // Stripe payment flow
         const response = await api.createStripeSession(
@@ -954,6 +880,7 @@ export const UpgradePlan: React.FC = () => {
       }
     } catch (error) {
       console.error("Error creating payment session:", error);
+      paymentWindow?.close();
       message.error(t("paymentInitFailed"));
       setIsLoading(false);
     }
@@ -1014,17 +941,27 @@ export const UpgradePlan: React.FC = () => {
     }
   }, [activeTab]);
 
-  // Cleanup on unmount
+  // Re-check a pending ZPAY order as soon as the user comes back to this tab
+  // (e.g. from the Alipay / WeChat app on mobile), and stop timers on unmount
   useEffect(() => {
-    return () => {
-      if (statusPollingInterval) {
-        clearInterval(statusPollingInterval);
-      }
-      if (countdownInterval) {
-        clearInterval(countdownInterval);
+    const pollTimer = zpayPollTimerRef;
+    const windowTimer = zpayWindowTimerRef;
+    const checkRef = zpayCheckRef;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        checkRef.current?.();
       }
     };
-  }, [statusPollingInterval, countdownInterval]);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+      if (pollTimer.current) clearTimeout(pollTimer.current);
+      if (windowTimer.current) clearInterval(windowTimer.current);
+      checkRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     // Verify payment session if session_id is in URL params
@@ -1698,55 +1635,6 @@ export const UpgradePlan: React.FC = () => {
         </div>
       </div>
 
-      {/* ZPAY Payment Processing Modal */}
-      <Modal
-        title={t("processingPayment")}
-        open={isLoading && currentOrderId !== null}
-        onCancel={cancelPayment}
-        footer={[
-          <Button key="cancel" onClick={cancelPayment}>
-            {t("cancel")}
-          </Button>,
-        ]}
-        closable={false}
-        width={480}
-        centered
-      >
-        <div className="text-center py-4">
-          <LoadingOutlined className="text-4xl text-blue-500 mb-4" />
-          <div className="mt-4">
-            <p className="text-lg font-medium dark:text-white mb-2">
-              {countdown !== null
-                ? t("waitingForPayment")
-                : t("pleaseCompletePayment")}
-            </p>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-              {t("orderId")}: {currentOrderId}
-            </p>
-            {countdown !== null ? (
-              <div className="mt-3">
-                <p className="text-sm text-orange-600 dark:text-orange-400 mb-2">
-                  {t("paymentWindowClosedWaiting")}
-                </p>
-                <div className="flex items-center justify-center space-x-2">
-                  <div className="w-8 h-8 rounded-full bg-orange-100 dark:bg-orange-900 flex items-center justify-center">
-                    <span className="text-orange-600 dark:text-orange-400 font-bold text-sm">
-                      {countdown}
-                    </span>
-                  </div>
-                  <span className="text-sm text-gray-600 dark:text-gray-400">
-                    {t("secondsRemaining")}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                {t("paymentDetectionMessage")}
-              </p>
-            )}
-          </div>
-        </div>
-      </Modal>
     </ScrollableContainer>
   );
 
@@ -1761,6 +1649,69 @@ export const UpgradePlan: React.FC = () => {
       <div className="block md:hidden h-full">
         {renderMobileView()}
       </div>
+
+      {/* ZPAY Payment Processing Modal (shared by both layouts) */}
+      <Modal
+        title={t("processingPayment")}
+        open={isLoading && currentOrderId !== null}
+        onCancel={stopZPayTracking}
+        footer={[
+          <Button key="cancel" onClick={stopZPayTracking}>
+            {t("cancel")}
+          </Button>,
+          <Button
+            key="check"
+            type="primary"
+            onClick={() => zpayCheckRef.current?.()}
+          >
+            {t("checkPaymentStatus")}
+          </Button>,
+        ]}
+        closable={false}
+        width={480}
+        centered
+      >
+        <div className="text-center py-4">
+          <LoadingOutlined className="text-4xl text-blue-500 mb-4" />
+          <div className="mt-4">
+            <p className="text-lg font-medium dark:text-white mb-2">
+              {paymentPopupBlocked
+                ? t("popupBlocked")
+                : paymentWindowClosed
+                ? t("waitingForPayment")
+                : t("pleaseCompletePayment")}
+            </p>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+              {t("orderId")}: {currentOrderId}
+            </p>
+            <p
+              className={`text-sm mb-3 ${
+                paymentWindowClosed
+                  ? "text-orange-600 dark:text-orange-400"
+                  : "text-gray-600 dark:text-gray-400"
+              }`}
+            >
+              {paymentWindowClosed
+                ? t("paymentWindowClosedWaiting")
+                : t("paymentDetectionMessage")}
+            </p>
+            {zpayPaymentUrl && (
+              <Button
+                type={paymentPopupBlocked ? "primary" : "link"}
+                href={zpayPaymentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  setPaymentPopupBlocked(false);
+                  setPaymentWindowClosed(false);
+                }}
+              >
+                {t("openPaymentPage")}
+              </Button>
+            )}
+          </div>
+        </div>
+      </Modal>
     </>
   );
 };
