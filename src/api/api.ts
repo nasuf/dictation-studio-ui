@@ -9,8 +9,13 @@ import {
 import { JWT_ACCESS_TOKEN_KEY, JWT_REFRESH_TOKEN_KEY } from "@/utils/const";
 import { jwtDecode } from "jwt-decode";
 import config from "@/config";
-import { setUser } from "@/redux/userSlice";
+import {
+  clearUser,
+  setIsLoginModalVisible,
+  setUser,
+} from "@/redux/userSlice";
 import { store } from "@/redux/store";
+import { supabase } from "@/utils/supabaseClient";
 
 export const UI_HOST = config.UI_HOST;
 export const SERVICE_HOST = config.SERVICE_HOST;
@@ -20,6 +25,22 @@ const axiosInstance = axios.create({
   baseURL: `${SERVICE_BASE_URL}`,
 });
 
+// The backend only issues its JWT for the email verified from this Supabase token
+async function getSupabaseAccessToken() {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token;
+}
+
+// Our JWT is invalid or expired: drop the local login state and ask the user to log in again
+function handleSessionExpired() {
+  localStorage.removeItem(JWT_ACCESS_TOKEN_KEY);
+  localStorage.removeItem(JWT_REFRESH_TOKEN_KEY);
+  if (store.getState().user.userInfo) {
+    store.dispatch(clearUser());
+    store.dispatch(setIsLoginModalVisible(true));
+  }
+}
+
 async function refreshToken() {
   const refreshToken = localStorage.getItem(JWT_REFRESH_TOKEN_KEY);
   const response = await fetch(`${SERVICE_BASE_URL}/auth/refresh-token`, {
@@ -28,6 +49,10 @@ async function refreshToken() {
       Authorization: `Bearer ${refreshToken}`,
     },
   });
+  if (!response.ok) {
+    handleSessionExpired();
+    throw new Error(`Token refresh failed: HTTP ${response.status}`);
+  }
   const userInfo = await response.json();
   store.dispatch(setUser(userInfo));
   const newAccessToken = response.headers.get("x-ds-access-token");
@@ -54,17 +79,26 @@ axiosInstance.interceptors.request.use(async (config) => {
   return config;
 });
 
-axiosInstance.interceptors.response.use((response) => {
-  const access_token = response.headers["x-ds-access-token"];
-  const refresh_token = response.headers["x-ds-refresh-token"];
-  if (access_token) {
-    localStorage.setItem(JWT_ACCESS_TOKEN_KEY, access_token);
+axiosInstance.interceptors.response.use(
+  (response) => {
+    const access_token = response.headers["x-ds-access-token"];
+    const refresh_token = response.headers["x-ds-refresh-token"];
+    if (access_token) {
+      localStorage.setItem(JWT_ACCESS_TOKEN_KEY, access_token);
+    }
+    if (refresh_token) {
+      localStorage.setItem(JWT_REFRESH_TOKEN_KEY, refresh_token);
+    }
+    return response;
+  },
+  (error) => {
+    const sentToken = error.config?.headers?.["Authorization"];
+    if (error.response?.status === 401 && sentToken) {
+      handleSessionExpired();
+    }
+    return Promise.reject(error);
   }
-  if (refresh_token) {
-    localStorage.setItem(JWT_REFRESH_TOKEN_KEY, refresh_token);
-  }
-  return response;
-});
+);
 
 export const api = {
   getChannels: (visibility: string, language: string) =>
@@ -88,8 +122,13 @@ export const api = {
   loadUserInfo: (email: string) => axiosInstance.get(`/auth/userinfo/${email}`),
   logout: () => axiosInstance.post("/auth/logout"),
 
-  login: (email: string, username: string, avatar: string) =>
-    axiosInstance.post("/auth/login", { email, username, avatar }),
+  login: async (email: string, username: string, avatar: string) =>
+    axiosInstance.post("/auth/login", {
+      email,
+      username,
+      avatar,
+      supabase_access_token: await getSupabaseAccessToken(),
+    }),
   checkEmail: (email: string) =>
     axiosInstance.post("/auth/check-email", { email }),
 
@@ -177,9 +216,12 @@ export const api = {
     );
     return response.data;
   },
-  updateUserInfo: (userInfo: Partial<UserInfo>) => {
-    return axiosInstance.post("/auth/userinfo", userInfo);
-  },
+  // Pass the token from onAuthStateChange: calling getSession() inside that callback can deadlock
+  updateUserInfo: (userInfo: Partial<UserInfo>, supabaseAccessToken: string) =>
+    axiosInstance.post("/auth/userinfo", {
+      ...userInfo,
+      supabase_access_token: supabaseAccessToken,
+    }),
   createStripeSession: (plan: string, duration: number, isRecurring: boolean) =>
     axiosInstance.post("/payment/create-session", {
       plan,

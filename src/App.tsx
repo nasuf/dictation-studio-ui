@@ -84,7 +84,10 @@ const App: React.FC = () => {
             (provider === "email" && emailVerified)
           ) {
             try {
-              const response = await api.updateUserInfo(userInfo);
+              const response = await api.updateUserInfo(
+                userInfo,
+                session.access_token
+              );
               if (response.status === 200) {
                 const user = response.data.user;
                 dispatch(setUser(user));
