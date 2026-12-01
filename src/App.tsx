@@ -3,7 +3,11 @@ import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import { Layout, message } from "antd";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
-import { setUser, setIsLoginModalVisible } from "./redux/userSlice";
+import {
+  clearUser,
+  setUser,
+  setIsLoginModalVisible,
+} from "./redux/userSlice";
 import i18n from "./utils/i18n";
 import AppHeader from "@/components/Header";
 import AppContent from "@/components/Content";
@@ -71,6 +75,11 @@ const App: React.FC = () => {
   useEffect(() => {
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session)) {
+          syncedSessionTokenRef.current = null;
+          dispatch(clearUser());
+          return;
+        }
         // On page load Supabase restores the session before this listener is attached,
         // so a returning user only gets INITIAL_SESSION, not SIGNED_IN.
         if (
@@ -104,9 +113,13 @@ const App: React.FC = () => {
               } else {
                 throw new Error("Failed to update user info");
               }
-            } catch (error) {
+            } catch {
+              dispatch(clearUser());
               message.error(t("loginFailed"));
             }
+          } else {
+            // Email sign-up that hasn't been verified yet
+            dispatch(clearUser());
           }
         }
       }

@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
+import { Spin } from "antd";
 import { RootState } from "@/redux/store";
 import { USER_ROLE } from "@/utils/const";
 
@@ -13,12 +14,21 @@ const AdminPortal: React.FC<AdminPortalProps> = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  const authStatus = useSelector((state: RootState) => state.user.authStatus);
 
   // Check if dark mode props are provided, otherwise use local state
   // const [localDarkMode] = useState(() => {
   //   if (isDarkMode !== undefined) return isDarkMode;
   //   return document.documentElement.classList.contains("dark");
   // });
+
+  if (authStatus === "restoring") {
+    return (
+      <div className="flex justify-center items-center h-full">
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   // Check if user is admin
   if (!userInfo || userInfo.role !== USER_ROLE.ADMIN) {

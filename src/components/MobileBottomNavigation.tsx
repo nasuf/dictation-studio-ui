@@ -15,6 +15,7 @@ const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({ classNa
   const location = useLocation();
   const { t } = useTranslation();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  const authStatus = useSelector((state: RootState) => state.user.authStatus);
 
   // Base navigation items
   const baseNavItems = [
@@ -55,6 +56,9 @@ const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({ classNa
 
   const handleNavigation = (path: string) => {
     // Check if trying to access profile or admin without login
+    if (authStatus === "restoring" && (path.startsWith("/profile") || path.startsWith("/admin"))) {
+      return; // Wait until the saved login is restored
+    }
     if ((path.startsWith("/profile") || path.startsWith("/admin")) && !userInfo) {
       navigate("/mobile-login");
       return;

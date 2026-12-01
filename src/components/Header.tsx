@@ -6,6 +6,7 @@ import {
   SunOutlined,
   MoonOutlined,
   MenuOutlined,
+  LoadingOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useLanguageToggle } from "@/hooks/useLanguageToggle";
@@ -40,6 +41,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   const [isLoginModalVisible, setIsLoginModalVisible] = useState(false);
   const dispatch = useDispatch();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  const authStatus = useSelector((state: RootState) => state.user.authStatus);
   const navigate = useNavigate();
 
   const logout = async () => {
@@ -260,7 +262,16 @@ const AppHeader: React.FC<AppHeaderProps> = ({
             </Dropdown>
 
             {/* User Menu */}
-            {userInfo ? (
+            {authStatus === "restoring" ? (
+              // Same footprint as the avatar so the header doesn't shift once the user loads
+              <div
+                className="modern-avatar-button cursor-default"
+                role="status"
+                aria-label={t("loading")}
+              >
+                <LoadingOutlined className="text-blue-500 dark:text-blue-400" />
+              </div>
+            ) : userInfo ? (
               <Dropdown
                 overlay={userMenu}
                 trigger={["click"]}

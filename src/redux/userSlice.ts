@@ -1,8 +1,13 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { ShortcutKeys, UserInfo, StructuredMissedWords } from "@/utils/type";
+import { hasStoredSupabaseSession } from "@/utils/supabaseClient";
+
+// "restoring": a saved session exists and is being exchanged for our user info on page load
+export type AuthStatus = "restoring" | "authenticated" | "anonymous";
 
 interface UserState {
   userInfo: UserInfo | null;
+  authStatus: AuthStatus;
   isDictationStarted: boolean;
   repeatCount: number;
   isSavingProgress: boolean;
@@ -12,6 +17,7 @@ interface UserState {
 
 const initialState: UserState = {
   userInfo: null,
+  authStatus: hasStoredSupabaseSession() ? "restoring" : "anonymous",
   isDictationStarted: false,
   repeatCount: 0,
   isSavingProgress: false,
@@ -25,9 +31,11 @@ const userSlice = createSlice({
   reducers: {
     setUser: (state, action: PayloadAction<UserInfo | null>) => {
       state.userInfo = action.payload;
+      state.authStatus = action.payload ? "authenticated" : "anonymous";
     },
     clearUser: (state) => {
       state.userInfo = null;
+      state.authStatus = "anonymous";
     },
     setIsDictationStarted: (state, action: PayloadAction<boolean>) => {
       state.isDictationStarted = action.payload;
