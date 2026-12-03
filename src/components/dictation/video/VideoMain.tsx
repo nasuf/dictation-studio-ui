@@ -2352,11 +2352,13 @@ const VideoMain: React.ForwardRefRenderFunction<
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
                 placeholder={t("inputPlaceHolder")}
-                className={`dictation-textarea w-full min-h-[96px] text-base leading-relaxed text-center px-14 py-4 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:focus:ring-0 dark:focus:outline-none dark:focus:border-gray-800 transition-all duration-300 ease-in-out resize-none whitespace-pre-wrap break-words overflow-auto ${
+                className={`dictation-textarea w-full min-h-[96px] text-base leading-relaxed text-center ${
+                  voiceActive ? "px-24" : "px-14"
+                } py-4 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:focus:ring-0 dark:focus:outline-none dark:focus:border-gray-800 transition-all duration-300 ease-in-out resize-none whitespace-pre-wrap break-words overflow-auto ${
                   showTextareaScrollbar ? "" : "hide-scrollbar"
                 }`}
               />
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col gap-1">
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
                   {voiceButton("md")}
                   {voiceActive && sendButton("md")}
                 </div>
