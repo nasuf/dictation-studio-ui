@@ -21,57 +21,43 @@ export const JWT_REFRESH_TOKEN_KEY = "ds_r_token";
 export const USER_KEY = "user";
 export const EMAIL_VERIFIED_KEY = "emailVerified";
 
-// ZPAY pricing in CNY (Chinese Yuan)
-export const ZPAY_PLANS = [
-  {
-    id: USER_PLAN.FREE,
-    title: "freePlan",
-    price: 0,
-    duration: "unlimitedTime",
-    features: [
-      { feature: "fourFreeDictationsPerMonth", included: true },
-      { feature: "unlimitedRedictations", included: true },
-      { feature: "standardSupport", included: true },
-      { feature: "allowYoutubeChannelRecommendation", included: true },
-    ],
-  },
-  {
-    id: USER_PLAN.BASIC,
-    title: "basicPlan",
-    price: 19,
+// The Free plan card; paid plans and prices come from GET /payment/zpay/products
+export const FREE_PLAN_CARD = {
+  id: USER_PLAN.FREE,
+  title: "freePlan",
+  price: 0,
+  duration: "unlimitedTime",
+  features: [
+    { feature: "fourFreeDictationsPerMonth", included: true },
+    { feature: "unlimitedRedictations", included: true },
+    { feature: "aiTrialFeature", included: true },
+    { feature: "allowYoutubeChannelRecommendation", included: true },
+  ],
+};
+
+// Card text and features per product, keyed by `${plan}:${duration}`
+export const PRODUCT_CARDS: Record<string, { title: string; duration: string; features: string[] }> = {
+  "Basic:30": {
+    title: "monthlyMembership",
     duration: "oneMonth",
-    features: [
-      { feature: "unlimitedDictations", included: true },
-      { feature: "unlimitedRedictations", included: true },
-      { feature: "prioritySupport", included: true },
-      { feature: "allowYoutubeChannelRecommendation", included: true },
-    ],
+    features: ["unlimitedDictations", "unlimitedRedictations", "aiAllFeatures", "allowYoutubeChannelRecommendation"],
   },
-  {
-    id: USER_PLAN.PRO,
-    title: "proPlan",
-    price: 49,
-    duration: "threeMonths",
-    features: [
-      { feature: "unlimitedDictations", included: true },
-      { feature: "unlimitedRedictations", included: true },
-      { feature: "prioritySupport", included: true },
-      { feature: "allowYoutubeChannelRecommendation", included: true },
-    ],
+  "Premium:365": {
+    title: "yearlyMembership",
+    duration: "oneYear",
+    features: ["unlimitedDictations", "unlimitedRedictations", "aiAllFeatures", "allowYoutubeChannelRecommendation"],
   },
-  {
-    id: USER_PLAN.PREMIUM,
-    title: "premiumPlan",
-    price: 89,
-    duration: "sixMonths",
-    features: [
-      { feature: "unlimitedDictations", included: true },
-      { feature: "unlimitedRedictations", included: true },
-      { feature: "prioritySupport", included: true },
-      { feature: "allowYoutubeChannelRecommendation", included: true },
-    ],
+  "AI:30": {
+    title: "aiPackMonthly",
+    duration: "oneMonth",
+    features: ["aiAllFeatures", "aiPackKeepsLifetime"],
   },
-];
+  "AI:365": {
+    title: "aiPackYearly",
+    duration: "oneYear",
+    features: ["aiAllFeatures", "aiPackKeepsLifetime"],
+  },
+};
 
 export const FILTER_OPTIONS = [
   {

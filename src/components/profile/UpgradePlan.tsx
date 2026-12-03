@@ -8,17 +8,17 @@ import {
 import { RootState } from "@/redux/store";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  ZPAY_PLANS,
+  FREE_PLAN_CARD,
+  PRODUCT_CARDS,
   USER_KEY,
   USER_PLAN,
-  USER_PLAN_DURATION,
 } from "@/utils/const";
 import { AnimatePresence, motion } from "framer-motion";
 import { api } from "@/api/api";
 import { message } from "antd";
 import { useNavigate } from "react-router-dom";
 import { setUser } from "@/redux/userSlice";
-import { PlanProps, PaymentOption, ZPayOrderStatus } from "@/utils/type";
+import { PlanProps, PaymentOption, ZPayOrderStatus, ZPayProduct } from "@/utils/type";
 import { Modal, Button, Form, Input, Table } from "antd";
 import {
   ExclamationCircleOutlined,
@@ -70,6 +70,8 @@ const PlanCard: React.FC<PlanProps> = ({
   price,
   duration,
   features,
+  regularPrice,
+  purchasable,
   isCurrent,
   toBeCanceled,
   currentPlan,
@@ -139,6 +141,12 @@ const PlanCard: React.FC<PlanProps> = ({
             {t(duration)}
           </span>
         </div>
+        {regularPrice !== undefined && (
+          <div className="mt-1 text-sm text-orange-600 dark:text-orange-400">
+            <span className="line-through text-gray-400 mr-2">¥{regularPrice}</span>
+            {t("firstYearOffer")}
+          </div>
+        )}
 
         {isCurrent &&
           (currentPlan?.nextPaymentTime || currentPlan?.expireTime) && (
@@ -204,12 +212,14 @@ const PlanCard: React.FC<PlanProps> = ({
       {/* For paid plans, show select button when not current or free user */}
       {id !== USER_PLAN.FREE &&
         !toBeCanceled &&
-        (!isCurrent ||
+        (purchasable ||
+          !isCurrent ||
           (isCurrent && currentPlan?.expireTime) ||
           currentPlan?.name === USER_PLAN.FREE) && (
           <button
             onClick={onSelect}
             disabled={
+              !purchasable &&
               currentPlan !== undefined &&
               (!isCurrent || (isCurrent && currentPlan?.expireTime !== null)) &&
               currentPlan?.name !== USER_PLAN.FREE
@@ -218,6 +228,7 @@ const PlanCard: React.FC<PlanProps> = ({
               w-full py-4 px-6 rounded-xl font-semibold text-center
               transition-all duration-300
               ${
+                !purchasable &&
                 currentPlan !== undefined &&
                 (!isCurrent ||
                   (isCurrent && currentPlan?.expireTime !== null)) &&
@@ -687,6 +698,37 @@ export const UpgradePlan: React.FC = () => {
   const [paymentHistoryLoading, setPaymentHistoryLoading] = useState(false);
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const [products, setProducts] = useState<ZPayProduct[]>([]);
+
+  useEffect(() => {
+    api
+      .getZPayProducts()
+      .then((response) => setProducts(response.data.products))
+      .catch((error) => console.error("Error loading plans:", error));
+  }, []);
+
+  // Cards are keyed `${plan}:${duration}`; lifetime members are only sold the AI pack, so no Free card
+  const productCards: PlanProps[] = products.map((product) => {
+    const key = `${product.plan}:${product.duration}`;
+    const card = PRODUCT_CARDS[key] || { title: product.plan, duration: "", features: [] };
+    return {
+      id: key,
+      title: card.title,
+      price: Number(product.price),
+      regularPrice: product.regularPrice ? Number(product.regularPrice) : undefined,
+      duration: card.duration,
+      features: card.features.map((feature) => ({ feature, included: true })),
+      purchasable: true,
+      onSelect: () => {},
+      onCancel: () => {},
+      onCancelSubscription: () => {},
+    };
+  });
+  const planCards: Omit<PlanProps, "onSelect" | "onCancel" | "onCancelSubscription">[] =
+    products.length > 0 && products.every((product) => product.kind === "ai_pack")
+      ? productCards
+      : [FREE_PLAN_CARD, ...productCards];
+  const selectedCard = planCards.find((card) => card.id === selectedPlan);
 
   const verifyPayment = async (sessionId: string) => {
     try {
@@ -843,15 +885,13 @@ export const UpgradePlan: React.FC = () => {
     try {
       setIsLoading(true);
 
-      const duration =
-        USER_PLAN_DURATION[
-          selectedPlan!.toUpperCase() as keyof typeof USER_PLAN_DURATION
-        ];
+      const [planName, durationText] = selectedPlan!.split(":");
+      const duration = Number(durationText);
 
       if (paymentProvider === "zpay") {
         // ZPAY payment flow
         const response = await api.createZPayOrder(
-          selectedPlan!,
+          planName,
           duration,
           method
         );
@@ -871,7 +911,7 @@ export const UpgradePlan: React.FC = () => {
       } else {
         // Stripe payment flow
         const response = await api.createStripeSession(
-          selectedPlan!,
+          planName,
           duration,
           subscriptionType === "recurring"
         );
@@ -1122,7 +1162,7 @@ export const UpgradePlan: React.FC = () => {
           <div>
             {!selectedPlan ? (
               <div className="space-y-4">
-                {ZPAY_PLANS.map((plan) => (
+                {planCards.map((plan) => (
                   <div
                     key={plan.id}
                     className={`relative bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200/50 dark:border-gray-700/50 ${
@@ -1146,7 +1186,7 @@ export const UpgradePlan: React.FC = () => {
                         </div>
                       </div>
                       <div className="flex-shrink-0">
-                        {plan.id !== USER_PLAN.FREE && currentPlan?.name !== plan.id && (
+                        {plan.id !== USER_PLAN.FREE && (plan.purchasable || currentPlan?.name !== plan.id) && (
                           <button
                             onClick={() => handleSelectPlan(plan.id)}
                             className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors"
@@ -1199,14 +1239,14 @@ export const UpgradePlan: React.FC = () => {
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                        {t(ZPAY_PLANS.find((p) => p.id === selectedPlan)?.title || "")}
+                        {t(selectedCard?.title || "")}
                       </h3>
                       <div className="flex items-baseline mt-1">
                         <span className="text-2xl font-bold text-gray-900 dark:text-white">
-                          ¥{ZPAY_PLANS.find((p) => p.id === selectedPlan)?.price}
+                          ¥{selectedCard?.price}
                         </span>
                         <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">
-                          /{t(ZPAY_PLANS.find((p) => p.id === selectedPlan)?.duration || "")}
+                          /{t(selectedCard?.duration || "")}
                         </span>
                       </div>
                     </div>
@@ -1225,8 +1265,8 @@ export const UpgradePlan: React.FC = () => {
                 <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200/50 dark:border-gray-700/50">
                   <PaymentOptions
                     onSelect={handleSelectPayment}
-                    planPrice={ZPAY_PLANS.find((p) => p.id === selectedPlan)?.price || 0}
-                    zpayPrice={ZPAY_PLANS.find((p) => p.id === selectedPlan)?.price || 0}
+                    planPrice={selectedCard?.price || 0}
+                    zpayPrice={selectedCard?.price || 0}
                     isLoading={isLoading}
                     selectedPayment={selectedPayment}
                   />
@@ -1439,7 +1479,7 @@ export const UpgradePlan: React.FC = () => {
                   exit={{ opacity: 0, y: -20 }}
                   className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mt-6"
                 >
-                  {ZPAY_PLANS.map((plan) => (
+                  {planCards.map((plan) => (
                     <PlanCard
                       key={plan.id}
                       {...plan}
@@ -1462,7 +1502,7 @@ export const UpgradePlan: React.FC = () => {
                   <div className="w-full lg:w-2/5">
                     <div className="sticky top-8">
                       <PlanCard
-                        {...ZPAY_PLANS.find((p) => p.id === selectedPlan)!}
+                        {...selectedCard!}
                         toBeCanceled={true}
                         onSelect={() => {}}
                         onCancel={() => setSelectedPlan(null)}
@@ -1475,14 +1515,8 @@ export const UpgradePlan: React.FC = () => {
                     <div className="max-w-lg mx-auto">
                       <PaymentOptions
                         onSelect={handleSelectPayment}
-                        planPrice={
-                          ZPAY_PLANS.find((p) => p.id === selectedPlan)
-                            ?.price || 0
-                        }
-                        zpayPrice={
-                          ZPAY_PLANS.find((p) => p.id === selectedPlan)
-                            ?.price || 0
-                        }
+                        planPrice={selectedCard?.price || 0}
+                        zpayPrice={selectedCard?.price || 0}
                         isLoading={isLoading}
                         selectedPayment={selectedPayment}
                       />

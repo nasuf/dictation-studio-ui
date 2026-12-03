@@ -269,6 +269,7 @@ export const api = {
   getZPayOrderStatus: (orderId: string) =>
     axiosInstance.get(`/payment/zpay/order-status/${orderId}`),
   getZPayUserOrders: () => axiosInstance.get("/payment/zpay/orders"),
+  getZPayProducts: () => axiosInstance.get("/payment/zpay/products"),
   updateUserDuration: (emails: string[], duration: number) => {
     return axiosInstance.post("/user/update-duration", { emails, duration });
   },

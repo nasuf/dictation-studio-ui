@@ -135,6 +135,10 @@ export interface PlanProps {
   price: number;
   duration: string;
   features: PlanFeature[];
+  // Price before the first-year discount
+  regularPrice?: number;
+  // Sold to this user (from /payment/zpay/products), so it can always be bought or renewed
+  purchasable?: boolean;
   isCurrent?: boolean;
   toBeCanceled?: boolean;
   currentPlan?: Plan;
@@ -264,4 +268,13 @@ export interface VideoInsights {
   // One entry per transcript sentence; null when hidden by the trial or not generated
   sentences?: (SentenceInsight | null)[];
   language?: string;
+}
+
+// A plan the user can buy, from GET /payment/zpay/products
+export interface ZPayProduct {
+  plan: string; // Basic, Premium, or AI for the AI pack
+  duration: number;
+  price: string;
+  kind: "membership" | "ai_pack";
+  regularPrice?: string;
 }
