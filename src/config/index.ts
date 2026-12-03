@@ -5,6 +5,7 @@ interface Config {
   APP_NAME: string;
   DEBUG: boolean;
   API_TIMEOUT: number;
+  SHADOWING_WS_URL: string;
 }
 
 const configs: Record<string, Config> = {
@@ -15,6 +16,7 @@ const configs: Record<string, Config> = {
     APP_NAME: import.meta.env.VITE_APP_NAME || "Dictation Studio (Dev)",
     DEBUG: import.meta.env.VITE_DEBUG === "true",
     API_TIMEOUT: parseInt(import.meta.env.VITE_API_TIMEOUT || "20000"),
+    SHADOWING_WS_URL: "ws://localhost:4002",
   },
   production: {
     UI_HOST: "https://www.dictationstudio.com",
@@ -23,6 +25,7 @@ const configs: Record<string, Config> = {
     APP_NAME: import.meta.env.VITE_APP_NAME || "Dictation Studio",
     DEBUG: import.meta.env.VITE_DEBUG === "true",
     API_TIMEOUT: parseInt(import.meta.env.VITE_API_TIMEOUT || "20000"),
+    SHADOWING_WS_URL: "wss://www.dictationstudio.com/ds/shadowing",
   },
 };
 

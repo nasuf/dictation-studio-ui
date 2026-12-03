@@ -1,0 +1,72 @@
+// Microphone capture for shadowing: 16 kHz mono PCM16 little-endian chunks of about 100 ms.
+
+const TARGET_RATE = 16000;
+const CHUNK_SAMPLES = TARGET_RATE / 10;
+
+// Runs on the audio thread: downsample to 16 kHz by averaging and post Int16 chunks
+const WORKLET_SOURCE = `
+class Pcm16Capture extends AudioWorkletProcessor {
+  constructor(options) {
+    super();
+    this.ratio = sampleRate / ${TARGET_RATE};
+    this.buffer = new Int16Array(${CHUNK_SAMPLES});
+    this.length = 0;
+    this.carry = 0;
+    this.sum = 0;
+    this.count = 0;
+  }
+  process(inputs) {
+    const channel = inputs[0] && inputs[0][0];
+    if (!channel) return true;
+    for (let i = 0; i < channel.length; i++) {
+      this.sum += channel[i];
+      this.count++;
+      this.carry += 1;
+      if (this.carry >= this.ratio) {
+        this.carry -= this.ratio;
+        const sample = Math.max(-1, Math.min(1, this.sum / this.count));
+        this.sum = 0;
+        this.count = 0;
+        this.buffer[this.length++] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
+        if (this.length === this.buffer.length) {
+          this.port.postMessage(this.buffer.buffer, [this.buffer.buffer]);
+          this.buffer = new Int16Array(${CHUNK_SAMPLES});
+          this.length = 0;
+        }
+      }
+    }
+    return true;
+  }
+}
+registerProcessor("pcm16-capture", Pcm16Capture);
+`;
+
+export interface Microphone {
+  stop: () => void;
+}
+
+export async function startMicrophone(onChunk: (pcm: ArrayBuffer) => void): Promise<Microphone> {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+  });
+  const context = new AudioContext();
+  const url = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: "application/javascript" }));
+  try {
+    await context.audioWorklet.addModule(url);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  const source = context.createMediaStreamSource(stream);
+  const node = new AudioWorkletNode(context, "pcm16-capture");
+  node.port.onmessage = (event) => onChunk(event.data as ArrayBuffer);
+  source.connect(node);
+  return {
+    stop: () => {
+      node.port.onmessage = null;
+      source.disconnect();
+      node.disconnect();
+      stream.getTracks().forEach((track) => track.stop());
+      context.close();
+    },
+  };
+}

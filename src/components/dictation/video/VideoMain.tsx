@@ -40,6 +40,7 @@ import {
 } from "@/redux/userSlice";
 import Timer from "./Timer";
 import InsightsPanel from "./InsightsPanel";
+import ShadowingPanel from "./ShadowingPanel";
 import { RootState } from "@/redux/store";
 import { store } from "@/redux/store";
 import {
@@ -1681,6 +1682,16 @@ const VideoMain: React.ForwardRefRenderFunction<
     }
   }, [isLoadingTranscript]);
 
+  // Shadowing repeats a revealed sentence, so the video must not play over the microphone
+  const shadowingPanel = (index: number | null) =>
+    index === null || !transcript[index] ? null : (
+      <ShadowingPanel
+        sentence={transcript[index].transcript}
+        compare={compareInputWithTranscript}
+        onStart={() => playerRef.current?.pauseVideo()}
+      />
+    );
+
   // The AI panel explains a revealed sentence only: the current one, or the one just submitted
   const insightSentenceIndex = revealedSentences.includes(currentSentenceIndex)
     ? currentSentenceIndex
@@ -1876,7 +1887,8 @@ const VideoMain: React.ForwardRefRenderFunction<
         {/* Main Content Area - Following Flutter Structure */}
         <div className="flex-1 overflow-y-auto hide-scrollbar px-4 py-4">
           {channelId && videoId && !isLoadingTranscript && (
-            <div className="mb-3">
+            <div className="mb-3 space-y-3">
+              {shadowingPanel(insightSentenceIndex)}
               <InsightsPanel
                 channelId={channelId}
                 videoId={videoId}
@@ -2180,6 +2192,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                   {t("videoDictationKeyboardInstructions")}
                 </p>
               </div>
+              {shadowingPanel(insightSentenceIndex)}
               {channelId && videoId && (
                 <InsightsPanel
                   channelId={channelId}
