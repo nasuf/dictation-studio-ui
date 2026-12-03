@@ -53,20 +53,34 @@ import {
 } from "./SentenceInsight";
 import { RootState } from "@/redux/store";
 import { store } from "@/redux/store";
-import {
-  cleanString,
-  splitWords,
-  calculateSimilarity,
-  normalizeWord,
-  detectLanguage,
-  areWordsEquivalent,
-} from "@/utils/languageUtils";
+import { detectLanguage } from "@/utils/languageUtils";
+import { gradeAnswer, GradeStatus, missedWords as missedWordsOf } from "@/utils/grading";
 import {
   VideoPlaybackController,
   VideoPlaybackState,
   TranscriptSegment,
   YOUTUBE_PLAYER_STATE,
 } from "@/utils/videoPlaybackUtils";
+
+// Colours for graded words: near is a close misspelling (half credit)
+const GRADE_CHIP: Record<GradeStatus, string> = {
+  correct: "bg-green-200 dark:bg-green-700/50 text-green-800 dark:text-green-200",
+  near: "bg-yellow-200 dark:bg-yellow-600/50 text-yellow-900 dark:text-yellow-100",
+  missing: "bg-red-200 dark:bg-red-700/50 text-red-800 dark:text-red-200",
+  extra: "bg-red-200 dark:bg-red-700/50 text-red-800 dark:text-red-200 line-through",
+};
+const GRADE_HIGHLIGHT: Record<GradeStatus, string> = {
+  correct: "bg-green-200 dark:bg-green-700",
+  near: "bg-yellow-200 dark:bg-yellow-600",
+  missing: "bg-red-200 dark:bg-red-700",
+  extra: "bg-red-200 dark:bg-red-700",
+};
+const GRADE_TEXT: Record<GradeStatus, string> = {
+  correct: "text-green-600 dark:text-green-400",
+  near: "text-yellow-600 dark:text-yellow-400",
+  missing: "text-red-600 dark:text-red-400",
+  extra: "text-red-600 dark:text-red-400 line-through",
+};
 
 interface VideoMainProps {
   onComplete: () => void;
@@ -797,412 +811,15 @@ const VideoMain: React.ForwardRefRenderFunction<
     );
   };
 
-  const compareInputWithTranscript = (input: string, transcript: string) => {
-    // Normalize all types of apostrophes to standard ASCII apostrophe for consistent comparison
-    const normalizedInput = input.replace(/['’‘`´]/g, "'");
-    const normalizedTranscript = transcript.replace(/['’‘`´]/g, "'");
-
-    const language = detectLanguage(normalizedTranscript);
-
-    const cleanedInput = cleanString(normalizedInput, language);
-    const cleanedTranscript = cleanString(normalizedTranscript, language);
-
-    const inputWords = splitWords(cleanedInput, language);
-    const transcriptWords = splitWords(cleanedTranscript, language);
-    const originalTranscriptWords = splitWords(normalizedTranscript, language);
-    const originalInputWords = splitWords(normalizedInput, language);
-
-    // Debug logging for development
-    const isDebugMode = process.env.NODE_ENV === "development";
-    if (
-      isDebugMode &&
-      (normalizedInput.includes("they") || normalizedInput.includes("up")) &&
-      (normalizedTranscript.includes("they") ||
-        normalizedTranscript.includes("up"))
-    ) {
-      console.log("🔍 Position-Weighted Matching Debug:");
-      console.log("Input:", normalizedInput);
-      console.log("Transcript:", normalizedTranscript);
-      console.log("Input words:", inputWords);
-      console.log("Transcript words:", transcriptWords);
-    }
-
-    // Calculate position weight for better matching
-    const calculatePositionWeight = (
-      inputIndex: number,
-      transcriptIndex: number
-    ) => {
-      const inputLength = inputWords.length;
-      const transcriptLength = transcriptWords.length;
-
-      if (inputLength === 0 || transcriptLength === 0) return 0;
-
-      const inputRatio = inputIndex / Math.max(inputLength - 1, 1);
-      const transcriptRatio =
-        transcriptIndex / Math.max(transcriptLength - 1, 1);
-
-      // Position weight: closer positions get higher weight
-      const positionDiff = Math.abs(inputRatio - transcriptRatio);
-      const weight = Math.max(0, 1 - positionDiff);
-
-      if (
-        isDebugMode &&
-        (normalizedInput.includes("they") || normalizedInput.includes("up")) &&
-        (normalizedTranscript.includes("they") ||
-          normalizedTranscript.includes("up"))
-      ) {
-        console.log(
-          `Position weight for input[${inputIndex}] -> transcript[${transcriptIndex}]: ${weight.toFixed(
-            3
-          )}`
-        );
-      }
-
-      return weight;
-    };
-
-    // Create mapping from cleaned transcript indices to original transcript indices
-    const cleanedToOriginalTranscriptMap = new Map<number, number>();
-    let cleanedIndex = 0;
-
-    originalTranscriptWords.forEach((originalWord, originalIndex) => {
-      const cleanedWord = cleanString(originalWord, language);
-      if (cleanedWord.trim() !== "") {
-        cleanedToOriginalTranscriptMap.set(cleanedIndex, originalIndex);
-        cleanedIndex++;
-      }
-    });
-
-    // Find optimal matching using global optimization (Hungarian algorithm approach)
-    const findOptimalMatching = () => {
-      const inputResult: Array<{
-        word: string;
-        color: string;
-        isCorrect: boolean;
-        similarity?: number;
-      }> = [];
-
-      if (["zh", "ja", "ko"].includes(language)) {
-        // For CJK languages: use similarity-based matching with position weight
-        const usedIndices = new Set<number>();
-
-        inputWords.forEach((word, inputIndex) => {
-          const similarityThreshold = word.length === 1 ? 0.6 : 0.8;
-          let bestMatchIndex = -1;
-          let bestScore = 0;
-
-          transcriptWords.forEach((transcriptWord, transcriptIndex) => {
-            if (!usedIndices.has(transcriptIndex)) {
-              const similarity = calculateSimilarity(word, transcriptWord);
-              if (similarity > similarityThreshold) {
-                const positionWeight = calculatePositionWeight(
-                  inputIndex,
-                  transcriptIndex
-                );
-                const combinedScore = similarity * 0.7 + positionWeight * 0.3;
-
-                if (combinedScore > bestScore) {
-                  bestMatchIndex = transcriptIndex;
-                  bestScore = combinedScore;
-                }
-              }
-            }
-          });
-
-          if (bestMatchIndex !== -1) {
-            usedIndices.add(bestMatchIndex);
-            inputResult.push({
-              word: originalTranscriptWords[bestMatchIndex],
-              color: "#00827F",
-              isCorrect: true,
-              similarity: bestScore,
-            });
-          } else {
-            inputResult.push({
-              word,
-              color: "#C41E3A",
-              isCorrect: false,
-              similarity: 0,
-            });
-          }
-        });
-
-        // For CJK languages, create a simple matchMap based on usedIndices
-        const matchMap = new Map<number, number>();
-        let matchIndex = 0;
-        usedIndices.forEach((transcriptIndex) => {
-          if (matchIndex < inputWords.length) {
-            matchMap.set(matchIndex, transcriptIndex);
-            matchIndex++;
-          }
-        });
-
-        return { inputResult, usedIndices, matchMap };
-      } else {
-        // For English and other languages: use global optimization for exact matches
-
-        // Step 1: Build cost matrix for all possible matches
-        const costMatrix: number[][] = [];
-        const matchCandidates: Array<{
-          inputIndex: number;
-          transcriptIndex: number;
-          word: string;
-        }> = [];
-
-        inputWords.forEach((inputWord, inputIndex) => {
-          const rowCosts: number[] = [];
-          transcriptWords.forEach((transcriptWord, transcriptIndex) => {
-            if (areWordsEquivalent(inputWord, transcriptWord, language)) {
-              const positionWeight = calculatePositionWeight(
-                inputIndex,
-                transcriptIndex
-              );
-              // Use negative cost for maximization (Hungarian algorithm minimizes)
-              const cost = -positionWeight;
-              rowCosts.push(cost);
-              matchCandidates.push({
-                inputIndex,
-                transcriptIndex,
-                word: inputWord,
-              });
-            } else {
-              rowCosts.push(1000); // High cost for non-matches
-            }
-          });
-          costMatrix.push(rowCosts);
-        });
-
-        if (
-          isDebugMode &&
-          (normalizedInput.includes("they") ||
-            normalizedInput.includes("up")) &&
-          (normalizedTranscript.includes("they") ||
-            normalizedTranscript.includes("up"))
-        ) {
-          console.log("Cost matrix:", costMatrix);
-          console.log("Match candidates:", matchCandidates);
-        }
-
-        // Step 2: Use greedy approach with global consideration
-        // Sort all possible matches by their position weight (descending)
-        const allMatches: Array<{
-          inputIndex: number;
-          transcriptIndex: number;
-          word: string;
-          score: number;
-        }> = [];
-
-        inputWords.forEach((inputWord, inputIndex) => {
-          transcriptWords.forEach((transcriptWord, transcriptIndex) => {
-            if (areWordsEquivalent(inputWord, transcriptWord, language)) {
-              const positionWeight = calculatePositionWeight(
-                inputIndex,
-                transcriptIndex
-              );
-              allMatches.push({
-                inputIndex,
-                transcriptIndex,
-                word: inputWord,
-                score: positionWeight,
-              });
-            }
-          });
-        });
-
-        // Sort by score (highest first)
-        allMatches.sort((a, b) => b.score - a.score);
-
-        if (
-          isDebugMode &&
-          (normalizedInput.includes("they") ||
-            normalizedInput.includes("up")) &&
-          (normalizedTranscript.includes("they") ||
-            normalizedTranscript.includes("up"))
-        ) {
-          console.log("All possible matches sorted by score:", allMatches);
-        }
-
-        // Step 3: Greedily assign matches, avoiding conflicts
-        const usedInputIndices = new Set<number>();
-        const usedTranscriptIndices = new Set<number>();
-        const finalMatches: Array<{
-          inputIndex: number;
-          transcriptIndex: number;
-          word: string;
-        }> = [];
-
-        for (const match of allMatches) {
-          if (
-            !usedInputIndices.has(match.inputIndex) &&
-            !usedTranscriptIndices.has(match.transcriptIndex)
-          ) {
-            finalMatches.push(match);
-            usedInputIndices.add(match.inputIndex);
-            usedTranscriptIndices.add(match.transcriptIndex);
-          }
-        }
-
-        if (
-          isDebugMode &&
-          (normalizedInput.includes("they") ||
-            normalizedInput.includes("up")) &&
-          (normalizedTranscript.includes("they") ||
-            normalizedTranscript.includes("up"))
-        ) {
-          console.log("Final matches:", finalMatches);
-        }
-
-        // Step 4: Build result arrays
-        const matchMap = new Map<number, number>(); // inputIndex -> transcriptIndex
-        finalMatches.forEach((match) => {
-          matchMap.set(match.inputIndex, match.transcriptIndex);
-        });
-
-        inputWords.forEach((word, inputIndex) => {
-          if (matchMap.has(inputIndex)) {
-            const cleanedTranscriptIndex = matchMap.get(inputIndex)!;
-            // Map cleaned transcript index to original transcript index
-            const originalTranscriptIndex = cleanedToOriginalTranscriptMap.get(
-              cleanedTranscriptIndex
-            );
-            if (originalTranscriptIndex !== undefined) {
-              inputResult.push({
-                word: originalTranscriptWords[originalTranscriptIndex],
-                color: "#00827F",
-                isCorrect: true,
-              });
-            } else {
-              inputResult.push({
-                word,
-                color: "#C41E3A",
-                isCorrect: false,
-              });
-            }
-          } else {
-            inputResult.push({
-              word,
-              color: "#C41E3A",
-              isCorrect: false,
-            });
-          }
-        });
-
-        const usedIndices = new Set(Array.from(matchMap.values()));
-        return { inputResult, usedIndices, matchMap: matchMap };
-      }
-    };
-
-    const { inputResult, usedIndices, matchMap } = findOptimalMatching();
-
-    // Map usedIndices (which are cleaned indices) to original indices
-    const usedOriginalIndices = new Set<number>();
-    usedIndices.forEach((cleanedIdx) => {
-      const originalIdx = cleanedToOriginalTranscriptMap.get(cleanedIdx);
-      if (originalIdx !== undefined) {
-        usedOriginalIndices.add(originalIdx);
-      }
-    });
-
-    // Helper function to check if a word is pure punctuation
-    const isPunctuation = (word: string): boolean => {
-      // Remove all punctuation and check if anything remains
-      const withoutPunctuation = word.replace(/[^\w\s]/g, "");
-      return withoutPunctuation.trim() === "";
-    };
-
-    const transcriptResult = originalTranscriptWords.map((word, index) => {
-      // Pure punctuation should be marked as correct by default
-      // since dictation doesn't require users to input punctuation
-      const isMatched = usedOriginalIndices.has(index);
-      const isPurePunctuation = isPunctuation(word);
-      const isCorrect = isMatched || isPurePunctuation;
-
-      return {
-        word,
-        highlight: isCorrect ? "#7CEECE" : "#FFAAA5",
-        isCorrect: isCorrect,
-      };
-    });
-
-    // Create originalInputResult that shows the user's original input with correct coloring
-    const originalInputResult = originalInputWords.map(
-      (originalWord, originalIndex) => {
-        // Find the corresponding cleaned input word index
-        let cleanedInputIndex = -1;
-        let currentCleanedIndex = 0;
-
-        for (let i = 0; i <= originalIndex; i++) {
-          const cleanedWord = cleanString(originalInputWords[i], language);
-          if (cleanedWord.trim() !== "") {
-            if (i === originalIndex) {
-              cleanedInputIndex = currentCleanedIndex;
-              break;
-            }
-            currentCleanedIndex++;
-          }
-        }
-
-        // Check if this cleaned input word was matched correctly
-        let isCorrect = false;
-        if (
-          cleanedInputIndex >= 0 &&
-          matchMap &&
-          matchMap.has(cleanedInputIndex)
-        ) {
-          isCorrect = true;
-        }
-
-        // For user input, pure punctuation should also be marked as correct
-        // since it's valid for users to include punctuation in their input
-        const isPurePunctuation = isPunctuation(originalWord);
-        if (isPurePunctuation) {
-          isCorrect = true;
-        }
-
-        return {
-          word: originalWord,
-          isCorrect: isCorrect,
-        };
-      }
-    );
-
-    const correctWords = inputResult.filter((word) => word.isCorrect).length;
-    const completionPercentage = (correctWords / transcriptWords.length) * 100;
-
-    return {
-      inputResult,
-      transcriptResult,
-      completionPercentage,
-      originalInputResult,
-    };
-  };
+  const compareInputWithTranscript = (input: string, transcript: string) =>
+    gradeAnswer(input, transcript);
 
   const populateMissedWords = () => {
-    const removePunctuation = (word: string) => {
-      const language = detectLanguage(word);
-      return cleanString(word, language);
-    };
-
-    const normalizeWordWithLanguage = (word: string) => {
-      const language = detectLanguage(word);
-
-      return normalizeWord(word, language);
-    };
-
-    const missedWords = transcript.flatMap((item, index) => {
-      if (item.userInput && revealedSentences.includes(index)) {
-        const { transcriptResult } = compareInputWithTranscript(
-          item.userInput,
-          item.transcript
-        );
-        return transcriptResult
-          .filter((word) => !word.isCorrect)
-          .map((word) => removePunctuation(word.word))
-          .map(normalizeWordWithLanguage)
-          .filter((word) => word.length > 0);
-      }
-      return [];
-    });
+    const missedWords = transcript.flatMap((item, index) =>
+      item.userInput && revealedSentences.includes(index)
+        ? missedWordsOf(compareInputWithTranscript(item.userInput, item.transcript))
+        : []
+    );
     setMissedWords([...new Set(missedWords)]);
   };
 
@@ -2256,11 +1873,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                           ).transcriptResult.map((word, wordIndex) => (
                             <span
                               key={wordIndex}
-                              className={`${
-                                word.isCorrect
-                                  ? "bg-green-200 dark:bg-green-700/50 text-green-800 dark:text-green-200"
-                                  : "bg-red-200 dark:bg-red-700/50 text-red-800 dark:text-red-200"
-                              } px-1 py-0.5 rounded text-sm break-words`}
+                              className={`${GRADE_CHIP[word.status]} px-1 py-0.5 rounded text-sm break-words`}
                             >
                               {word.word}
                             </span>
@@ -2288,11 +1901,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                             ).originalInputResult.map((word, wordIndex) => (
                               <span
                                 key={wordIndex}
-                                className={`${
-                                  word.isCorrect
-                                    ? "bg-green-200 dark:bg-green-700/50 text-green-800 dark:text-green-200"
-                                    : "bg-red-200 dark:bg-red-700/50 text-red-800 dark:text-red-200"
-                                } px-1 py-0.5 rounded text-sm break-words`}
+                                className={`${GRADE_CHIP[word.status]} px-1 py-0.5 rounded text-sm break-words`}
                               >
                                 {word.word}
                               </span>
@@ -2543,11 +2152,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                                       (word, wordIndex) => (
                                         <span
                                           key={wordIndex}
-                                          className={`${
-                                            word.isCorrect
-                                              ? "bg-green-200 dark:bg-green-700"
-                                              : "bg-red-200 dark:bg-red-700"
-                                          } px-1 py-0.5 rounded`}
+                                          className={`${GRADE_HIGHLIGHT[word.status]} px-1 py-0.5 rounded`}
                                         >
                                           {word.word}{" "}
                                         </span>
@@ -2564,11 +2169,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                                         (word, wordIndex) => (
                                           <span
                                             key={wordIndex}
-                                            className={
-                                              word.isCorrect
-                                                ? "text-green-600 dark:text-green-400"
-                                                : "text-red-600 dark:text-red-400"
-                                            }
+                                            className={GRADE_TEXT[word.status]}
                                           >
                                             {word.word}{" "}
                                           </span>

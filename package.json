@@ -13,7 +13,8 @@
     "preview:dev": "vite preview --mode development",
     "preview:prod": "vite preview --mode production",
     "start": "serve -s dist -l 5173",
-    "env:info": "echo 'Available environments:' && echo '- development: npm run dev (or npm run build:dev)' && echo '- production: npm run dev:prod (or npm run build)'"
+    "env:info": "echo 'Available environments:' && echo '- development: npm run dev (or npm run build:dev)' && echo '- production: npm run dev:prod (or npm run build)'",
+    "test": "node --experimental-strip-types --test src/utils/*.test.ts"
   },
   "dependencies": {
     "@ant-design/charts": "^2.4.0",
