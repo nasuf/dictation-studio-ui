@@ -253,6 +253,12 @@ export const api = {
     return axiosInstance.post("/payment/generate-custom-code", { days });
   },
 
+  // AI video insights
+  getVideoInsights: (channelId: string, videoId: string) =>
+    axiosInstance.get(`/ai/insights/${channelId}/${videoId}`),
+  unlockVideoOverview: (channelId: string, videoId: string) =>
+    axiosInstance.post(`/ai/insights/${channelId}/${videoId}/unlock-overview`),
+
   // ZPAY payment APIs
   createZPayOrder: (plan: string, duration: number, payType: string) =>
     axiosInstance.post("/payment/zpay/create-order", {

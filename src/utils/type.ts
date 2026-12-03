@@ -228,3 +228,40 @@ export interface TranscriptSummaryItem {
   is_refined: boolean;
   refined_at?: number;
 }
+
+export interface InsightWord {
+  word: string;
+  lemma?: string;
+  pos?: string;
+  ipa?: string;
+  reading?: string;
+  meaning_zh: string;
+}
+
+export interface SentenceInsight {
+  translation_zh: string;
+  words: InsightWord[];
+  note_zh: string;
+}
+
+export interface VideoOverview {
+  summary_zh: string;
+  topics?: string[];
+  key_vocabulary?: { word: string; meaning_zh: string; example?: string }[];
+  difficulty?: { cefr?: string; jlpt?: string; reason_zh?: string };
+  listening_tips_zh?: string[];
+}
+
+export interface VideoInsights {
+  status: "ready" | "unavailable";
+  access?: {
+    full: boolean;
+    overview: { allowed: boolean; used: number; limit: number };
+    // -1 = every sentence
+    sentenceLimit: number;
+  };
+  overview?: VideoOverview | null;
+  // One entry per transcript sentence; null when hidden by the trial or not generated
+  sentences?: (SentenceInsight | null)[];
+  language?: string;
+}

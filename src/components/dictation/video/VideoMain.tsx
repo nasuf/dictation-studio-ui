@@ -39,6 +39,7 @@ import {
   setIsSavingProgress,
 } from "@/redux/userSlice";
 import Timer from "./Timer";
+import InsightsPanel from "./InsightsPanel";
 import { RootState } from "@/redux/store";
 import { store } from "@/redux/store";
 import {
@@ -1680,6 +1681,13 @@ const VideoMain: React.ForwardRefRenderFunction<
     }
   }, [isLoadingTranscript]);
 
+  // The AI panel explains a revealed sentence only: the current one, or the one just submitted
+  const insightSentenceIndex = revealedSentences.includes(currentSentenceIndex)
+    ? currentSentenceIndex
+    : revealedSentences.includes(currentSentenceIndex - 1)
+    ? currentSentenceIndex - 1
+    : null;
+
   return (
     <>
       <style>
@@ -1867,6 +1875,15 @@ const VideoMain: React.ForwardRefRenderFunction<
 
         {/* Main Content Area - Following Flutter Structure */}
         <div className="flex-1 overflow-y-auto hide-scrollbar px-4 py-4">
+          {channelId && videoId && !isLoadingTranscript && (
+            <div className="mb-3">
+              <InsightsPanel
+                channelId={channelId}
+                videoId={videoId}
+                sentenceIndex={insightSentenceIndex}
+              />
+            </div>
+          )}
           {/* Loading state for mobile subtitle area */}
           {isLoadingTranscript || isCheckingQuota ? (
             <div className="flex items-center justify-center h-full">
@@ -2163,6 +2180,13 @@ const VideoMain: React.ForwardRefRenderFunction<
                   {t("videoDictationKeyboardInstructions")}
                 </p>
               </div>
+              {channelId && videoId && (
+                <InsightsPanel
+                  channelId={channelId}
+                  videoId={videoId}
+                  sentenceIndex={insightSentenceIndex}
+                />
+              )}
             </div>
           </div>
 
