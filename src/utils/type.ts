@@ -278,3 +278,17 @@ export interface ZPayProduct {
   kind: "membership" | "ai_pack";
   regularPrice?: string;
 }
+
+export interface GlossaryEntry {
+  lemma?: string;
+  pos?: string;
+  ipa?: string;
+  reading?: string;
+  meaning_zh: string;
+}
+
+export interface WordGlossary {
+  access: { full: boolean; wordLimit: number };
+  entries: Record<string, GlossaryEntry>;
+  locked: string[];
+}

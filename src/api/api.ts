@@ -258,6 +258,7 @@ export const api = {
     axiosInstance.get(`/ai/insights/${channelId}/${videoId}`),
   unlockVideoOverview: (channelId: string, videoId: string) =>
     axiosInstance.post(`/ai/insights/${channelId}/${videoId}/unlock-overview`),
+  getWordGlossary: (words: string[]) => axiosInstance.post("/ai/glossary", { words }),
 
   // ZPAY payment APIs
   createZPayOrder: (plan: string, duration: number, payType: string) =>

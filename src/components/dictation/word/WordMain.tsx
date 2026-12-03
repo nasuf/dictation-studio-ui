@@ -1,11 +1,14 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { InputRef, Layout, Empty } from "antd";
-import { SoundOutlined, DeleteOutlined } from "@ant-design/icons";
+import { SoundOutlined, DeleteOutlined, LockOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { ScrollableContainer } from "@/components/dictation/video/Widget";
 import { LANGUAGES } from "@/utils/const";
+import { api } from "@/api/api";
+import { WordGlossary } from "@/utils/type";
+import { useNavigate } from "react-router-dom";
 
 const { Content } = Layout;
 
@@ -60,6 +63,25 @@ export const Word: React.FC<WordProps> = ({
       setAllWords([]);
     }
   }, [missedWords]);
+
+  // Meanings from the AI sentence analysis of the videos; words never analyzed have none
+  const [glossary, setGlossary] = useState<WordGlossary | null>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!userInfo || allWords.length === 0) {
+      setGlossary(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .getWordGlossary(allWords)
+      .then((response) => !cancelled && setGlossary(response.data))
+      .catch((error) => console.error("Error loading word meanings:", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [allWords, userInfo]);
 
   const userInputRef = useRef<InputRef>(null);
   const [wordsToDelete, setWordsToDelete] = useState<Set<string>>(new Set());
@@ -142,11 +164,18 @@ export const Word: React.FC<WordProps> = ({
               <span className="text-gray-500 dark:text-gray-400">
                 {t("totalWords")}: {filteredWords.length}
               </span>
+              {glossary && !glossary.access.full && glossary.locked.length > 0 && (
+                <span className="text-gray-500 dark:text-gray-400">
+                  <LockOutlined className="mr-1" />
+                  {t("aiGlossaryTrial", { limit: glossary.access.wordLimit })}{" "}
+                  <a onClick={() => navigate("/profile/upgrade-plan")}>{t("aiUpgrade")}</a>
+                </span>
+              )}
             </div>
           )}
 
           {filteredWords.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {filteredWords.map((word, index) => (
                 <div
                   key={index}
@@ -177,6 +206,28 @@ export const Word: React.FC<WordProps> = ({
                       />
                     </div>
                   </div>
+                  {glossary?.entries[word] ? (
+                    <div className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                      {(glossary.entries[word].ipa || glossary.entries[word].reading) && (
+                        <span className="text-gray-400 dark:text-gray-500 mr-1">
+                          {glossary.entries[word].ipa || glossary.entries[word].reading}
+                        </span>
+                      )}
+                      {glossary.entries[word].pos && (
+                        <span className="text-gray-400 dark:text-gray-500 mr-1">
+                          {glossary.entries[word].pos}
+                        </span>
+                      )}
+                      {glossary.entries[word].meaning_zh}
+                    </div>
+                  ) : (
+                    glossary?.locked.includes(word) && (
+                      <div className="mt-1 text-sm text-gray-400 dark:text-gray-500">
+                        <LockOutlined className="mr-1" />
+                        {t("aiGlossaryLocked")}
+                      </div>
+                    )
+                  )}
                 </div>
               ))}
             </div>
