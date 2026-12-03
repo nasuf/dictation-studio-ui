@@ -1760,11 +1760,17 @@ const VideoMain: React.ForwardRefRenderFunction<
     voice.start(auto);
   };
 
+  // Sentences played to the end at least once: answering by voice needs the sentence heard first
+  const [heardSentences, setHeardSentences] = useState<Set<number>>(() => new Set());
+  useEffect(() => setHeardSentences(new Set()), [channelId, videoId]);
+  const micReady =
+    heardSentences.has(currentSentenceIndex) || revealedSentences.includes(currentSentenceIndex);
+
   const toggleVoiceInput = () => {
     lastActivityRef.current = Date.now();
     if (voice.status === "recording") {
       voice.stop();
-    } else if (voice.status === "idle") {
+    } else if (voice.status === "idle" && micReady) {
       // The microphone would pick up the video
       stopCurrentSentence();
       startVoice(voiceAuto);
@@ -1780,6 +1786,7 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // Auto mode: once the sentence has played, listen for the answer
   playbackDoneRef.current = () => {
+    setHeardSentences((prev) => (prev.has(currentSentenceIndex) ? prev : new Set(prev).add(currentSentenceIndex)));
     if (!voiceAutoRef.current || voiceActiveRef.current) return;
     if (voice.quota && !voice.quota.canProceed) return;
     startVoice(true);
@@ -1862,10 +1869,12 @@ const VideoMain: React.ForwardRefRenderFunction<
       <button
         type="button"
         onClick={toggleVoiceInput}
-        disabled={busy || (quotaUsedUp && !recording && !waiting)}
+        disabled={busy || (!recording && !waiting && (quotaUsedUp || !micReady))}
         title={
           quotaUsedUp
             ? t("voiceInputQuotaUsed")
+            : !micReady && !recording && !waiting
+            ? t("voiceInputListenFirst")
             : recording
             ? t("voiceInputStop")
             : t("voiceInputStart")
@@ -2465,6 +2474,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                 auto={voiceAuto}
                 onAutoChange={toggleVoiceAuto}
                 onMic={toggleVoiceInput}
+                micReady={micReady}
                 onCancel={cancelVoice}
                 onSubmit={submitAnswer}
               />

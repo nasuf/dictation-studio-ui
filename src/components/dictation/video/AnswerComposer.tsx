@@ -34,6 +34,8 @@ interface Props {
   auto: boolean;
   onAutoChange: (on: boolean) => void;
   onMic: () => void;
+  // The current sentence has been played through, so it can be answered by voice
+  micReady: boolean;
   onCancel: () => void;
   onSubmit: () => void;
 }
@@ -144,6 +146,7 @@ const AnswerComposer: React.FC<Props> = ({
   auto,
   onAutoChange,
   onMic,
+  micReady,
   onCancel,
   onSubmit,
 }) => {
@@ -244,10 +247,14 @@ const AnswerComposer: React.FC<Props> = ({
           <button
             type="button"
             onClick={onMic}
-            disabled={voice.status === "connecting" || voice.status === "finishing" || (quotaUsedUp && !active)}
+            disabled={
+              voice.status === "connecting" || voice.status === "finishing" || (!active && (quotaUsedUp || !micReady))
+            }
             title={
               quotaUsedUp && !active
                 ? t("voiceInputQuotaUsed")
+                : !micReady && !active
+                ? t("voiceInputListenFirst")
                 : recording || voice.waiting
                 ? t("voiceInputStop")
                 : t("voiceInputStart")
