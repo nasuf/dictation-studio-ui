@@ -66,6 +66,15 @@ export interface Video {
   updated_at: number;
   is_refined: boolean;
   refined_at?: number;
+  // 1 (easiest) - 5, computed by the backend; null when the video can't be graded
+  difficulty?: VideoDifficulty | null;
+}
+
+export interface VideoDifficulty {
+  level: number;
+  wpm: number;
+  words_per_sentence: number;
+  rare_ratio: number;
 }
 
 export interface ProgressData {

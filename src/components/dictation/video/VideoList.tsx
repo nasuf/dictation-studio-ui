@@ -7,7 +7,7 @@ import {
   ScrollableContainer,
   VideoCardGrid,
 } from "./Widget";
-import VideoCard from "./VideoCard";
+import VideoCard, { DIFFICULTY_COLORS } from "./VideoCard";
 import { useDispatch, useSelector } from "react-redux";
 import { setVideoName } from "@/redux/navigationSlice";
 import { setChannelData } from "@/redux/videoProgressSlice";
@@ -34,6 +34,8 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
   const [loading, setLoading] = useState(true);
   const [searchValue, setSearchValue] = useState("");
   const [progressFilterState, setProgressFilterState] = useState(progressFilter);
+  // null = all levels
+  const [difficultyFilter, setDifficultyFilter] = useState<number | null>(null);
 
   // Update local filter state when prop changes
   useEffect(() => {
@@ -102,6 +104,8 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
       const matchesSearch = video.title.toLowerCase().includes(searchValue.toLowerCase());
       if (!matchesSearch) return false;
 
+      if (difficultyFilter !== null && video.difficulty?.level !== difficultyFilter) return false;
+
       // Apply progress filter
       const videoProgress = progress[video.video_id] || 0;
       switch (progressFilterState) {
@@ -141,6 +145,11 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
     }).length,
     not_started: videos.filter(video => (progress[video.video_id] || 0) === 0).length,
   };
+
+  const difficultyCounts = [1, 2, 3, 4, 5].map(
+    (level) => videos.filter((video) => video.difficulty?.level === level).length
+  );
+  const hasDifficulty = difficultyCounts.some((count) => count > 0);
 
   return (
     <div className="flex flex-col h-full">
@@ -206,6 +215,37 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
         </div>
       </div>
 
+      {hasDifficulty && (
+        <div className="flex-shrink-0 flex flex-wrap items-center gap-2 mx-3 md:mx-4 my-2" title={t("difficultyHint")}>
+          <span className="text-xs text-gray-500 dark:text-gray-400">{t("difficulty")}</span>
+          <button
+            onClick={() => setDifficultyFilter(null)}
+            className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+              difficultyFilter === null
+                ? "bg-blue-600 text-white border-blue-700"
+                : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600"
+            }`}
+          >
+            {t("all")}
+          </button>
+          {difficultyCounts.map((count, i) => (
+            <button
+              key={i + 1}
+              onClick={() => setDifficultyFilter(difficultyFilter === i + 1 ? null : i + 1)}
+              disabled={count === 0}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors disabled:opacity-40 ${
+                difficultyFilter === i + 1
+                  ? "text-white border-transparent"
+                  : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600"
+              }`}
+              style={difficultyFilter === i + 1 ? { backgroundColor: DIFFICULTY_COLORS[i] } : undefined}
+            >
+              {t("difficultyLevel", { level: i + 1 })} ({count})
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Video List */}
       <ScrollableContainer>
         {filteredAndSortedVideos.length === 0 ? (
@@ -233,6 +273,7 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
                   onImageLoad={handleImageLoad}
                   onVideoClick={(_, videoTitle) => dispatch(setVideoName(videoTitle))}
                   linkPath={`/dictation/video/${channelId}/${video.video_id}`}
+                  difficultyLevel={video.difficulty?.level}
                 />
               ))}
           </VideoCardGrid>

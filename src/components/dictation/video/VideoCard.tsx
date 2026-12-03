@@ -4,6 +4,9 @@ import { PlayCircleOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { SkeletonImage } from "./Widget";
 
+// Level 1 (easiest) to 5
+export const DIFFICULTY_COLORS = ["#16a34a", "#65a30d", "#ca8a04", "#ea580c", "#dc2626"];
+
 interface VideoCardProps {
   videoId: string;
   videoTitle: string;
@@ -13,6 +16,7 @@ interface VideoCardProps {
   onVideoClick?: (videoId: string, videoTitle: string) => void;
   linkPath?: string | undefined;
   showPlayButton?: boolean;
+  difficultyLevel?: number;
 }
 
 const VideoCard: React.FC<VideoCardProps> = ({
@@ -24,6 +28,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
   onVideoClick,
   linkPath,
   showPlayButton = true,
+  difficultyLevel,
 }) => {
   const { t } = useTranslation();
   const getVideoStatus = (progressValue: number) => {
@@ -101,6 +106,18 @@ const VideoCard: React.FC<VideoCardProps> = ({
             </div>
           )}
           
+          {difficultyLevel && (
+            <div className="absolute top-3 left-3">
+              <div
+                className="inline-flex items-center px-2 py-1 rounded-full text-white text-[10px] md:text-xs font-semibold shadow-lg"
+                style={{ backgroundColor: DIFFICULTY_COLORS[difficultyLevel - 1] }}
+                title={t("difficultyHint")}
+              >
+                {t("difficultyLevel", { level: difficultyLevel })}
+              </div>
+            </div>
+          )}
+
           {/* Modern progress percentage badge */}
           {progress > 0 && (
             <div className="absolute top-3 right-3">
