@@ -63,7 +63,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
 
   const cardContent = (
     <div className="group block">
-      <div className="glass-card glass-sheen relative overflow-hidden rounded-2xl group-hover:border-blue-400/40 dark:group-hover:border-blue-400/30">
+      <div className="glass-card relative overflow-hidden rounded-2xl group-hover:border-blue-400/40 dark:group-hover:border-blue-400/30">
         {/* Main video thumbnail container */}
         <div className="relative overflow-hidden" style={{ paddingTop: "56.25%" }}>
           {!isImageLoaded && (

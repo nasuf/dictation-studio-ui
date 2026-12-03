@@ -502,7 +502,7 @@ const AppContent: React.FC<AppContentProps> = ({
             {/* Video Status Filter Tabs - Flutter-style design - Only show on desktop */}
             {isVideoListPage && !isMobile && (
               <div className="w-full flex justify-center md:justify-end">
-                <div className="p-2 bg-gray-50/50 dark:bg-gray-800/50 rounded-2xl border border-gray-200/50 dark:border-gray-700/50">
+                <div>
                   <div className="flex gap-3">
                     <button
                       onClick={() => setProgressFilter(progressFilter === 'completed' ? 'all' : 'completed')}
@@ -622,7 +622,7 @@ const AppContent: React.FC<AppContentProps> = ({
           </div>
         </div>
       </div>
-      <div className="glass flex-grow overflow-hidden rounded-2xl sm:rounded-3xl mx-2 sm:mx-4 md:mx-6 mb-2 sm:mb-4 md:mb-6">
+      <div className="flex-grow overflow-hidden mx-2 sm:mx-4 md:mx-6 mb-2 sm:mb-4 md:mb-6">
         <Layout className="h-full bg-transparent">
           <AppSider collapsed={siderCollapsed} onCollapse={setSiderCollapsed} />
           <Content className="overflow-hidden bg-transparent custom-scrollbar">

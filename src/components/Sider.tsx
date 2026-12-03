@@ -9,7 +9,21 @@ import { setChannelData } from "@/redux/videoProgressSlice";
 import { MenuItem, Channel, Video } from "@/utils/type";
 import { api } from "@/api/api";
 import { VISIBILITY_OPTIONS, LANGUAGES } from "@/utils/const";
-import { SearchOutlined } from "@ant-design/icons";
+import {
+  BarChartOutlined,
+  BookOutlined,
+  CrownOutlined,
+  ExclamationCircleOutlined,
+  HeartOutlined,
+  IdcardOutlined,
+  MessageOutlined,
+  PlaySquareOutlined,
+  SearchOutlined,
+  StarOutlined,
+  TeamOutlined,
+  VideoCameraOutlined,
+  YoutubeOutlined,
+} from "@ant-design/icons";
 
 // Scrolling text component for truncated content
 interface ScrollingTextProps {
@@ -80,7 +94,6 @@ const AppSider: React.FC<AppSiderProps> = ({
   const [isLoadingChannels, setIsLoadingChannels] = useState(false);
   const [isLoadingVideos, setIsLoadingVideos] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [searchFocused, setSearchFocused] = useState(false);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
   const menuRef = React.useRef<HTMLDivElement>(null);
   const [userIsScrolling, setUserIsScrolling] = useState(false);
@@ -270,18 +283,19 @@ const AppSider: React.FC<AppSiderProps> = ({
   const mainSiderItems: MenuItem[] = [
     {
       key: "Video Dictation",
-      // icon: <CustomerServiceOutlined />,
+      icon: <PlaySquareOutlined />,
       label: t("videoDictation"),
       path: "/dictation/video",
     },
     {
       key: "Word Collection",
+      icon: <BookOutlined />,
       label: t("wordCollection"),
       path: "/dictation/word",
     },
     {
       key: "DictationProgress",
-      // icon: <HistoryOutlined />,
+      icon: <BarChartOutlined />,
       label: t("progress"),
       path: "/dictation/progress",
     },
@@ -290,7 +304,7 @@ const AppSider: React.FC<AppSiderProps> = ({
   const profileSiderItems: MenuItem[] = [
     {
       key: "Information",
-      // icon: <IdcardTwoTone />,
+      icon: <IdcardOutlined />,
       label: t("information"),
       path: "/profile/information",
     },
@@ -302,31 +316,31 @@ const AppSider: React.FC<AppSiderProps> = ({
     // },
     {
       key: "UpgradePlan",
-      // icon: <RocketTwoTone />,
+      icon: <CrownOutlined />,
       label: t("upgradePlan"),
       path: "/profile/upgrade-plan",
     },
     {
       key: "ChannelRecommendation",
-      // icon: <ContainerTwoTone />,
+      icon: <StarOutlined />,
       label: t("channelRecommendation"),
       path: "/profile/channel-recommendation",
     },
     {
       key: "Feedback",
-      // icon: <PlusCircleTwoTone />,
+      icon: <MessageOutlined />,
       label: t("feedback"),
       path: "/profile/feedback",
     },
     {
       key: "VideoErrorReports",
-      // icon: <ExclamationCircleTwoTone />,
+      icon: <ExclamationCircleOutlined />,
       label: t("videoErrorReports"),
       path: "/profile/video-error-reports",
     },
     {
       key: "SupportDeveloper",
-      // icon: <HeartTwoTone />,
+      icon: <HeartOutlined />,
       label: t("supportDeveloper"),
       path: "/profile/reward-developer",
     },
@@ -337,31 +351,31 @@ const AppSider: React.FC<AppSiderProps> = ({
       key: "UserManagement",
       label: "User",
       path: "/admin/user",
-      icon: <></>,
+      icon: <TeamOutlined />,
     },
     {
       key: "ChannelManagement",
       label: "Channel",
       path: "/admin/channel",
-      icon: <></>,
+      icon: <YoutubeOutlined />,
     },
     {
       key: "VideoManagement",
       label: "Video",
       path: "/admin/video",
-      icon: <></>,
+      icon: <VideoCameraOutlined />,
     },
     {
       key: "FeedbackManagement",
       label: "Feedback",
       path: "/admin/feedback",
-      icon: <></>,
+      icon: <MessageOutlined />,
     },
     {
       key: "VideoErrorReportManagement",
       label: "Video Error Reports",
       path: "/admin/video-error-reports",
-      icon: <></>,
+      icon: <ExclamationCircleOutlined />,
     },
   ];
 
@@ -530,9 +544,9 @@ const AppSider: React.FC<AppSiderProps> = ({
         <Menu.Item
           key={item.key}
           icon={item.icon}
-          className="modern-menu-item-sider hover:!text-blue-500 [&.ant-menu-item-selected]:!text-blue-500"
+          className="modern-menu-item-sider"
         >
-          <Link to={item.path || ""} className="hover:!text-blue-500 [&.ant-menu-item-selected_&]:!text-blue-500">
+          <Link to={item.path || ""}>
           <ScrollingText text={item.label} />
         </Link>
         </Menu.Item>
@@ -554,9 +568,9 @@ const AppSider: React.FC<AppSiderProps> = ({
     return filteredChannels.map((channel) => (
       <Menu.Item
         key={channel.id}
-        className="modern-menu-item-sider hover:!text-blue-500 [&.ant-menu-item-selected]:!text-blue-500"
+        className="modern-menu-item-sider"
       >
-        <Link to={`/dictation/video/${channel.id}`} className="hover:!text-blue-500 flex items-center gap-3">
+        <Link to={`/dictation/video/${channel.id}`} className="flex items-center gap-3">
           <img 
             src={channel.image_url} 
             alt={channel.name}
@@ -602,19 +616,13 @@ const AppSider: React.FC<AppSiderProps> = ({
       return (
         <Menu.Item
           key={video.video_id}
-          className="modern-menu-item-sider hover:!text-blue-500 [&.ant-menu-item-selected]:!text-blue-500 relative overflow-hidden"
+          className="modern-menu-item-sider relative overflow-hidden"
         >
-          {/* Progress background */}
-          <div 
-            className="absolute inset-0 bg-green-200/40 dark:bg-green-600/25 transition-all duration-300"
-            style={{ width: `${progressPercentage}%` }}
-          />
-          
-          <Link to={`/dictation/video/${currentChannelId}/${video.video_id}`} className="hover:!text-blue-500 flex items-center gap-3 relative z-10">
+          <Link to={`/dictation/video/${currentChannelId}/${video.video_id}`} className="flex items-center gap-3">
             <img 
               src={`https://img.youtube.com/vi/${video.video_id}/mqdefault.jpg`}
               alt={video.title}
-              className="w-6 h-6 rounded object-cover flex-shrink-0"
+              className="w-9 h-6 rounded-md object-cover flex-shrink-0"
               onError={(e) => {
                 // Fallback to a default icon if image fails to load
                 const target = e.target as HTMLImageElement;
@@ -622,12 +630,22 @@ const AppSider: React.FC<AppSiderProps> = ({
                 target.nextElementSibling?.classList.remove('hidden');
               }}
             />
-            <div className="w-6 h-6 rounded bg-gray-300 dark:bg-gray-600 flex items-center justify-center flex-shrink-0 hidden">
+            <div className="w-9 h-6 rounded-md bg-gray-300 dark:bg-gray-600 flex items-center justify-center flex-shrink-0 hidden">
               <svg className="w-3 h-3 text-gray-600 dark:text-gray-400" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M8 5v10l8-5z"/>
               </svg>
             </div>
-            <ScrollingText text={video.title} className="flex-1" title={video.title} />
+            <span className="flex-1 min-w-0">
+              <ScrollingText text={video.title} title={video.title} />
+              {progressPercentage > 0 && (
+                <span className="sider-progress">
+                  <span
+                    className={progressPercentage >= 100 ? "bg-emerald-500" : "bg-blue-500"}
+                    style={{ width: `${progressPercentage}%` }}
+                  />
+                </span>
+              )}
+            </span>
           </Link>
         </Menu.Item>
       );
@@ -659,69 +677,20 @@ const AppSider: React.FC<AppSiderProps> = ({
         transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
       }}
     >
-      {/* Background Pattern */}
-      <div className="sider-pattern"></div>
-
-      {/* Floating Elements */}
-      <div className="absolute inset-0 pointer-events-none">
-        {[...Array(2)].map((_, i) => (
-          <div
-            key={i}
-            className="sider-floating-element"
-            style={{
-              width: `${8 + i * 3}px`,
-              height: `${8 + i * 3}px`,
-              left: `${20 + i * 50}%`,
-              top: `${20 + i * 40}%`,
-              animationDelay: `${i * 1.5}s`,
-              animationDuration: `${5 + i * 0.5}s`,
-            }}
-          />
-        ))}
-      </div>
-
       {/* Fixed custom search box at top */}
       {(isChannelListMode || isVideoListMode) && (
-        <div className="flex-shrink-0 py-4 border-b border-gray-200/50 dark:border-gray-700/50 relative z-10" style={{ paddingLeft: '12px', paddingRight: '12px' }}>
-          <div 
-            className="relative group"
-            onMouseEnter={() => setSearchFocused(true)}
-            onMouseLeave={() => !searchInputRef.current?.matches(':focus') && setSearchFocused(false)}
-          >
-            {/* Search Icon */}
-            <SearchOutlined 
-              className={`absolute left-0 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-300 transition-all duration-300 ease-out z-10 ${
-                searchFocused ? 'translate-x-[-8px] text-blue-500 dark:text-blue-400' : 'translate-x-0'
-              }`}
-            />
-            
-            {/* Input Field */}
+        <div className="flex-shrink-0 px-3 pt-3 pb-2 relative z-10">
+          <label className="sider-search">
+            <SearchOutlined className="sider-search-icon" />
             <input
               ref={searchInputRef}
               type="text"
               placeholder={isChannelListMode ? t("searchChannels") : t("searchVideos")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              className={`w-full bg-transparent border-none outline-none text-sm text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 transition-all duration-300 ease-out ${
-                searchFocused ? 'pl-6' : 'pl-8'
-              }`}
               autoComplete="off"
             />
-            
-            {/* Animated Underline */}
-            <div className="relative mt-1 h-px">
-              {/* Base underline */}
-              <div className="absolute inset-0 bg-gray-300 dark:bg-gray-600"></div>
-              {/* Animated focus underline */}
-              <div 
-                className={`absolute inset-0 bg-blue-500 dark:bg-blue-400 transform transition-all duration-300 ease-out origin-left ${
-                  searchFocused ? 'scale-x-100' : 'scale-x-0'
-                }`}
-              ></div>
-            </div>
-          </div>
+          </label>
         </div>
       )}
 
@@ -743,7 +712,7 @@ const AppSider: React.FC<AppSiderProps> = ({
             border: "none",
             minHeight: "auto",
           }}
-          className="bg-transparent [&_.ant-menu-item:hover]:!text-blue-500 [&_.ant-menu-item-selected]:!text-blue-500 [&_.ant-menu-item:hover>a]:!text-blue-500 [&_.ant-menu-item-selected>a]:!text-blue-500 [&_.ant-menu-item:hover_.ant-menu-title-content]:!text-blue-500 [&_.ant-menu-item-selected_.ant-menu-title-content]:!text-blue-500"
+          className="sider-menu bg-transparent"
           inlineCollapsed={collapsed}
           theme="light"
         >
