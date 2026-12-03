@@ -274,12 +274,11 @@ const AppSider: React.FC<AppSiderProps> = ({
       label: t("videoDictation"),
       path: "/dictation/video",
     },
-    // {
-    //   key: "Word Collection",
-    //   icon: <BookTwoTone />,
-    //   label: t("wordCollection"),
-    //   path: "/dictation/word",
-    // },
+    {
+      key: "Word Collection",
+      label: t("wordCollection"),
+      path: "/dictation/word",
+    },
     {
       key: "DictationProgress",
       // icon: <HistoryOutlined />,

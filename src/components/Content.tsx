@@ -5,6 +5,7 @@ import {
   CloudUploadOutlined,
   LoadingOutlined,
   ArrowLeftOutlined,
+  FileTextOutlined,
   ReloadOutlined,
   ExclamationCircleOutlined,
   RedoOutlined,
@@ -33,7 +34,7 @@ import MissedWordsModal from "@/components/dictation/video/MissedWordsModal";
 import VideoErrorReportModal from "@/components/dictation/video/VideoErrorReportModal";
 import SettingsModal from "@/components/dictation/video/SettingsModal";
 import { api } from "@/api/api";
-import { setMissedWords } from "@/redux/userSlice";
+import { setCurrentMissedWords, setMissedWords } from "@/redux/userSlice";
 import { setChannels } from "@/redux/videoProgressSlice";
 import { LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
 import { Select } from "antd";
@@ -318,12 +319,12 @@ const AppContent: React.FC<AppContentProps> = ({
     }
   };
 
-  // const showMissedWordsModal = () => {
-  //   if (videoMainRef.current) {
-  //     dispatch(setCurrentMissedWords(videoMainRef.current.getMissedWords()));
-  //     setIsMissedWordsModalVisible(true);
-  //   }
-  // };
+  const showMissedWordsModal = () => {
+    if (videoMainRef.current) {
+      dispatch(setCurrentMissedWords(videoMainRef.current.getMissedWords()));
+      setIsMissedWordsModalVisible(true);
+    }
+  };
 
   const handleGoBack = async () => {
     // if is video page, save progress
@@ -573,6 +574,15 @@ const AppContent: React.FC<AppContentProps> = ({
                 >
                   <ExclamationCircleOutlined className="md:mr-2" />
                   <span className="hidden md:inline">{t("reportError")}</span>
+                </button>
+                <button
+                  onClick={showMissedWordsModal}
+                  disabled={!isDictationStarted}
+                  className="flex items-center justify-center p-2 md:px-4 md:py-2 bg-blue-500 text-white shadow-md rounded-md hover:bg-blue-600 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-opacity-50 dark:bg-blue-700 dark:text-white dark:hover:bg-blue-800 disabled:opacity-50"
+                  title={t("missedWordsSummary")}
+                >
+                  <FileTextOutlined className="md:mr-2" />
+                  <span className="hidden md:inline">{t("missedWordsSummary")}</span>
                 </button>
                 <button
                   onClick={handleResetProgress}

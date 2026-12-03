@@ -55,8 +55,9 @@ const MissedWordsModal: React.FC<MissedWordsModalProps> = ({
       message.success(t("missedWordsSaved"));
 
       // 直接更新Redux中的结构化missed_words
-      if (response.data && response.data.missed_words) {
-        dispatch(setMissedWords(response.data.missed_words));
+      // The notebook page reads the words grouped by language
+      if (response.data?.structured_missed_words) {
+        dispatch(setMissedWords(response.data.structured_missed_words));
       }
 
       onClose();
