@@ -46,6 +46,7 @@ import { useVoiceInput } from "@/hooks/useVoiceInput";
 
 const VOICE_AUTO_KEY = "voiceInputAuto";
 import { useVideoInsights } from "@/hooks/useVideoInsights";
+import { VideoInsights } from "@/utils/type";
 import {
   SentenceInsightButton,
   SentenceInsightPopover,
@@ -86,9 +87,19 @@ interface VideoMainProps {
   onComplete: () => void;
 }
 
+// What the video vocabulary modal needs: the AI insights, the subtitles with their grading,
+// and a way to play a sentence the user clicked on
+export interface VocabularyContext {
+  videoTitle: string;
+  insights: VideoInsights | null;
+  sentences: { transcript: string; answered: boolean; missed: string[] }[];
+  playSentence: (index: number) => void;
+}
+
 export interface VideoMainRef {
   saveProgress: () => Promise<void>;
   getMissedWords: () => string[];
+  getVocabulary: () => VocabularyContext;
   removeMissedWord: (word: string) => void;
   resetProgress: (transcriptData?: TranscriptItem[]) => void;
   getSettings: () => {
@@ -131,6 +142,11 @@ const VideoMain: React.ForwardRefRenderFunction<
   const [videoTitle, setVideoTitle] = useState("");
   const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0);
   const [revealedSentences, setRevealedSentences] = useState<number[]>([]);
+  // The vocabulary modal reads these through the ref, outside of React's render
+  const revealedSentencesRef = useRef<number[]>([]);
+  revealedSentencesRef.current = revealedSentences;
+  const insightsRef = useRef<VideoInsights | null>(null);
+  const jumpToSentenceRef = useRef<(index: number) => void>(() => {});
   const [overallCompletion, setOverallCompletion] = useState(0);
   const [overallAccuracy, setOverallAccuracy] = useState(0);
   const dispatch = useDispatch();
@@ -691,6 +707,15 @@ const VideoMain: React.ForwardRefRenderFunction<
     stopCurrentSentence,
   ]);
 
+  // Go to a sentence the user picked (from the vocabulary modal) and play it
+  jumpToSentenceRef.current = (index: number) => {
+    if (!playbackController || index < 0 || index >= transcript.length) return;
+    stopCurrentSentence();
+    setCurrentSentenceIndex(index);
+    playSentence(transcript[index]);
+    lastActivityRef.current = Date.now();
+  };
+
   const playPreviousSentence = useCallback(() => {
     if (!playbackController || transcript.length === 0) return;
     if (currentSentenceIndex === 0) return;
@@ -1024,6 +1049,19 @@ const VideoMain: React.ForwardRefRenderFunction<
   useImperativeHandle(ref, () => ({
     saveProgress, // 这里使用手动保存函数，会显示提示框
     getMissedWords: () => missedWords,
+    getVocabulary: () => ({
+      videoTitle,
+      insights: insightsRef.current,
+      sentences: transcript.map((item, index) => {
+        const answered = !!item.userInput && revealedSentencesRef.current.includes(index);
+        return {
+          transcript: item.transcript,
+          answered,
+          missed: answered ? missedWordsOf(gradeAnswer(item.userInput!, item.transcript)) : [],
+        };
+      }),
+      playSentence: (index: number) => jumpToSentenceRef.current(index),
+    }),
     removeMissedWord,
     resetProgress,
     getSettings: () => ({
@@ -1586,6 +1624,7 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // AI insights: the overview floats over the video; each revealed subtitle has its own analysis button
   const { insights, setInsights } = useVideoInsights(channelId, videoId, !isLoadingTranscript);
+  insightsRef.current = insights;
   const [sentenceInsight, setSentenceInsight] = useState<SentenceInsightTarget | null>(null);
   const closeSentenceInsight = useCallback(() => setSentenceInsight(null), []);
   useEffect(() => setSentenceInsight(null), [channelId, videoId]);

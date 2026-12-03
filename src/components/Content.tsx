@@ -5,7 +5,7 @@ import {
   CloudUploadOutlined,
   LoadingOutlined,
   ArrowLeftOutlined,
-  FileTextOutlined,
+  BookOutlined,
   ReloadOutlined,
   ExclamationCircleOutlined,
   RedoOutlined,
@@ -30,11 +30,11 @@ import UserProgress from "@/components/profile/Progress";
 import Information from "@/components/profile/Information";
 import { COMPONENT_STYLE } from "@/utils/const";
 import { UpgradePlan } from "@/components/profile/UpgradePlan";
-import MissedWordsModal from "@/components/dictation/video/MissedWordsModal";
+import VocabularyModal from "@/components/dictation/video/VocabularyModal";
 import VideoErrorReportModal from "@/components/dictation/video/VideoErrorReportModal";
 import SettingsModal from "@/components/dictation/video/SettingsModal";
 import { api } from "@/api/api";
-import { setCurrentMissedWords, setMissedWords } from "@/redux/userSlice";
+import { setMissedWords } from "@/redux/userSlice";
 import { setChannels } from "@/redux/videoProgressSlice";
 import { LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
 import { Select } from "antd";
@@ -78,7 +78,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const isSavingProgress = useSelector(
     (state: RootState) => state.user.isSavingProgress
   );
-  const [isMissedWordsModalVisible, setIsMissedWordsModalVisible] =
+  const [isVocabularyModalVisible, setIsVocabularyModalVisible] =
     useState(false);
   const [isVideoErrorReportModalVisible, setIsVideoErrorReportModalVisible] =
     useState(false);
@@ -319,10 +319,9 @@ const AppContent: React.FC<AppContentProps> = ({
     }
   };
 
-  const showMissedWordsModal = () => {
+  const showVocabularyModal = () => {
     if (videoMainRef.current) {
-      dispatch(setCurrentMissedWords(videoMainRef.current.getMissedWords()));
-      setIsMissedWordsModalVisible(true);
+      setIsVocabularyModalVisible(true);
     }
   };
 
@@ -576,13 +575,13 @@ const AppContent: React.FC<AppContentProps> = ({
                   <span className="hidden md:inline">{t("reportError")}</span>
                 </button>
                 <button
-                  onClick={showMissedWordsModal}
+                  onClick={showVocabularyModal}
                   disabled={!isDictationStarted}
-                  className="flex items-center justify-center p-2 md:px-4 md:py-2 bg-blue-500 text-white shadow-md rounded-md hover:bg-blue-600 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-opacity-50 dark:bg-blue-700 dark:text-white dark:hover:bg-blue-800 disabled:opacity-50"
-                  title={t("missedWordsSummary")}
+                  className="flex items-center justify-center p-2 md:px-4 md:py-2 bg-purple-500 text-white shadow-md rounded-md hover:bg-purple-600 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:ring-opacity-50 dark:bg-purple-700 dark:text-white dark:hover:bg-purple-800 disabled:opacity-50"
+                  title={t("videoVocabulary")}
                 >
-                  <FileTextOutlined className="md:mr-2" />
-                  <span className="hidden md:inline">{t("missedWordsSummary")}</span>
+                  <BookOutlined className="md:mr-2" />
+                  <span className="hidden md:inline">{t("videoVocabulary")}</span>
                 </button>
                 <button
                   onClick={handleResetProgress}
@@ -712,9 +711,9 @@ const AppContent: React.FC<AppContentProps> = ({
           </Content>
         </Layout>
       </div>
-      <MissedWordsModal
-        visible={isMissedWordsModalVisible}
-        onClose={() => setIsMissedWordsModalVisible(false)}
+      <VocabularyModal
+        visible={isVocabularyModalVisible}
+        onClose={() => setIsVocabularyModalVisible(false)}
         videoMainRef={videoMainRef}
       />
       {isVideoPage && currentChannelId && currentVideoId && (
