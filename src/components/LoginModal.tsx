@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Button, Form, Input, message, Avatar, Modal } from "antd";
 import {
+  CheckCircleFilled,
+  EditOutlined,
   GoogleOutlined,
   UserOutlined,
   MailOutlined,
@@ -14,310 +16,12 @@ import { useDispatch } from "react-redux";
 import { clearUser, setUser } from "@/redux/userSlice";
 import { EMAIL_VERIFIED_KEY } from "@/utils/const";
 import { supabase } from "@/utils/supabaseClient";
-import styled from "styled-components";
 import { motion, AnimatePresence } from "framer-motion";
-import { AvatarGrid, EditIcon } from "@/components/dictation/video/Widget";
+import { AvatarGrid } from "@/components/dictation/video/Widget";
 import { localStorageCleanup } from "@/utils/util";
 import { encryptPasswordDeterministic } from "@/utils/encryption";
 
-// Styled Components
-const AuthModal = styled(Modal)`
-  .ant-modal-content {
-    border-radius: 16px;
-    overflow: hidden;
-    padding: 0;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
-      0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  }
-
-  .ant-modal-body {
-    padding: 0;
-  }
-
-  .ant-modal-close {
-    top: 16px;
-    right: 16px;
-    color: rgba(255, 255, 255, 0.85);
-    background: rgba(0, 0, 0, 0.25);
-    border-radius: 50%;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
-
-    &:hover {
-      background: rgba(0, 0, 0, 0.4);
-      transform: scale(1.05);
-    }
-  }
-`;
-
-const ModalContainer = styled.div`
-  display: flex;
-`;
-
-const BrandSection = styled.div`
-  flex: 1;
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  color: white;
-  padding: 2rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-
-  .dark & {
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-  }
-`;
-
-const BrandPatterns = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  opacity: 0.1;
-  background-image: radial-gradient(
-      circle at 25% 25%,
-      rgba(255, 255, 255, 0.2) 1%,
-      transparent 1%
-    ),
-    radial-gradient(
-      circle at 75% 75%,
-      rgba(255, 255, 255, 0.2) 1%,
-      transparent 1%
-    );
-  background-size: 60px 60px;
-`;
-
-const BrandContent = styled.div`
-  position: relative;
-  z-index: 1;
-`;
-
-const BrandLogo = styled.div`
-  display: flex;
-  align-items: center;
-  margin-bottom: 1.5rem;
-`;
-
-const BrandTitle = styled.h1`
-  font-size: 2.5rem;
-  font-weight: 700;
-  margin-bottom: 1rem;
-`;
-
-const BrandTagline = styled.p`
-  font-size: 1.1rem;
-  opacity: 0.9;
-  margin-bottom: 2rem;
-  line-height: 1.5;
-`;
-
-const FormSection = styled.div`
-  flex: 1;
-  background: white;
-  padding: 2rem;
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-
-  .dark & {
-    background: #1f2937;
-    color: white;
-  }
-`;
-
-const FormTitle = styled.h2`
-  font-size: 1.8rem;
-  font-weight: 600;
-  margin-bottom: 1.5rem;
-
-  .dark & {
-    color: white;
-  }
-`;
-
-const StyledForm = styled(Form)`
-  .ant-form-item {
-    margin-bottom: 1.5rem;
-  }
-
-  .ant-input-affix-wrapper {
-    padding: 12px;
-    border-radius: 8px;
-    transition: all 0.3s;
-
-    &:hover,
-    &:focus {
-      border-color: #6366f1;
-      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
-    }
-
-    .dark & {
-      background: #374151;
-      border-color: #4b5563;
-      color: white;
-
-      &:hover,
-      &:focus {
-        border-color: #8b5cf6;
-        box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
-      }
-
-      input {
-        background: transparent;
-        color: white;
-      }
-
-      .ant-input-prefix {
-        color: #9ca3af;
-      }
-    }
-  }
-`;
-
-const StyledInput = styled(Input)`
-  border-radius: 8px;
-  height: 48px;
-  font-size: 1rem;
-`;
-
-const StyledInputPassword = styled(Input.Password)`
-  border-radius: 8px;
-  height: 48px;
-  font-size: 1rem;
-`;
-
-const StyledButton = styled(Button)`
-  height: 48px;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s;
-
-  &:hover {
-    transform: scale(1.05);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  }
-
-  &.ant-btn-primary {
-    background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
-    border: none;
-
-    .dark & {
-      background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
-    }
-
-    &:hover {
-      background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
-      border: none;
-    }
-  }
-
-  &.social-button {
-    background: white;
-    border: 1px solid #e2e8f0;
-    color: #4b5563;
-    margin-bottom: 1rem;
-
-    .dark & {
-      background: #374151;
-      border-color: #4b5563;
-      color: white;
-    }
-  }
-`;
-
-const Divider = styled.div`
-  display: flex;
-  align-items: center;
-  margin: 1.5rem 0;
-
-  &:before,
-  &:after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: #e2e8f0;
-
-    .dark & {
-      background: #4b5563;
-    }
-  }
-
-  span {
-    padding: 0 1rem;
-    color: #94a3b8;
-    font-size: 0.875rem;
-  }
-`;
-
-const SwitchText = styled.p`
-  text-align: center;
-  margin-top: 1.5rem;
-  font-size: 0.95rem;
-  color: #6b7280;
-
-  .dark & {
-    color: #9ca3af;
-  }
-
-  button {
-    color: #6366f1;
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
-    cursor: pointer;
-    margin-left: 0.25rem;
-
-    .dark & {
-      color: #8b5cf6;
-    }
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-`;
-
-const AvatarContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 0 0 1.5rem;
-  position: relative;
-`;
-
-const StyledAvatar = styled(Avatar)`
-  width: 120px;
-  height: 120px;
-  border: 4px solid white;
-  box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
-
-  .dark & {
-    border-color: #374151;
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
-  }
-`;
-
-const StyledEditIcon = styled(EditIcon)`
-  background-color: #6366f1;
-  color: white;
-  border: 2px solid white;
-
-  .dark & {
-    border-color: #374151;
-  }
-`;
+const FEATURES = ["authFeature1", "authFeature2", "authFeature3"];
 
 // Interface definitions
 interface LoginModalProps {
@@ -557,236 +261,244 @@ const LoginModal: React.FC<LoginModalProps> = ({ visible, onClose }) => {
     setIsRegistering(!isRegistering);
   };
 
+  const field = "auth-field";
+  const primaryButton =
+    "auth-primary glass-press h-12 rounded-xl text-base font-semibold border-0 shadow-lg shadow-indigo-500/30";
+
   return (
     <>
-      <AuthModal
-        visible={visible}
+      <Modal
+        open={visible}
         onCancel={onClose}
         footer={null}
-        width={960}
+        width={880}
         centered
-        destroyOnClose
+        destroyOnHidden
+        rootClassName="auth-modal"
       >
-        <ModalContainer>
-          <BrandSection>
-            <BrandPatterns />
-            <BrandContent>
-              <BrandLogo>
-                <AudioOutlined
-                  style={{ fontSize: "32px", marginRight: "12px" }}
-                />
-                <span style={{ fontSize: "24px", fontWeight: "bold" }}>
-                  Dictation Studio
-                </span>
-              </BrandLogo>
-              <BrandTitle>{t("Improve your listening skills")}</BrandTitle>
-              <BrandTagline>
-                {t(
-                  "Practice your listening comprehension with interactive dictation exercises from videos, podcasts, and more."
-                )}
-              </BrandTagline>
-              <div style={{ marginTop: "auto" }}>
-                <p
-                  style={{
-                    opacity: 0.7,
-                    fontSize: "0.9rem",
-                    marginTop: "2rem",
-                  }}
-                >
-                  © {new Date().getFullYear()} Dictation Studio. All rights
-                  reserved.
-                </p>
-              </div>
-            </BrandContent>
-          </BrandSection>
+        <div className="flex min-h-[560px]">
+          {/* Brand panel: liquid colour behind glass, hidden on small screens */}
+          <div className="relative hidden md:flex w-[44%] flex-col justify-between overflow-hidden p-8 text-white">
+            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 dark:from-indigo-700 dark:via-violet-700 dark:to-fuchsia-700" />
+            <div className="auth-liquid absolute -top-24 -left-20 w-72 h-72 rounded-full bg-sky-300/60" />
+            <div
+              className="auth-liquid absolute bottom-[-6rem] right-[-5rem] w-80 h-80 rounded-full bg-pink-300/50"
+              style={{ animationDelay: "-6s" }}
+            />
+            <div className="absolute inset-0 backdrop-blur-2xl bg-white/5" />
+            <div className="relative flex items-center gap-2.5">
+              <span className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/20 border border-white/30 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]">
+                <AudioOutlined className="text-lg" />
+              </span>
+              <span className="text-lg font-semibold tracking-tight">Dictation Studio</span>
+            </div>
+            <div className="relative">
+              <h2 className="text-3xl font-bold leading-tight mb-3 text-white">{t("authHeadline")}</h2>
+              <p className="text-white/80 leading-relaxed mb-6">{t("authTagline")}</p>
+              <ul className="space-y-2.5">
+                {FEATURES.map((key, index) => (
+                  <motion.li
+                    key={key}
+                    initial={{ opacity: 0, x: -12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.15 + index * 0.08, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2 bg-white/10 border border-white/20 backdrop-blur-md"
+                  >
+                    <CheckCircleFilled className="text-white/90" />
+                    <span className="text-sm">{t(key)}</span>
+                  </motion.li>
+                ))}
+              </ul>
+            </div>
+            <p className="relative text-xs text-white/60">© {new Date().getFullYear()} Dictation Studio</p>
+          </div>
 
-          <FormSection>
-            <AnimatePresence mode="wait">
+          {/* Form */}
+          <div className="flex-1 flex flex-col px-6 py-8 sm:px-10 overflow-y-auto max-h-[90vh]">
+            <div className="md:hidden flex items-center gap-2 mb-6 text-indigo-600 dark:text-indigo-300">
+              <AudioOutlined className="text-lg" />
+              <span className="font-semibold">Dictation Studio</span>
+            </div>
+
+            {/* Sign in / sign up switch: a glass pill that slides between the two */}
+            <div className="relative grid grid-cols-2 p-1 mb-6 rounded-xl bg-gray-900/5 dark:bg-white/5 border border-gray-900/5 dark:border-white/10">
+              {[false, true].map((register) => (
+                <button
+                  key={String(register)}
+                  type="button"
+                  onClick={() => register !== isRegistering && toggleForm()}
+                  className={`relative z-10 h-9 rounded-lg text-sm font-medium transition-colors ${
+                    isRegistering === register
+                      ? "text-gray-900 dark:text-white"
+                      : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  }`}
+                >
+                  {isRegistering === register && (
+                    <motion.span
+                      layoutId="auth-tab"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 -z-10 rounded-lg bg-white dark:bg-gray-700/80 shadow-sm shadow-gray-900/10 border border-white/60 dark:border-white/10"
+                    />
+                  )}
+                  {register ? t("signUp") : t("signIn")}
+                </button>
+              ))}
+            </div>
+
+            <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={isRegistering ? "register" : "login"}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.3 }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               >
-                <FormTitle>
-                  {isRegistering ? t("signUp") : t("signIn")}
-                </FormTitle>
+                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
+                  {isRegistering ? t("authCreateTitle") : t("authWelcomeTitle")}
+                </h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
+                  {isRegistering ? t("authCreateSubtitle") : t("authWelcomeSubtitle")}
+                </p>
+
+                {!isRegistering && (
+                  <>
+                    <Button
+                      icon={<GoogleOutlined />}
+                      onClick={handleGoogleLogin}
+                      block
+                      className="auth-social glass-press h-12 rounded-xl text-base font-medium"
+                    >
+                      {t("signInWithGoogle")}
+                    </Button>
+                    <div className="flex items-center gap-3 my-5 text-xs text-gray-400 dark:text-gray-500">
+                      <span className="flex-1 h-px bg-gray-200 dark:bg-gray-700" />
+                      {t("OR")}
+                      <span className="flex-1 h-px bg-gray-200 dark:bg-gray-700" />
+                    </div>
+                  </>
+                )}
 
                 {isRegistering ? (
-                  <StyledForm layout="vertical" onFinish={handleRegister}>
-                    <AvatarContainer>
-                      <StyledAvatar src={avatar} />
-                      <StyledEditIcon onClick={handleAvatarEdit} />
-                    </AvatarContainer>
-
+                  <Form layout="vertical" onFinish={handleRegister} requiredMark={false} className="auth-form">
+                    <div className="flex justify-center mb-5">
+                      <button
+                        type="button"
+                        onClick={handleAvatarEdit}
+                        className="group relative rounded-full glass-press"
+                        title={t("chooseAvatar")}
+                      >
+                        <Avatar
+                          src={avatar}
+                          size={84}
+                          className="border-4 border-white dark:border-gray-700 shadow-lg transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full flex items-center justify-center bg-indigo-500 text-white border-2 border-white dark:border-gray-800 shadow">
+                          <EditOutlined />
+                        </span>
+                      </button>
+                    </div>
                     <Form.Item
                       name="username"
-                      rules={[
-                        {
-                          required: true,
-                          message: t("registerFormUsernamePrompt"),
-                        },
-                      ]}
+                      rules={[{ required: true, message: t("registerFormUsernamePrompt") }]}
                     >
-                      <StyledInput
-                        prefix={<UserOutlined />}
-                        placeholder={t("registerFormUsernamePrompt")}
-                      />
+                      <Input className={field} prefix={<UserOutlined />} placeholder={t("registerFormUsernamePrompt")} />
                     </Form.Item>
-
                     <Form.Item
                       name="email"
                       rules={[
-                        {
-                          required: true,
-                          message: t("registerFormEmailPrompt"),
-                        },
-                        {
-                          type: "email",
-                          message: t("registerFormEmailInvalidPrompt"),
-                        },
+                        { required: true, message: t("registerFormEmailPrompt") },
+                        { type: "email", message: t("registerFormEmailInvalidPrompt") },
                       ]}
                     >
-                      <StyledInput
+                      <Input
+                        className={field}
                         prefix={<MailOutlined />}
                         placeholder={t("registerFormEmailPrompt")}
+                        autoComplete="email"
                       />
                     </Form.Item>
-
                     <Form.Item
                       name="password"
                       rules={[
-                        {
-                          required: true,
-                          message: t("registerFormPasswordPrompt"),
-                        },
-                        {
-                          min: 6,
-                          message: t("registerFormPasswordInvalidPrompt"),
-                        },
+                        { required: true, message: t("registerFormPasswordPrompt") },
+                        { min: 6, message: t("registerFormPasswordInvalidPrompt") },
                       ]}
                     >
-                      <StyledInputPassword
+                      <Input.Password
+                        className={field}
                         prefix={<LockOutlined />}
                         placeholder={t("registerFormPasswordPrompt")}
+                        autoComplete="new-password"
                       />
                     </Form.Item>
-
                     <Form.Item
                       name="confirmPassword"
                       dependencies={["password"]}
                       rules={[
-                        {
-                          required: true,
-                          message: t("registerFormConfirmPasswordPrompt"),
-                        },
+                        { required: true, message: t("registerFormConfirmPasswordPrompt") },
                         ({ getFieldValue }) => ({
                           validator(_, value) {
-                            if (!value || getFieldValue("password") === value) {
-                              return Promise.resolve();
-                            }
-                            return Promise.reject(
-                              new Error(
-                                t("registerFormConfirmPasswordInvalidPrompt")
-                              )
-                            );
+                            if (!value || getFieldValue("password") === value) return Promise.resolve();
+                            return Promise.reject(new Error(t("registerFormConfirmPasswordInvalidPrompt")));
                           },
                         }),
                       ]}
                     >
-                      <StyledInputPassword
+                      <Input.Password
+                        className={field}
                         prefix={<LockOutlined />}
                         placeholder={t("registerFormConfirmPasswordPrompt")}
+                        autoComplete="new-password"
                       />
                     </Form.Item>
-
-                    <Form.Item>
-                      <StyledButton
-                        type="primary"
-                        htmlType="submit"
-                        loading={isLoading}
-                        icon={<ArrowRightOutlined />}
-                        block
-                      >
-                        {t("registerFormSubmitButtonText")}
-                      </StyledButton>
-                    </Form.Item>
-                  </StyledForm>
+                    <Button type="primary" htmlType="submit" loading={isLoading} block className={primaryButton}>
+                      {t("registerFormSubmitButtonText")}
+                      <ArrowRightOutlined />
+                    </Button>
+                  </Form>
                 ) : (
-                  <StyledForm layout="vertical" onFinish={handleEmailLogin}>
+                  <Form layout="vertical" onFinish={handleEmailLogin} requiredMark={false} className="auth-form">
                     <Form.Item
                       name="email"
                       rules={[
-                        {
-                          required: true,
-                          message: t("loginFormUsernameOrEmailPrompt"),
-                        },
-                        {
-                          type: "email",
-                          message: t("loginFormUsernameOrEmailPrompt"),
-                        },
+                        { required: true, message: t("loginFormUsernameOrEmailPrompt") },
+                        { type: "email", message: t("loginFormUsernameOrEmailPrompt") },
                       ]}
                     >
-                      <StyledInput
+                      <Input
+                        className={field}
                         prefix={<MailOutlined />}
                         placeholder={t("loginFormUsernameOrEmailPrompt")}
+                        autoComplete="email"
                       />
                     </Form.Item>
-
-                    <Form.Item
-                      name="password"
-                      rules={[
-                        {
-                          required: true,
-                          message: t("loginFormPasswordPrompt"),
-                        },
-                      ]}
-                    >
-                      <StyledInputPassword
+                    <Form.Item name="password" rules={[{ required: true, message: t("loginFormPasswordPrompt") }]}>
+                      <Input.Password
+                        className={field}
                         prefix={<LockOutlined />}
                         placeholder={t("loginFormPasswordPrompt")}
+                        autoComplete="current-password"
                       />
                     </Form.Item>
-
-                    <Form.Item>
-                      <StyledButton
-                        type="primary"
-                        htmlType="submit"
-                        loading={isLoading}
-                        icon={<ArrowRightOutlined />}
-                        block
-                      >
-                        {t("loginFormSubmitButtonText")}
-                      </StyledButton>
-                    </Form.Item>
-
-                    <Divider>
-                      <span>{t("OR")}</span>
-                    </Divider>
-
-                    <StyledButton
-                      className="social-button"
-                      icon={<GoogleOutlined />}
-                      onClick={handleGoogleLogin}
-                      block
-                    >
-                      {t("signInWithGoogle")}
-                    </StyledButton>
-                  </StyledForm>
+                    <Button type="primary" htmlType="submit" loading={isLoading} block className={primaryButton}>
+                      {t("loginFormSubmitButtonText")}
+                      <ArrowRightOutlined />
+                    </Button>
+                  </Form>
                 )}
 
-                <SwitchText>
+                <button
+                  type="button"
+                  onClick={toggleForm}
+                  className="block mx-auto mt-6 text-sm text-indigo-600 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200 transition-colors"
+                >
                   {isRegistering ? t("haveAnAccount") : t("noAccount")}
-                  <button onClick={toggleForm}>
-                    {isRegistering ? t("signIn") : t("signUp")}
-                  </button>
-                </SwitchText>
+                </button>
               </motion.div>
             </AnimatePresence>
-          </FormSection>
-        </ModalContainer>
-      </AuthModal>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         title={t("chooseAvatar")}

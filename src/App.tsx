@@ -141,8 +141,19 @@ const App: React.FC = () => {
         <Route
           path="*"
           element={
-            <Layout className="flex flex-col h-full overflow-hidden bg-white dark:bg-gradient-to-br dark:from-gray-900 dark:to-gray-800">
-              <Header className="flex-shrink-0 p-0 h-auto leading-normal bg-transparent md:block hidden">
+            <Layout className="relative flex flex-col h-full overflow-hidden bg-transparent">
+              <div className="ambient-backdrop" aria-hidden>
+                <div className="ambient-blob w-[42vw] h-[42vw] -top-[12vw] -left-[8vw] bg-blue-300 dark:bg-blue-700" />
+                <div
+                  className="ambient-blob w-[36vw] h-[36vw] top-[30%] -right-[10vw] bg-purple-300 dark:bg-purple-700"
+                  style={{ animationDelay: "-7s", animationDuration: "26s" }}
+                />
+                <div
+                  className="ambient-blob w-[30vw] h-[30vw] -bottom-[10vw] left-[25%] bg-pink-200 dark:bg-indigo-800"
+                  style={{ animationDelay: "-14s", animationDuration: "30s" }}
+                />
+              </div>
+              <Header className="relative z-10 flex-shrink-0 p-0 h-auto leading-normal bg-transparent md:block hidden">
                 <AppHeader
                   showLoginModal={() => dispatch(setIsLoginModalVisible(true))}
                   isDarkMode={isDarkMode}
@@ -151,7 +162,7 @@ const App: React.FC = () => {
                   onSiderToggle={() => setSiderCollapsed(!siderCollapsed)}
                 />
               </Header>
-              <Content className="flex-grow overflow-hidden bg-transparent">
+              <Content className="relative z-[1] flex-grow overflow-hidden bg-transparent">
                 <AppContent 
                   siderCollapsed={siderCollapsed}
                   setSiderCollapsed={setSiderCollapsed}
@@ -159,11 +170,11 @@ const App: React.FC = () => {
                 />
               </Content>
               {/* 大屏幕显示Footer */}
-              <Footer className="flex-shrink-0 p-0 bg-transparent md:block hidden">
+              <Footer className="relative z-[1] flex-shrink-0 p-0 bg-transparent md:block hidden">
                 <AppFooter />
               </Footer>
               {/* 小屏幕底部导航 - 始终显示 */}
-              <div className="md:hidden flex-shrink-0">
+              <div className="relative z-10 md:hidden flex-shrink-0">
                 <MobileBottomNavigation />
               </div>
               

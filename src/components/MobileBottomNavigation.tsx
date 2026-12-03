@@ -73,7 +73,7 @@ const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({ classNa
   };
 
   return (
-    <div className={`bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm border-t border-gray-200/50 dark:border-gray-700/50 shadow-lg ${className}`}>
+    <div className={`glass-bar border-x-0 border-b-0 ${className}`}>
       <div className="flex items-center justify-around px-6 py-1 safe-area-inset-bottom">
         {navItems.map((item) => {
           const active = isActive(item.path);
@@ -81,10 +81,10 @@ const MobileBottomNavigation: React.FC<MobileBottomNavigationProps> = ({ classNa
             <button
               key={item.key}
               onClick={() => handleNavigation(item.path)}
-              className={`flex flex-col items-center justify-center py-3 px-6 rounded-xl transition-all duration-300 transform ${
+              className={`glass-press flex flex-col items-center justify-center py-2.5 px-6 rounded-2xl transition-colors duration-300 ${
                 active
-                  ? "bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 scale-105 shadow-sm"
-                  : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/30"
+                  ? "bg-blue-500/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"
+                  : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-white/40 dark:hover:bg-white/5"
               }`}
             >
               <div className={`mb-1 transition-all duration-300 ${

@@ -2851,3 +2851,619 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
     display: none;
   }
 }
+
+/* ===========================================================================
+   Liquid glass design system
+   One set of materials used across the app so depth, blur and motion stay
+   consistent in light and dark mode. Three layers:
+     .glass        a sheet of frosted glass (the base material)
+     .glass-card   a raised, interactive sheet: lifts and brightens on hover
+     .glass-bar    a chrome surface pinned to an edge (header, footer, nav)
+   Modifiers: .glass-sheen (a slow light sweep), .glass-breathe (a slow pulse),
+   .glass-press (scales down while held), .glass-hover-lift (lift on hover).
+   Everything honours prefers-reduced-motion at the bottom of this block.
+   =========================================================================== */
+
+:root {
+  --glass-tint: 255 255 255;
+  --glass-alpha: 0.62;
+  --glass-border: 255 255 255;
+  --glass-border-alpha: 0.55;
+  --glass-shadow: 15 23 42;
+  --glass-highlight: 255 255 255;
+  --glass-blur: 20px;
+}
+
+.dark {
+  --glass-tint: 17 24 39;
+  --glass-alpha: 0.55;
+  --glass-border: 148 163 184;
+  --glass-border-alpha: 0.18;
+  --glass-shadow: 0 0 0;
+  --glass-highlight: 148 197 253;
+}
+
+.glass,
+.glass-card,
+.glass-bar {
+  background-color: rgb(var(--glass-tint) / var(--glass-alpha));
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  position: relative;
+}
+
+/* The specular edge that makes the surface read as glass rather than as a
+   translucent box: a bright hairline along the top, fading down. */
+.glass::before,
+.glass-card::before,
+.glass-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--glass-highlight) / 0.45) 0%,
+    rgb(var(--glass-highlight) / 0.06) 18%,
+    transparent 55%
+  );
+  mix-blend-mode: overlay;
+}
+
+.glass,
+.glass-card {
+  box-shadow: 0 10px 30px -12px rgb(var(--glass-shadow) / 0.28),
+    0 2px 6px -2px rgb(var(--glass-shadow) / 0.12),
+    inset 0 1px 0 0 rgb(var(--glass-highlight) / 0.25);
+}
+
+.glass-card {
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.42s ease, border-color 0.42s ease;
+  will-change: transform;
+}
+
+.glass-card:hover {
+  transform: translateY(-4px) scale(1.015);
+  background-color: rgb(var(--glass-tint) / calc(var(--glass-alpha) + 0.12));
+  border-color: rgb(var(--glass-border) / calc(var(--glass-border-alpha) + 0.2));
+  box-shadow: 0 24px 50px -18px rgb(var(--glass-shadow) / 0.38),
+    0 6px 14px -6px rgb(var(--glass-shadow) / 0.18),
+    inset 0 1px 0 0 rgb(var(--glass-highlight) / 0.4);
+}
+
+.glass-card:active {
+  transform: translateY(-1px) scale(0.995);
+  transition-duration: 0.12s;
+}
+
+.glass-bar {
+  background-color: rgb(var(--glass-tint) / 0.78);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 1px 0 0 rgb(var(--glass-border) / var(--glass-border-alpha)),
+    0 8px 24px -12px rgb(var(--glass-shadow) / 0.2);
+}
+
+/* A light sweep that crosses the surface on hover, like a reflection moving
+   across glass. Put it on a .group container. */
+.glass-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgb(var(--glass-highlight) / 0.28) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  transition: opacity 0.3s ease;
+}
+
+.group:hover .glass-sheen::after,
+.glass-sheen:hover::after {
+  opacity: 1;
+  animation: glass-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes glass-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+/* The breathing glow behind an element that is alive: recording, loading,
+   an AI panel. Scale and opacity, never layout. */
+.glass-breathe {
+  animation: glass-breathe 4.5s ease-in-out infinite;
+}
+
+@keyframes glass-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.glass-hover-lift {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.glass-hover-lift:hover {
+  transform: translateY(-2px);
+}
+
+.glass-press {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-press:active {
+  transform: scale(0.96);
+}
+
+/* Browsers without backdrop-filter (older Firefox) get an opaque surface
+   instead of unreadable transparency. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-card,
+  .glass-bar {
+    background-color: rgb(var(--glass-tint) / 0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-card,
+  .glass-card:hover,
+  .glass-card:active,
+  .glass-hover-lift,
+  .glass-hover-lift:hover,
+  .glass-press:active {
+    transform: none;
+    transition-duration: 0.01ms;
+  }
+
+  .glass-breathe,
+  .glass-sheen::after,
+  .group:hover .glass-sheen::after {
+    animation: none;
+  }
+}
+
+/* The backdrop the glass sits on: soft colour fields that drift and breathe
+   slowly, so frosted surfaces have something to blur. Fixed behind the app. */
+.ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(160deg, #f8fafc 0%, #eef2ff 45%, #f5f3ff 100%);
+}
+
+.dark .ambient-backdrop {
+  background: linear-gradient(160deg, #0b1120 0%, #111827 50%, #160f2e 100%);
+}
+
+.ambient-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.55;
+  will-change: transform;
+  animation: ambient-drift 22s ease-in-out infinite;
+}
+
+.dark .ambient-blob {
+  opacity: 0.32;
+}
+
+@keyframes ambient-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(4%, -3%, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-3%, 4%, 0) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-blob {
+    animation: none;
+  }
+}
+
+/* App chrome on the glass system. These override the older gradients above;
+   the dotted patterns and floating particles are hidden because they fight
+   with the blur and read as noise behind frosted glass. */
+.modern-header,
+.dark .modern-header,
+.modern-sider,
+.dark .modern-sider,
+.modern-footer,
+.dark .modern-footer {
+  background: rgb(var(--glass-tint) / 0.7);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+.modern-header,
+.dark .modern-header {
+  border-bottom: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: inset 0 -1px 0 0 rgb(var(--glass-highlight) / 0.08),
+    0 8px 28px -16px rgb(var(--glass-shadow) / 0.3);
+}
+
+.modern-sider,
+.dark .modern-sider {
+  border-right: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: 8px 0 28px -18px rgb(var(--glass-shadow) / 0.3);
+}
+
+.modern-footer,
+.dark .modern-footer {
+  border-top: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: none;
+}
+
+.header-pattern,
+.sider-pattern,
+.footer-pattern,
+.floating-orb,
+.header-particle,
+.sider-floating-element,
+.footer-floating-element {
+  display: none;
+}
+
+/* Header buttons: small glass pills with a soft lift */
+.modern-button,
+.dark .modern-button {
+  background: rgb(var(--glass-tint) / 0.55);
+  backdrop-filter: blur(14px) saturate(170%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: inset 0 1px 0 0 rgb(var(--glass-highlight) / 0.3),
+    0 2px 8px -2px rgb(var(--glass-shadow) / 0.15);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+
+.modern-button:hover,
+.dark .modern-button:hover {
+  transform: translateY(-2px);
+  background: rgb(var(--glass-tint) / 0.8);
+  box-shadow: inset 0 1px 0 0 rgb(var(--glass-highlight) / 0.45),
+    0 10px 22px -10px rgb(59 130 246 / 0.45);
+}
+
+.modern-button:active {
+  transform: translateY(0) scale(0.96);
+  transition-duration: 0.12s;
+}
+
+/* Popup menus (language, user) as floating glass */
+.modern-menu,
+.dark .modern-menu {
+  background: rgb(var(--glass-tint) / 0.82) !important;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: 0 24px 48px -20px rgb(var(--glass-shadow) / 0.45),
+    inset 0 1px 0 0 rgb(var(--glass-highlight) / 0.25);
+}
+
+/* antd modals and popovers share the material */
+.ant-modal .ant-modal-content,
+.ant-modal .ant-modal-header,
+.dark .ant-modal-content,
+.dark .ant-modal-header {
+  background: rgb(var(--glass-tint) / 0.86);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+}
+
+.ant-modal .ant-modal-header {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.ant-modal .ant-modal-content {
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  border-radius: 20px;
+  box-shadow: 0 32px 64px -24px rgb(var(--glass-shadow) / 0.5),
+    inset 0 1px 0 0 rgb(var(--glass-highlight) / 0.3);
+}
+
+.ant-modal-mask {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.ant-popover .ant-popover-inner {
+  background: rgb(var(--glass-tint) / 0.85);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+}
+
+.ant-popover .ant-popover-arrow::before {
+  background: rgb(var(--glass-tint) / 0.85);
+}
+
+/* Sign in / sign up popup */
+.auth-modal .ant-modal-content {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 24px;
+}
+
+.auth-modal .ant-modal-close {
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: rgb(var(--glass-tint) / 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.auth-modal .ant-modal-close:hover {
+  transform: rotate(90deg);
+  background: rgb(var(--glass-tint) / 0.9);
+}
+
+.auth-form .ant-form-item {
+  margin-bottom: 16px;
+}
+
+.auth-field.ant-input-affix-wrapper {
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  background: rgb(var(--glass-tint) / 0.55);
+  border-color: rgb(148 163 184 / 0.35);
+  transition: border-color 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
+}
+
+.auth-field.ant-input-affix-wrapper:hover {
+  border-color: rgb(99 102 241 / 0.6);
+}
+
+.auth-field.ant-input-affix-wrapper-focused {
+  border-color: rgb(99 102 241);
+  background: rgb(var(--glass-tint) / 0.85);
+  box-shadow: 0 0 0 4px rgb(99 102 241 / 0.15);
+}
+
+.auth-field .ant-input-prefix {
+  margin-inline-end: 10px;
+  color: rgb(148 163 184);
+}
+
+.dark .auth-field.ant-input-affix-wrapper input,
+.dark .auth-field .ant-input-password-icon {
+  color: #f3f4f6;
+}
+
+.auth-primary.ant-btn-primary {
+  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, filter 0.2s ease;
+}
+
+.auth-primary.ant-btn-primary:not(:disabled):hover {
+  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+  filter: brightness(1.08);
+  box-shadow: 0 14px 28px -12px rgb(99 102 241 / 0.7);
+}
+
+.auth-primary .anticon {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.auth-primary:hover .anticon {
+  transform: translateX(3px);
+}
+
+.auth-social.ant-btn {
+  background: rgb(var(--glass-tint) / 0.6);
+  border-color: rgb(148 163 184 / 0.35);
+}
+
+.dark .auth-social.ant-btn {
+  color: #f3f4f6;
+}
+
+.auth-social.ant-btn:not(:disabled):hover {
+  border-color: rgb(99 102 241 / 0.6);
+  background: rgb(var(--glass-tint) / 0.9);
+}
+
+/* Slow liquid blobs on the brand panel */
+.auth-liquid {
+  filter: blur(40px);
+  animation: auth-liquid 16s ease-in-out infinite;
+}
+
+@keyframes auth-liquid {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 42% 58% 60% 40% / 45% 45% 55% 55%;
+  }
+  50% {
+    transform: translate3d(30px, 24px, 0) scale(1.12);
+    border-radius: 58% 42% 40% 60% / 55% 60% 40% 45%;
+  }
+}
+
+@media (max-width: 767px) {
+  .auth-modal .ant-modal {
+    max-width: calc(100vw - 24px);
+    margin: 12px auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-liquid {
+    animation: none;
+  }
+}
+
+/* Dictation subtitles as glass cards; the current one floats a little higher */
+.subtitle-item,
+.subtitle-item.revealed,
+.dark .subtitle-item.revealed {
+  border-radius: 16px;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease, border-color 0.3s ease, filter 0.3s ease, opacity 0.3s ease;
+}
+
+.subtitle-item.revealed,
+.dark .subtitle-item.revealed {
+  background: rgb(var(--glass-tint) / 0.5);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: 0 8px 24px -14px rgb(var(--glass-shadow) / 0.3), inset 0 1px 0 0 rgb(var(--glass-highlight) / 0.2);
+}
+
+.subtitle-item.revealed:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px -16px rgb(var(--glass-shadow) / 0.4), inset 0 1px 0 0 rgb(var(--glass-highlight) / 0.3);
+}
+
+.subtitle-item.current,
+.dark .subtitle-item.current {
+  transform: scale(1.015);
+  border: 1px solid rgb(59 130 246 / 0.55);
+  box-shadow: 0 0 0 4px rgb(59 130 246 / 0.12), 0 16px 32px -16px rgb(59 130 246 / 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subtitle-item.revealed:hover,
+  .subtitle-item.current {
+    transform: none;
+  }
+}
+
+/* Glass buttons for page toolbars */
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgb(31 41 55);
+  background: rgb(var(--glass-tint) / 0.6);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: inset 0 1px 0 0 rgb(var(--glass-highlight) / 0.35), 0 4px 12px -6px rgb(var(--glass-shadow) / 0.25);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease;
+}
+
+.dark .glass-btn {
+  color: rgb(229 231 235);
+}
+
+.glass-btn:not(:disabled):hover {
+  transform: translateY(-2px);
+  background: rgb(var(--glass-tint) / 0.85);
+  box-shadow: inset 0 1px 0 0 rgb(var(--glass-highlight) / 0.5), 0 12px 24px -12px rgb(var(--glass-shadow) / 0.4);
+}
+
+.glass-btn:not(:disabled):active {
+  transform: scale(0.96);
+  transition-duration: 0.12s;
+}
+
+.glass-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(99 102 241 / 0.4);
+}
+
+/* The one call to action on a toolbar: tinted glass */
+.glass-btn-accent,
+.dark .glass-btn-accent {
+  color: white;
+  background: linear-gradient(135deg, rgb(139 92 246 / 0.9), rgb(99 102 241 / 0.9));
+  border-color: rgb(255 255 255 / 0.3);
+}
+
+.glass-btn-accent:not(:disabled):hover {
+  background: linear-gradient(135deg, rgb(139 92 246), rgb(99 102 241));
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.4), 0 14px 28px -12px rgb(124 58 237 / 0.6);
+}
+
+/* antd selects next to glass buttons */
+.ant-select:not(.ant-select-customize-input) .ant-select-selector {
+  background: rgb(var(--glass-tint) / 0.6) !important;
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  border-radius: 12px !important;
+  border-color: rgb(var(--glass-border) / var(--glass-border-alpha)) !important;
+}
+
+.ant-select-dropdown {
+  background: rgb(var(--glass-tint) / 0.88) !important;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-radius: 14px !important;
+}
+
+/* The sider sits inside the glass content frame: keep it a lighter pane */
+.glass .modern-sider,
+.dark .glass .modern-sider {
+  background: rgb(var(--glass-tint) / 0.35);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-btn:not(:disabled):hover,
+  .glass-btn:not(:disabled):active {
+    transform: none;
+  }
+}
+
+/* Mobile list header on the glass system */
+.mobile-floating-orb {
+  display: none;
+}
+
+.modern-mobile-header,
+.dark .modern-mobile-header {
+  background: rgb(var(--glass-tint) / 0.7) !important;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-bottom: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: 0 8px 24px -16px rgb(var(--glass-shadow) / 0.3);
+}

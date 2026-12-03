@@ -219,7 +219,7 @@ const AnswerComposer: React.FC<Props> = ({
 
   return (
     <div>
-      <div className={`rounded-xl border bg-white dark:bg-gray-800 transition-all duration-200 ${cardState}`}>
+      <div className={`glass rounded-2xl transition-all duration-300 ${cardState}`}>
         {voice.live ? (
           <div className="min-h-[96px] max-h-[160px] overflow-y-auto hide-scrollbar px-6 py-4 text-base leading-relaxed text-center break-words">
             {value ? (

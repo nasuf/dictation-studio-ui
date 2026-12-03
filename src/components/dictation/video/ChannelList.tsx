@@ -50,7 +50,7 @@ const ChannelList: React.FC<ChannelListProps> = ({
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-full">
-        <div className="animate-spin rounded-full h-16 w-16 md:h-32 md:w-32 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 md:h-20 md:w-20 border-2 border-blue-500/20 border-t-blue-500"></div>
       </div>
     );
   }
@@ -88,9 +88,9 @@ const ChannelList: React.FC<ChannelListProps> = ({
                   to={`/dictation/video/${channel.id}`}
                   onClick={() => dispatch(setChannelName(channel.name))}
                   state={{ name: channel.name }}
-                  className="group block transform transition-all duration-300 ease-out hover:scale-[1.02] hover:-translate-y-1"
+                  className="group block"
                 >
-                  <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-gray-800/50 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 shadow-lg hover:shadow-2xl transition-all duration-300 group-hover:border-blue-500/30 dark:group-hover:border-blue-400/30">
+                  <div className="glass-card glass-sheen relative overflow-hidden rounded-2xl group-hover:border-blue-400/40 dark:group-hover:border-blue-400/30">
                     {/* Main image container */}
                     <div className="relative overflow-hidden" style={{ paddingTop: "56.25%" }}>
                       <img
@@ -99,7 +99,7 @@ const ChannelList: React.FC<ChannelListProps> = ({
                         onError={(e) => {
                           e.currentTarget.src = "/404.jpg";
                         }}
-                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.07]"
                       />
                       
                       {/* Gradient overlay for better text readability */}
@@ -107,7 +107,7 @@ const ChannelList: React.FC<ChannelListProps> = ({
                       
                       {/* Modern language tag */}
                       <div className="absolute bottom-3 left-3">
-                        <div className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/10 dark:bg-black/20 backdrop-blur-md border border-white/20 dark:border-white/10 text-white text-xs font-semibold shadow-lg">
+                        <div className="inline-flex items-center px-3 py-1.5 rounded-full bg-black/35 backdrop-blur-md saturate-150 border border-white/25 text-white text-xs font-semibold shadow-lg [text-shadow:0_1px_2px_rgb(0_0_0/0.4)]">
                           <div 
                             className="w-2 h-2 rounded-full mr-2 animate-pulse" 
                             style={{ backgroundColor: getLanguageColor() }}
@@ -121,7 +121,7 @@ const ChannelList: React.FC<ChannelListProps> = ({
                     </div>
                     
                     {/* Content section with fixed height */}
-                    <div className="relative h-20 p-4 bg-gradient-to-b from-transparent to-gray-50/50 dark:to-gray-800/50">
+                    <div className="relative h-20 p-3 sm:p-4">
                       {/* Title with fixed height for exactly 2 lines */}
                       <div className="h-10 mb-1 flex items-center justify-center">
                         <h3 className="text-xs md:text-sm font-semibold text-gray-900 dark:text-white line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-300 leading-5 text-center">
@@ -130,7 +130,7 @@ const ChannelList: React.FC<ChannelListProps> = ({
                       </div>
                       
                       {/* Action indicator at bottom-right */}
-                      <div className="absolute bottom-3 right-4">
+                      <div className="absolute bottom-3 right-3 sm:right-4">
                         <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-x-2 group-hover:translate-x-0">
                           <div className="w-6 h-6 rounded-full bg-blue-500 dark:bg-blue-400 flex items-center justify-center">
                             <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

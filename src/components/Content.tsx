@@ -413,17 +413,16 @@ const AppContent: React.FC<AppContentProps> = ({
   }, [propIsMobile]);
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-white dark:bg-gradient-to-br dark:from-gray-900 dark:to-gray-700">
+    <div className="h-full flex flex-col overflow-hidden">
       {/* Hide Content header on mobile for channel list, video list and profile pages */}
       <div className={`flex-shrink-0 p-4 sm:p-6 ${isMobile && (isChannelListPage || isVideoListPage || isProfilePage) ? 'hidden' : ''}`}>
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div className="flex items-center gap-2 w-full md:w-auto">
             <button
               onClick={handleGoBack}
-              className="hidden md:flex items-center justify-center px-4 py-2 bg-white-500 text-black shadow-md rounded-md hover:bg-gray-100 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-gray-100 focus:ring-opacity-50
-               dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700 dark:hover:text-gray-300 dark:hover:ring-gray-600"
+              className="group glass-btn hidden md:flex"
             >
-              <ArrowLeftOutlined className="mr-2" />
+              <ArrowLeftOutlined className="mr-2 transition-transform duration-300 group-hover:-translate-x-0.5" />
               <span>{t("goBack")}</span>
             </button>
 
@@ -444,7 +443,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 {/* 移动端随机视频按钮 - 只显示图标 */}
                 <button
                   onClick={() => setIsRandomVideoModalVisible(true)}
-                  className="flex items-center justify-center p-2 bg-purple-500 text-white shadow-md rounded-md hover:bg-purple-600 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:ring-opacity-50 dark:bg-purple-700 dark:text-white dark:hover:bg-purple-800"
+                  className="glass-btn glass-btn-accent !p-2"
                   title={t("randomDictation")}
                 >
                   <RedoOutlined />
@@ -491,10 +490,10 @@ const AppContent: React.FC<AppContentProps> = ({
                 {/* 随机视频按钮 */}
                 <button
                   onClick={() => setIsRandomVideoModalVisible(true)}
-                  className="flex items-center justify-center px-4 py-2 bg-purple-500 text-white shadow-md rounded-md hover:bg-purple-600 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:ring-opacity-50 dark:bg-purple-700 dark:text-white dark:hover:bg-purple-800"
+                  className="group glass-btn glass-btn-accent"
                   title={t("randomDictation")}
                 >
-                  <RedoOutlined className="mr-2" />
+                  <RedoOutlined className="mr-2 transition-transform duration-500 group-hover:rotate-180" />
                   <span>{t("randomDictation")}</span>
                 </button>
               </div>
@@ -568,7 +567,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 {/* Mobile: Icon-only buttons, Desktop: Full buttons */}
                 <button
                   onClick={() => setIsVideoErrorReportModalVisible(true)}
-                  className="flex items-center justify-center p-2 md:px-4 md:py-2 bg-red-500 text-white shadow-md rounded-md hover:bg-red-600 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-opacity-50 dark:bg-red-700 dark:text-white dark:hover:bg-red-800"
+                  className="glass-btn !p-2 md:!px-4 md:!py-2 text-red-600 dark:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("reportError")}
                 >
                   <ExclamationCircleOutlined className="md:mr-2" />
@@ -577,7 +576,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 <button
                   onClick={showVocabularyModal}
                   disabled={!isDictationStarted}
-                  className="flex items-center justify-center p-2 md:px-4 md:py-2 bg-purple-500 text-white shadow-md rounded-md hover:bg-purple-600 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:ring-opacity-50 dark:bg-purple-700 dark:text-white dark:hover:bg-purple-800 disabled:opacity-50"
+                  className="glass-btn !p-2 md:!px-4 md:!py-2 text-purple-600 dark:text-purple-300 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("videoVocabulary")}
                 >
                   <BookOutlined className="md:mr-2" />
@@ -586,7 +585,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 <button
                   onClick={handleResetProgress}
                   disabled={!isDictationStarted}
-                  className="flex items-center justify-center p-2 md:px-4 md:py-2 bg-yellow-500 text-white shadow-md rounded-md hover:bg-yellow-600 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-yellow-600 focus:ring-opacity-50 dark:bg-yellow-700 dark:text-white dark:hover:bg-yellow-800 disabled:opacity-50"
+                  className="glass-btn !p-2 md:!px-4 md:!py-2 text-amber-600 dark:text-amber-400 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("resetProgress")}
                 >
                   <ReloadOutlined className="md:mr-2" />
@@ -595,7 +594,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 <button
                   onClick={handleSaveProgress}
                   disabled={!isDictationStarted}
-                  className="flex items-center justify-center p-2 md:px-4 md:py-2 bg-green-500 text-white shadow-md rounded-md hover:bg-green-600 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-green-600 focus:ring-opacity-50 dark:bg-green-700 dark:text-white dark:hover:bg-green-800 disabled:opacity-50"
+                  className="glass-btn !p-2 md:!px-4 md:!py-2 text-emerald-600 dark:text-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("saveProgressBtnText")}
                 >
                   {isSavingProgress ? (
@@ -609,7 +608,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 </button>
                 <button
                   onClick={() => setIsSettingsModalVisible(true)}
-                  className="flex items-center justify-center p-2 md:px-4 md:py-2 bg-gray-500 text-white shadow-md rounded-md hover:bg-gray-600 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-gray-600 focus:ring-opacity-50 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600"
+                  className="glass-btn !p-2 md:!px-4 md:!py-2 text-gray-700 dark:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("playerSettings")}
                 >
                   <svg className="w-4 h-4 md:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -623,10 +622,10 @@ const AppContent: React.FC<AppContentProps> = ({
           </div>
         </div>
       </div>
-      <div className="flex-grow overflow-hidden bg-gray-100 dark:bg-gradient-to-br dark:from-gray-900 dark:via-gray-800 dark:to-gray-700 rounded-lg mx-2 sm:mx-4 md:mx-6 mb-2 sm:mb-4 md:mb-6">
+      <div className="glass flex-grow overflow-hidden rounded-2xl sm:rounded-3xl mx-2 sm:mx-4 md:mx-6 mb-2 sm:mb-4 md:mb-6">
         <Layout className="h-full bg-transparent">
           <AppSider collapsed={siderCollapsed} onCollapse={setSiderCollapsed} />
-          <Content className="overflow-hidden bg-transparent bg-gradient-to-br from-gray-200 via-gray-100 to-white dark:bg-gradient-to-br dark:from-gray-900 dark:via-gray-800 dark:to-gray-700 custom-scrollbar">
+          <Content className="overflow-hidden bg-transparent custom-scrollbar">
             <Routes>
               <Route
                 path="/"

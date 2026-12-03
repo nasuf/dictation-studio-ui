@@ -62,8 +62,8 @@ const VideoCard: React.FC<VideoCardProps> = ({
   };
 
   const cardContent = (
-    <div className="group block transform transition-all duration-300 ease-out hover:scale-[1.02] hover:-translate-y-1">
-      <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-gray-800/50 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 shadow-lg hover:shadow-2xl transition-all duration-300 group-hover:border-blue-500/30 dark:group-hover:border-blue-400/30">
+    <div className="group block">
+      <div className="glass-card glass-sheen relative overflow-hidden rounded-2xl group-hover:border-blue-400/40 dark:group-hover:border-blue-400/30">
         {/* Main video thumbnail container */}
         <div className="relative overflow-hidden" style={{ paddingTop: "56.25%" }}>
           {!isImageLoaded && (
@@ -73,7 +73,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
             alt={videoTitle}
             src={`https://img.youtube.com/vi/${videoId}/mqdefault.jpg`}
             onLoad={() => onImageLoad(videoId)}
-            className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 group-hover:scale-105 ${
+            className={`absolute inset-0 w-full h-full object-cover transition-transform duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.07] ${
               isImageLoaded ? "opacity-100" : "opacity-0"
             }`}
           />
@@ -100,7 +100,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
           {/* Enhanced play button */}
           {showPlayButton && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-12 h-12 md:w-14 md:h-14 bg-white/10 dark:bg-black/20 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:bg-white/20 dark:group-hover:bg-black/30">
+              <div className="w-12 h-12 md:w-14 md:h-14 bg-white/15 dark:bg-black/25 backdrop-blur-md saturate-150 rounded-full flex items-center justify-center border border-white/30 shadow-lg transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:bg-white/25 dark:group-hover:bg-black/35">
                 <PlayCircleOutlined className="text-white text-xl md:text-2xl drop-shadow-lg" />
               </div>
             </div>
@@ -138,7 +138,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
         </div>
         
         {/* Content section with fixed height */}
-        <div className="relative h-24 p-4 bg-gradient-to-b from-transparent to-gray-50/50 dark:to-gray-800/50">
+        <div className="relative h-24 p-3 sm:p-4">
           {/* Title with fixed height for exactly 2 lines */}
           <div className="h-10 mb-1">
             <h3 className="text-xs md:text-sm font-semibold text-gray-900 dark:text-white line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-300 leading-5">
@@ -147,7 +147,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
           </div>
           
           {/* Status indicator fixed at bottom-left */}
-          <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between">
+          <div className="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-4 flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <div
                 className="w-2 h-2 rounded-full animate-pulse shadow-lg"

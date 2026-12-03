@@ -1780,7 +1780,7 @@ const VideoMain: React.ForwardRefRenderFunction<
 
         {/* Compact Progress Bar - Following Flutter Design */}
         <div className="flex-shrink-0 mx-4 my-3">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-lg border border-gray-200 dark:border-gray-700">
+          <div className="glass rounded-2xl p-5">
             <div className="flex justify-between items-center">
               {/* Progress */}
               <div className="flex-1 text-center">
@@ -1853,7 +1853,7 @@ const VideoMain: React.ForwardRefRenderFunction<
               {/* Current Sentence Display with Toggle */}
               {transcript.length > 0 && currentSentenceIndex < transcript.length && (
             <div className="mb-4">
-              <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-md border border-gray-200 dark:border-gray-700">
+              <div className="glass rounded-xl p-4">
                 {/* Header with sentence info and toggle */}
                 <div className="flex justify-between items-center mb-3">
                   <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
