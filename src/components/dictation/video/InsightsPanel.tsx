@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Button, Spin, Tag } from "antd";
+import { Button, Tag } from "antd";
 import { CloseOutlined, LockOutlined, RobotOutlined } from "@ant-design/icons";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -10,130 +10,89 @@ import { VideoInsights } from "@/utils/type";
 interface InsightsPanelProps {
   channelId: string;
   videoId: string;
-  // The sentence to explain, or null when no sentence has been revealed yet
-  sentenceIndex: number | null;
+  insights: VideoInsights | null;
+  onChange: (insights: VideoInsights) => void;
 }
 
-const SPRING = { type: "spring", stiffness: 420, damping: 32, mass: 0.8 } as const;
+export const POPOVER_SPRING = { type: "spring", stiffness: 380, damping: 30, mass: 0.8 } as const;
 
-// AI overview and sentence analysis as a popover floating over the top-left corner of the video.
-// Place it inside a `relative` wrapper around the player. Analyses are only shown for revealed
-// sentences, so they don't give away the answer.
-const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, sentenceIndex }) => {
+// Slow breathing purple glow behind an open AI card
+export const AiGlow: React.FC = () => {
+  const reduceMotion = useReducedMotion();
+  if (reduceMotion) return null;
+  return (
+    <motion.div
+      aria-hidden
+      className="pointer-events-none absolute -inset-20 bg-[radial-gradient(circle_at_20%_0%,rgba(168,85,247,0.22),transparent_55%)] dark:bg-[radial-gradient(circle_at_20%_0%,rgba(168,85,247,0.30),transparent_55%)]"
+      animate={{ opacity: [0.6, 1, 0.6], rotate: [0, 8, 0] }}
+      transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+    />
+  );
+};
+
+export const AI_CARD_CLASS =
+  "relative text-sm text-gray-800 dark:text-gray-100 bg-white/90 dark:bg-gray-900/85 backdrop-blur-xl border border-purple-200 dark:border-purple-700/80 shadow-2xl shadow-purple-500/25 overflow-hidden rounded-2xl";
+
+export const UpgradeLink: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  return (
+    <Button type="link" size="small" className="px-0" onClick={() => navigate("/profile/upgrade-plan")}>
+      {t("aiUpgrade")}
+    </Button>
+  );
+};
+
+// The video overview as a popover floating over the top-left corner of the video.
+// Place it inside a `relative` wrapper around the player.
+const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insights, onChange }) => {
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
-  const [insights, setInsights] = useState<VideoInsights | null>(null);
-  const [loading, setLoading] = useState(true);
   const [unlocking, setUnlocking] = useState(false);
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"sentence" | "overview">("sentence");
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setOpen(false);
-    api
-      .getVideoInsights(channelId, videoId)
-      .then((response) => !cancelled && setInsights(response.data))
-      .catch(() => !cancelled && setInsights(null))
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [channelId, videoId]);
+  useEffect(() => setOpen(false), [channelId, videoId]);
 
-  // Clicking anywhere else closes the popover
+  // Clicking anywhere else or pressing Escape closes the popover
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
     };
+    const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
     document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
-  if (loading || !insights || insights.status !== "ready" || !insights.access) {
-    return null;
-  }
-
+  if (!insights?.access) return null;
   const { access, overview } = insights;
-  const sentence = sentenceIndex !== null ? insights.sentences?.[sentenceIndex] ?? null : null;
-  const sentenceLocked =
-    sentenceIndex !== null && access.sentenceLimit !== -1 && sentenceIndex >= access.sentenceLimit;
 
   const unlockOverview = async () => {
     setUnlocking(true);
     try {
       const response = await api.unlockVideoOverview(channelId, videoId);
-      setInsights(response.data);
+      onChange(response.data);
     } catch (error: any) {
       if (error.response?.status === 403 && error.response.data?.access) {
-        setInsights(error.response.data);
+        onChange(error.response.data);
       }
     } finally {
       setUnlocking(false);
     }
   };
 
-  const upgrade = (
-    <Button type="link" size="small" className="px-0" onClick={() => navigate("/profile/upgrade-plan")}>
-      {t("aiUpgrade")}
-    </Button>
-  );
-
   const item = {
     hidden: { opacity: 0, y: reduceMotion ? 0 : 8 },
     show: { opacity: 1, y: 0 },
   };
 
-  const sentenceView =
-    sentenceIndex === null ? (
-      <p className="text-gray-500 dark:text-gray-400">{t("aiRevealToSee")}</p>
-    ) : sentenceLocked ? (
-      <p className="text-gray-600 dark:text-gray-400">
-        <LockOutlined className="mr-1" />
-        {t("aiSentenceTrialUsed", { limit: access.sentenceLimit })} {upgrade}
-      </p>
-    ) : sentence ? (
-      <motion.div
-        key={sentenceIndex}
-        className="space-y-2"
-        initial="hidden"
-        animate="show"
-        transition={{ staggerChildren: 0.05 }}
-      >
-        <motion.p variants={item} className="text-xs text-gray-500 dark:text-gray-400">
-          {t("aiSentenceNumber", { number: sentenceIndex + 1 })}
-        </motion.p>
-        <motion.p variants={item} className="text-[15px] leading-relaxed">
-          {sentence.translation_zh}
-        </motion.p>
-        {sentence.words.map((w) => (
-          <motion.div
-            key={w.word}
-            variants={item}
-            className="rounded-lg bg-purple-100/70 dark:bg-purple-900/40 px-2.5 py-1.5"
-          >
-            <span className="font-semibold text-purple-800 dark:text-purple-200">{w.word}</span>
-            {(w.ipa || w.reading) && (
-              <span className="text-gray-500 dark:text-gray-400 ml-1.5">{w.ipa || w.reading}</span>
-            )}
-            {w.pos && <span className="text-gray-500 dark:text-gray-400 ml-1.5">{w.pos}</span>}
-            <span className="ml-1.5">{w.meaning_zh}</span>
-          </motion.div>
-        ))}
-        {sentence.note_zh && (
-          <motion.p variants={item} className="text-gray-600 dark:text-gray-400">
-            💡 {sentence.note_zh}
-          </motion.p>
-        )}
-      </motion.div>
-    ) : null;
-
-  const overviewView = overview ? (
-    <motion.div className="space-y-2" initial="hidden" animate="show" transition={{ staggerChildren: 0.05 }}>
+  const body = overview ? (
+    <motion.div className="space-y-2" initial="hidden" animate="show" transition={{ staggerChildren: 0.05, delayChildren: 0.1 }}>
       <motion.p variants={item} className="leading-relaxed">
         {overview.summary_zh}
       </motion.p>
@@ -144,11 +103,7 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, sente
         </motion.p>
       )}
       {overview.key_vocabulary?.map((v) => (
-        <motion.div
-          key={v.word}
-          variants={item}
-          className="rounded-lg bg-purple-100/70 dark:bg-purple-900/40 px-2.5 py-1.5"
-        >
+        <motion.div key={v.word} variants={item} className="rounded-lg bg-purple-100/70 dark:bg-purple-900/40 px-2.5 py-1.5">
           <span className="font-semibold text-purple-800 dark:text-purple-200">{v.word}</span>
           <span className="ml-1.5">{v.meaning_zh}</span>
         </motion.div>
@@ -166,81 +121,50 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, sente
     </motion.div>
   ) : access.overview.allowed ? null : access.overview.used < access.overview.limit ? (
     <Button size="small" icon={<LockOutlined />} loading={unlocking} onClick={unlockOverview}>
-      {t("aiUnlockOverview", {
-        left: access.overview.limit - access.overview.used,
-        limit: access.overview.limit,
-      })}
+      {t("aiUnlockOverview", { left: access.overview.limit - access.overview.used, limit: access.overview.limit })}
     </Button>
   ) : (
     <p className="text-gray-600 dark:text-gray-400">
       <LockOutlined className="mr-1" />
-      {t("aiOverviewTrialUsed", { limit: access.overview.limit })} {upgrade}
+      {t("aiOverviewTrialUsed", { limit: access.overview.limit })} <UpgradeLink />
     </p>
   );
 
-  const hasNewSentence = !!sentence && !sentenceLocked;
-
   return (
     <div ref={rootRef} className="absolute top-2 left-2 z-40 max-w-[calc(100%-1rem)]">
-      <AnimatePresence initial={false} mode="popLayout">
-        {!open ? (
-          <motion.button
-            key="pill"
-            layoutId="ai-insights"
-            onClick={() => setOpen(true)}
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            whileHover={reduceMotion ? undefined : { scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            transition={SPRING}
-            style={{ borderRadius: 999 }}
-            className="relative flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-purple-700 dark:text-purple-200 bg-white/85 dark:bg-gray-900/75 backdrop-blur-md border border-purple-200 dark:border-purple-700 shadow-lg shadow-purple-500/20"
-          >
-            <RobotOutlined />
-            {t("aiInsights")}
-            {!access.full && (
-              <span className="text-[10px] px-1.5 rounded-full bg-purple-100 dark:bg-purple-800/70">
-                {t("aiTrial")}
-              </span>
-            )}
-            {hasNewSentence && (
-              <motion.span
-                key={sentenceIndex}
-                className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-purple-500"
-                initial={{ scale: 0 }}
-                animate={reduceMotion ? { scale: 1 } : { scale: [0, 1.4, 1], opacity: [1, 0.9, 1] }}
-                transition={{ duration: 0.5 }}
-              />
-            )}
-          </motion.button>
-        ) : (
+      <motion.button
+        onClick={() => setOpen(!open)}
+        whileHover={reduceMotion ? undefined : { scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+        animate={{ opacity: open ? 0 : 1, scale: open ? 0.9 : 1 }}
+        transition={POPOVER_SPRING}
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium text-purple-700 dark:text-purple-200 bg-white/85 dark:bg-gray-900/75 backdrop-blur-md border border-purple-200 dark:border-purple-700 shadow-lg shadow-purple-500/20"
+        style={{ pointerEvents: open ? "none" : "auto" }}
+      >
+        <RobotOutlined />
+        {t("aiInsights")}
+        {!access.full && (
+          <span className="text-[10px] px-1.5 rounded-full bg-purple-100 dark:bg-purple-800/70">{t("aiTrial")}</span>
+        )}
+      </motion.button>
+
+      <AnimatePresence>
+        {open && (
           <motion.div
-            key="card"
-            layoutId="ai-insights"
-            transition={SPRING}
-            style={{ borderRadius: 16 }}
-            className="relative w-[min(380px,calc(100vw-2rem))] text-sm text-gray-800 dark:text-gray-100 bg-white/90 dark:bg-gray-900/85 backdrop-blur-xl border border-purple-200 dark:border-purple-700/80 shadow-2xl shadow-purple-500/25 overflow-hidden"
+            key="overview"
+            initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.6, y: reduceMotion ? 0 : -6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.6, y: reduceMotion ? 0 : -6 }}
+            transition={POPOVER_SPRING}
+            style={{ transformOrigin: "top left" }}
+            className={`absolute top-0 left-0 w-[min(380px,calc(100vw-2rem))] ${AI_CARD_CLASS}`}
           >
-            {/* Slow breathing glow while the popover is open */}
-            {!reduceMotion && (
-              <motion.div
-                aria-hidden
-                className="pointer-events-none absolute -inset-20 bg-[radial-gradient(circle_at_20%_0%,rgba(168,85,247,0.22),transparent_55%)] dark:bg-[radial-gradient(circle_at_20%_0%,rgba(168,85,247,0.30),transparent_55%)]"
-                animate={{ opacity: [0.6, 1, 0.6], rotate: [0, 8, 0] }}
-                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-              />
-            )}
-            <motion.div
-              className="relative"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.12, duration: 0.2 }}
-            >
+            <AiGlow />
+            <div className="relative">
               <div className="flex items-center justify-between px-3 pt-3">
                 <span className="font-semibold text-purple-700 dark:text-purple-300">
                   <RobotOutlined className="mr-1" />
-                  {t("aiInsights")}
+                  {t("aiOverview")}
                   {!access.full && (
                     <Tag color="purple" className="ml-2">
                       {t("aiTrial")}
@@ -254,48 +178,11 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, sente
                   <CloseOutlined />
                 </button>
               </div>
-
-              <div className="relative flex mx-3 mt-2 p-0.5 rounded-full bg-purple-100/80 dark:bg-purple-900/50">
-                {(["sentence", "overview"] as const).map((key) => (
-                  <button
-                    key={key}
-                    onClick={() => setTab(key)}
-                    className={`relative flex-1 py-1 text-xs font-medium rounded-full transition-colors ${
-                      tab === key ? "text-white" : "text-purple-700 dark:text-purple-300"
-                    }`}
-                  >
-                    {tab === key && (
-                      <motion.span
-                        layoutId="ai-insights-tab"
-                        className="absolute inset-0 rounded-full bg-purple-600 dark:bg-purple-500"
-                        transition={SPRING}
-                      />
-                    )}
-                    <span className="relative">
-                      {key === "sentence" ? t("aiCurrentSentence") : t("aiOverview")}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="px-3 py-3 max-h-[min(60vh,420px)] overflow-y-auto custom-scrollbar">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div
-                    key={tab}
-                    initial={{ opacity: 0, x: reduceMotion ? 0 : tab === "sentence" ? -12 : 12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: reduceMotion ? 0 : tab === "sentence" ? -12 : 12 }}
-                    transition={{ duration: 0.18 }}
-                  >
-                    {tab === "sentence" ? sentenceView : overviewView}
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </motion.div>
+              <div className="px-3 py-3 max-h-[min(60vh,420px)] overflow-y-auto custom-scrollbar">{body}</div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-      {loading && <Spin size="small" />}
     </div>
   );
 };

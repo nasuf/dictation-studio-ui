@@ -1,0 +1,220 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { CloseOutlined, LockOutlined, RobotOutlined } from "@ant-design/icons";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useTranslation } from "react-i18next";
+import { VideoInsights } from "@/utils/type";
+import { AI_CARD_CLASS, AiGlow, POPOVER_SPRING, UpgradeLink } from "./InsightsPanel";
+
+const isLocked = (insights: VideoInsights, index: number) =>
+  insights.access!.sentenceLimit !== -1 && index >= insights.access!.sentenceLimit;
+
+interface ButtonProps {
+  insights: VideoInsights | null;
+  index: number;
+  active: boolean;
+  onToggle: (anchor: HTMLElement) => void;
+}
+
+// Small AI button on a revealed subtitle; opens that sentence's analysis
+export const SentenceInsightButton: React.FC<ButtonProps> = ({ insights, index, active, onToggle }) => {
+  const { t } = useTranslation();
+  const reduceMotion = useReducedMotion();
+  if (!insights?.access) return null;
+  const locked = isLocked(insights, index);
+  if (!locked && !insights.sentences?.[index]) return null;
+  return (
+    <motion.button
+      type="button"
+      data-sentence-insight-anchor
+      initial={{ scale: 0, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      whileHover={reduceMotion ? undefined : { scale: 1.12 }}
+      whileTap={{ scale: 0.9 }}
+      transition={POPOVER_SPRING}
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle(event.currentTarget);
+      }}
+      title={t("aiSentenceAnalysis")}
+      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs border transition-colors ${
+        active
+          ? "bg-purple-600 border-purple-600 text-white dark:bg-purple-500 dark:border-purple-500"
+          : "bg-white/80 border-purple-200 text-purple-600 hover:bg-purple-50 dark:bg-gray-900/60 dark:border-purple-700 dark:text-purple-300 dark:hover:bg-purple-900/50"
+      } shadow-sm shadow-purple-500/20`}
+    >
+      {locked ? <LockOutlined /> : <RobotOutlined />}
+    </motion.button>
+  );
+};
+
+export interface SentenceInsightTarget {
+  index: number;
+  anchor: HTMLElement;
+}
+
+interface PopoverProps {
+  insights: VideoInsights | null;
+  target: SentenceInsightTarget | null;
+  onClose: () => void;
+}
+
+const GAP = 10;
+const MARGIN = 8;
+
+// The analysis card, floating beside the button that opened it. Rendered in a portal so the
+// scrolling subtitle list doesn't clip it; it follows the button when the list scrolls.
+export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, target, onClose }) => {
+  const { t } = useTranslation();
+  const reduceMotion = useReducedMotion();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<{ top: number; left: number; origin: string } | null>(null);
+
+  useLayoutEffect(() => {
+    if (!target) {
+      setPosition(null);
+      return;
+    }
+    let frame = 0;
+    const place = () => {
+      const rect = target.anchor.getBoundingClientRect();
+      if (!target.anchor.isConnected || rect.bottom < 0 || rect.top > window.innerHeight) {
+        onClose();
+        return;
+      }
+      const width = cardRef.current?.offsetWidth || Math.min(360, window.innerWidth - 2 * MARGIN);
+      const height = cardRef.current?.offsetHeight || 240;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      // Prefer the left of the button (the subtitles sit on the right); otherwise below it
+      if (rect.left - GAP - width >= MARGIN) {
+        const top = Math.min(Math.max(rect.top - 12, MARGIN), vh - height - MARGIN);
+        setPosition({ top, left: rect.left - GAP - width, origin: "right top" });
+      } else {
+        const left = Math.min(Math.max(rect.right - width, MARGIN), vw - width - MARGIN);
+        const below = rect.bottom + GAP + height <= vh - MARGIN;
+        const top = below ? rect.bottom + GAP : Math.max(rect.top - GAP - height, MARGIN);
+        setPosition({ top, left, origin: below ? "top right" : "bottom right" });
+      }
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    };
+    place();
+    // Measure again once the card has rendered its real size
+    schedule();
+    window.addEventListener("scroll", schedule, true);
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", schedule);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target]);
+
+  useEffect(() => {
+    if (!target) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const node = event.target as Node;
+      if (cardRef.current?.contains(node)) return;
+      // The buttons toggle themselves
+      if ((node as Element).closest?.("[data-sentence-insight-anchor]")) return;
+      onClose();
+    };
+    const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [target, onClose]);
+
+  const index = target?.index ?? -1;
+  const locked = !!insights?.access && index >= 0 && isLocked(insights, index);
+  const sentence = index >= 0 ? insights?.sentences?.[index] ?? null : null;
+  const item = { hidden: { opacity: 0, y: reduceMotion ? 0 : 8 }, show: { opacity: 1, y: 0 } };
+
+  return createPortal(
+    <AnimatePresence>
+      {target && insights && (
+        <motion.div
+          key={index}
+          ref={cardRef}
+          initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.7 }}
+          animate={{ opacity: position ? 1 : 0, scale: 1 }}
+          exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.7 }}
+          transition={POPOVER_SPRING}
+          style={{
+            position: "fixed",
+            top: position?.top ?? -9999,
+            left: position?.left ?? -9999,
+            transformOrigin: position?.origin ?? "right top",
+          }}
+          className={`z-[1000] w-[min(360px,calc(100vw-1rem))] ${AI_CARD_CLASS}`}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <AiGlow />
+          <div className="relative">
+            <div className="flex items-center justify-between px-3 pt-3">
+              <span className="font-semibold text-purple-700 dark:text-purple-300">
+                <RobotOutlined className="mr-1" />
+                {t("aiSentenceAnalysis")}
+                <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">
+                  {t("aiSentenceNumber", { number: index + 1 })}
+                </span>
+              </span>
+              <button
+                onClick={onClose}
+                className="w-7 h-7 rounded-full flex items-center justify-center text-gray-500 hover:text-purple-700 hover:bg-purple-100 dark:text-gray-400 dark:hover:text-purple-200 dark:hover:bg-purple-900/60 transition-colors"
+              >
+                <CloseOutlined />
+              </button>
+            </div>
+            <div className="px-3 py-3 max-h-[min(60vh,420px)] overflow-y-auto custom-scrollbar">
+              {locked ? (
+                <p className="text-gray-600 dark:text-gray-400">
+                  <LockOutlined className="mr-1" />
+                  {t("aiSentenceTrialUsed", { limit: insights.access!.sentenceLimit })} <UpgradeLink />
+                </p>
+              ) : sentence ? (
+                <motion.div
+                  className="space-y-2"
+                  initial="hidden"
+                  animate="show"
+                  transition={{ staggerChildren: 0.05, delayChildren: 0.08 }}
+                >
+                  <motion.p variants={item} className="text-[15px] leading-relaxed">
+                    {sentence.translation_zh}
+                  </motion.p>
+                  {sentence.words.map((w) => (
+                    <motion.div
+                      key={w.word}
+                      variants={item}
+                      className="rounded-lg bg-purple-100/70 dark:bg-purple-900/40 px-2.5 py-1.5"
+                    >
+                      <span className="font-semibold text-purple-800 dark:text-purple-200">{w.word}</span>
+                      {(w.ipa || w.reading) && (
+                        <span className="text-gray-500 dark:text-gray-400 ml-1.5">{w.ipa || w.reading}</span>
+                      )}
+                      {w.pos && <span className="text-gray-500 dark:text-gray-400 ml-1.5">{w.pos}</span>}
+                      <span className="ml-1.5">{w.meaning_zh}</span>
+                    </motion.div>
+                  ))}
+                  {sentence.note_zh && (
+                    <motion.p variants={item} className="text-gray-600 dark:text-gray-400">
+                      💡 {sentence.note_zh}
+                    </motion.p>
+                  )}
+                </motion.div>
+              ) : null}
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body
+  );
+};

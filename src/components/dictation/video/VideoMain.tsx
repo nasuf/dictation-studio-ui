@@ -42,6 +42,12 @@ import {
 import Timer from "./Timer";
 import InsightsPanel from "./InsightsPanel";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { useVideoInsights } from "@/hooks/useVideoInsights";
+import {
+  SentenceInsightButton,
+  SentenceInsightPopover,
+  SentenceInsightTarget,
+} from "./SentenceInsight";
 import { RootState } from "@/redux/store";
 import { store } from "@/redux/store";
 import {
@@ -1754,12 +1760,22 @@ const VideoMain: React.ForwardRefRenderFunction<
       </p>
     ) : null;
 
-  // The AI panel explains a revealed sentence only: the current one, or the one just submitted
-  const insightSentenceIndex = revealedSentences.includes(currentSentenceIndex)
-    ? currentSentenceIndex
-    : revealedSentences.includes(currentSentenceIndex - 1)
-    ? currentSentenceIndex - 1
-    : null;
+  // AI insights: the overview floats over the video; each revealed subtitle has its own analysis button
+  const { insights, setInsights } = useVideoInsights(channelId, videoId, !isLoadingTranscript);
+  const [sentenceInsight, setSentenceInsight] = useState<SentenceInsightTarget | null>(null);
+  const closeSentenceInsight = useCallback(() => setSentenceInsight(null), []);
+  useEffect(() => setSentenceInsight(null), [channelId, videoId]);
+  const sentenceInsightButton = (index: number) =>
+    revealedSentences.includes(index) ? (
+      <SentenceInsightButton
+        insights={insights}
+        index={index}
+        active={sentenceInsight?.index === index}
+        onToggle={(anchor) =>
+          setSentenceInsight((current) => (current?.index === index ? null : { index, anchor }))
+        }
+      />
+    ) : null;
 
   return (
     <>
@@ -1834,7 +1850,8 @@ const VideoMain: React.ForwardRefRenderFunction<
                 <InsightsPanel
                   channelId={channelId}
                   videoId={videoId}
-                  sentenceIndex={insightSentenceIndex}
+                  insights={insights}
+                  onChange={setInsights}
                 />
               )}
             <div className="relative pt-[42%] md:pt-[56.25%] bg-black rounded-lg overflow-hidden">
@@ -2022,6 +2039,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                         <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
                           Original Text
                         </span>
+                        <span className="ml-auto">{sentenceInsightButton(currentSentenceIndex)}</span>
                       </div>
                       <div className="bg-gray-50 dark:bg-gray-800 rounded-md p-3 border border-gray-200 dark:border-gray-700">
                         <div className="flex flex-wrap gap-1 break-words overflow-hidden">
@@ -2188,7 +2206,8 @@ const VideoMain: React.ForwardRefRenderFunction<
                   <InsightsPanel
                     channelId={channelId}
                     videoId={videoId}
-                    sentenceIndex={insightSentenceIndex}
+                    insights={insights}
+                    onChange={setInsights}
                   />
                 )}
               <div className="relative pt-[56.25%] bg-black rounded-lg overflow-hidden">
@@ -2362,7 +2381,8 @@ const VideoMain: React.ForwardRefRenderFunction<
                               )}
                             </div>
                             {revealedSentences.includes(index) && (
-                              <div className="flex-shrink-0">
+                              <div className="flex-shrink-0 flex flex-col items-center gap-2">
+                                {sentenceInsightButton(index)}
                                 <ProgressCircle
                                   percentage={
                                     compareInputWithTranscript(
@@ -2384,6 +2404,11 @@ const VideoMain: React.ForwardRefRenderFunction<
           </div>
         </div>
       </div>
+      <SentenceInsightPopover
+        insights={insights}
+        target={sentenceInsight}
+        onClose={closeSentenceInsight}
+      />
     </>
   );
 };
