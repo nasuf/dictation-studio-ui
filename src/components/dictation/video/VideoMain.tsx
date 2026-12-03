@@ -1719,15 +1719,12 @@ const VideoMain: React.ForwardRefRenderFunction<
   voiceAutoRef.current = voiceAuto;
   // The sentence an auto-mode answer is being listened for
   const autoAnswerRef = useRef<number | null>(null);
-  // The end of the live text that may still be corrected, shown lighter
-  const [voiceTentative, setVoiceTentative] = useState("");
   const joinVoiceText = (base: string, text: string) =>
     base && text ? `${base} ${text}` : base || text;
   const voice = useVoiceInput({
     language: detectLanguage(transcript[currentSentenceIndex]?.transcript || ""),
-    onText: (text, final, tentative) => {
+    onText: (text, final) => {
       const submitted = voiceSubmitRef.current;
-      setVoiceTentative(final || submitted ? "" : tentative);
       if (!final) {
         if (!submitted) setUserInput(joinVoiceText(voiceBaseRef.current, text));
         return;
@@ -1749,7 +1746,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     onError: (text) => {
       voiceSubmitRef.current = null;
       autoAnswerRef.current = null;
-      setVoiceTentative("");
       message.warning(text);
     },
   });
@@ -1921,7 +1917,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     voiceSubmitRef.current = null;
     voice.cancel();
     setUserInput("");
-    setVoiceTentative("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice.cancel]);
   const voiceStatusText =
@@ -2462,7 +2457,6 @@ const VideoMain: React.ForwardRefRenderFunction<
                   slow: voice.slow,
                   startedAt: voice.startedAt,
                   quota: voice.quota,
-                  tentative: voiceTentative,
                   // While speaking, the box shows the live transcript instead of the text field
                   live: voiceActive && !voiceSubmitRef.current,
                   getAnalyser: voice.getAnalyser,

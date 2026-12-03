@@ -45,10 +45,9 @@ interface Utterance {
 interface Options {
   // Language of the sentence being dictated (en, ja, zh, ko)
   language: string;
-  // The live transcript while speaking (final = false; tentative is its tail, which may still be
-  // corrected as more audio comes in), then the finished one (final = true, once per answer not
-  // cancelled, maybe "")
-  onText: (text: string, final: boolean, tentative: string) => void;
+  // The live transcript while speaking (final = false; its end may still be corrected as more
+  // audio comes in), then the finished one (final = true, once per answer not cancelled, maybe "")
+  onText: (text: string, final: boolean) => void;
   onError: (message: string) => void;
 }
 
@@ -110,7 +109,7 @@ export function useVoiceInput({ language, onText, onError }: Options) {
     }
     // Drop what the model made up from silence, and bare punctuation
     const answer = u.spoke && /[\p{L}\p{N}]/u.test(text) ? text.trim() : "";
-    if (!u.discard) callbacks.current.onText(answer, true, "");
+    if (!u.discard) callbacks.current.onText(answer, true);
   };
 
   const fail = (u: Utterance, message: string) => {
@@ -172,9 +171,8 @@ export function useVoiceInput({ language, onText, onError }: Options) {
         if (u.stopped) commit(u);
       } else if (data.type === "conversation.item.input_audio_transcription.text") {
         // text is settled; stash may still be corrected as more audio comes in
-        const tentative = data.stash || "";
-        u.text = `${data.text || ""}${tentative}`;
-        if (!u.discard) callbacks.current.onText(u.text, false, tentative);
+        u.text = `${data.text || ""}${data.stash || ""}`;
+        if (!u.discard) callbacks.current.onText(u.text, false);
       } else if (data.type === "conversation.item.input_audio_transcription.completed") {
         finish(u, data.transcript || u.text);
       } else if (data.type === "input_audio_buffer.speech_stopped" && u.auto) {

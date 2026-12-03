@@ -17,8 +17,6 @@ interface VoiceState {
   slow: boolean;
   startedAt: number | null;
   quota: VoiceInputQuota | null;
-  // The tail of the live text that may still be corrected
-  tentative: string;
   // The live transcript replaces the text box while recording
   live: boolean;
   getAnalyser: () => AnalyserNode | null;
@@ -200,9 +198,6 @@ const AnswerComposer: React.FC<Props> = ({
     }
   };
 
-  const settled = value.slice(0, Math.max(0, value.length - voice.tentative.length));
-  const tentative = value.slice(settled.length);
-
   const cardState = recording
     ? "border-red-400 ring-4 ring-red-100 dark:border-red-500/80 dark:ring-red-900/40"
     : voice.waiting
@@ -225,10 +220,7 @@ const AnswerComposer: React.FC<Props> = ({
         {voice.live ? (
           <div className="min-h-[96px] max-h-[160px] overflow-y-auto hide-scrollbar px-6 py-4 text-base leading-relaxed text-center break-words">
             {value ? (
-              <>
-                <span className="text-gray-900 dark:text-gray-100">{settled}</span>
-                <span className="text-gray-400 dark:text-gray-500">{tentative}</span>
-              </>
+              <span className="text-gray-900 dark:text-gray-100">{value}</span>
             ) : (
               <span className="text-gray-400 dark:text-gray-500">
                 {voice.waiting ? t("voiceInputWaiting") : t("voiceInputSpeakNow")}
