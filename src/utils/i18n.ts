@@ -295,7 +295,7 @@ const enTranslations = {
   expires: "Expires",
   dictationQuotaExceeded: "Dictation Limit Reached",
   basicPlanLimitMessage:
-    "Free users can dictate up to 4 videos every 30 days. Subscribe to enjoy unlimited dictations.",
+    "Free users can dictate up to 8 videos every 30 days. Subscribe to enjoy unlimited dictations.",
   basicPlanQuotaInfo:
     "Free User: {{used}}/{{limit}} videos ({{startDate}} - {{endDate}})",
   freeUserQuotaHeader: "Current Usage: {{used}}/{{limit}} videos",
@@ -311,7 +311,7 @@ const enTranslations = {
   failedToRegisterVideo: "Failed to register video, please try again",
   iKnow: "OK",
   totalWords: "Total Words",
-  fourFreeDictationsPerMonth: "4 free new video dictations per month",
+  fourFreeDictationsPerMonth: "8 free new video dictations per month",
   unlimitedRedictations: "Unlimited redictations for history dictations",
   unlimitedDictations: "Unlimited dictations",
   standardSupport: "Standard support",
@@ -889,7 +889,7 @@ const zhTranslations = {
   expires: "到期时间",
   dictationQuotaExceeded: "听写次数已达上限",
   basicPlanLimitMessage:
-    "免费用户每30天可以听写4个视频。订阅会员即可享受无限听写。",
+    "免费用户每30天可以听写8个视频。订阅会员即可享受无限听写。",
   basicPlanQuotaInfo:
     "免费用户：已用 {{used}}/{{limit}} 个视频（{{startDate}} - {{endDate}})",
   freeUserQuotaHeader: "当前使用：{{used}}/{{limit}} 个视频",
@@ -905,7 +905,7 @@ const zhTranslations = {
   failedToRegisterVideo: "视频注册失败，请重试",
   iKnow: "OK",
   totalWords: "总单词数",
-  fourFreeDictationsPerMonth: "每月免费听写4个视频",
+  fourFreeDictationsPerMonth: "每月免费听写8个视频",
   unlimitedRedictations: "历史听写重听次数无限制",
   unlimitedDictations: "听写次数无限制",
   standardSupport: "标准支持",
@@ -1387,7 +1387,7 @@ const zhTraditionalTranslations = {
   expires: "到期時間",
   dictationQuotaExceeded: "聽寫次數已達上限",
   basicPlanLimitMessage:
-    "免費用戶每30天可以聽寫4個視頻。訂閱會員即可享受無限聽寫。",
+    "免費用戶每30天可以聽寫8個視頻。訂閱會員即可享受無限聽寫。",
   basicPlanQuotaInfo:
     "免費用戶：已用 {{used}}/{{limit}} 個視頻（{{startDate}} - {{endDate}})",
   freeUserQuotaHeader: "目前使用：{{used}}/{{limit}} 個視頻",
@@ -1403,7 +1403,7 @@ const zhTraditionalTranslations = {
   failedToRegisterVideo: "視頻註冊失敗，請重試",
   iKnow: "確定",
   totalWords: "總單詞數",
-  fourFreeDictationsPerMonth: "每月免費聽寫4個視頻",
+  fourFreeDictationsPerMonth: "每月免費聽寫8個視頻",
   unlimitedRedictations: "歷史聽寫重聽次數無限制",
   unlimitedDictations: "聽寫次數無限制",
   standardSupport: "標準支援",
@@ -1961,7 +1961,7 @@ const jaTranslations = {
   expires: "有効期限",
   dictationQuotaExceeded: "聴写制限に達しました",
   basicPlanLimitMessage:
-    "無料ユーザーは30日間に最大4つのビデオを聴写できます。サブスクリプションで無制限の聴写をお楽しみください。",
+    "無料ユーザーは30日間に最大8つのビデオを聴写できます。サブスクリプションで無制限の聴写をお楽しみください。",
   basicPlanQuotaInfo:
     "無料ユーザー：{{used}}/{{limit}} ビデオ（{{startDate}} - {{endDate}})",
   freeUserQuotaHeader: "現在の使用状況：{{used}}/{{limit}} ビデオ",
@@ -1977,7 +1977,7 @@ const jaTranslations = {
   failedToRegisterVideo: "ビデオの登録に失敗しました。もう一度お試しください",
   iKnow: "フイン",
   totalWords: "総単語数",
-  fourFreeDictationsPerMonth: "月4回の無料新規ビデオディクテーション",
+  fourFreeDictationsPerMonth: "月8回の無料新規ビデオディクテーション",
   unlimitedRedictations: "これまでのディクテーションは無制限に再試行可能",
   unlimitedDictations: "無制限のディクテーション",
   standardSupport: "基礎サポート",
@@ -2444,7 +2444,7 @@ const koTranslations = {
   expires: "만료일",
   dictationQuotaExceeded: "듣기 제한에 도달했습니다",
   basicPlanLimitMessage:
-    "무료 사용자는 30일 동안 최대 4개의 동영상을 받아쓸 수 있습니다. 구독하여 무제한 받아쓰기를 이용해보세요.",
+    "무료 사용자는 30일 동안 최대 8개의 동영상을 받아쓸 수 있습니다. 구독하여 무제한 받아쓰기를 이용해보세요.",
   basicPlanQuotaInfo:
     "무료 사용자: {{used}}/{{limit}} 동영상 ({{startDate}} - {{endDate}})",
   freeUserQuotaHeader: "현재 사용량: {{used}}/{{limit}} 동영상",
@@ -2460,7 +2460,7 @@ const koTranslations = {
   failedToRegisterVideo: "동영상 등록 실패, 다시 시도해주세요",
   iKnow: "확인",
   totalWords: "총 단어 수",
-  fourFreeDictationsPerMonth: "월 4회 무료 새 비디오 받아쓰기",
+  fourFreeDictationsPerMonth: "월 8회 무료 새 비디오 받아쓰기",
   unlimitedRedictations: "이전 받아쓰기 무제한 재시도",
   unlimitedDictations: "무제한 받아쓰기",
   standardSupport: "기본 지원",

@@ -2183,7 +2183,6 @@ const UserManagement: React.FC = () => {
               <Option value="30days">30 Days</Option>
               <Option value="60days">60 Days</Option>
               <Option value="90days">90 Days</Option>
-              <Option value="permanent">Permanent</Option>
               <Option value="custom">Custom Days</Option>
             </Select>
           </Form.Item>
