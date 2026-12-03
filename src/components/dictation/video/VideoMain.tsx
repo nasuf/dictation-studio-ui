@@ -7,7 +7,7 @@ import React, {
   useImperativeHandle,
   useLayoutEffect,
 } from "react";
-import { message, Modal, Tag, Spin, Button } from "antd";
+import { message, Modal, Tag, Spin, Button, Switch } from "antd";
 import {
   StepBackwardOutlined,
   StepForwardOutlined,
@@ -42,6 +42,8 @@ import {
 import Timer from "./Timer";
 import InsightsPanel from "./InsightsPanel";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+
+const VOICE_AUTO_KEY = "voiceInputAuto";
 import { useVideoInsights } from "@/hooks/useVideoInsights";
 import {
   SentenceInsightButton,
@@ -584,6 +586,10 @@ const VideoMain: React.ForwardRefRenderFunction<
     dispatch(resetRepeatCount());
   }, [playbackController, dispatch]);
 
+  // Called when a sentence has finished playing (after its last repeat); auto voice mode starts
+  // listening then
+  const playbackDoneRef = useRef<() => void>(() => {});
+
   const playSentence = useCallback(
     async (sentence: TranscriptItem, onComplete?: () => void) => {
       if (!playbackController) return;
@@ -600,9 +606,9 @@ const VideoMain: React.ForwardRefRenderFunction<
       try {
         await playbackController.playSegment(segment, () => {
           // Only call onComplete if this is still the active session
-          if (sessionId === playbackSessionIdRef.current && onComplete) {
-            onComplete();
-          }
+          if (sessionId !== playbackSessionIdRef.current) return;
+          if (onComplete) onComplete();
+          else playbackDoneRef.current();
         });
       } catch (error) {
         console.error("Playback failed:", error);
@@ -712,7 +718,9 @@ const VideoMain: React.ForwardRefRenderFunction<
 
         const currentRepeatCount = (store.getState() as RootState).user
           .repeatCount;
-        if (currentRepeatCount <= autoRepeat) {
+        if (currentRepeatCount > autoRepeat) {
+          playbackDoneRef.current();
+        } else {
           playSentence(transcriptItem, () => {
             // Only continue if this is still the active session
             if (sessionId !== playbackSessionIdRef.current) return;
@@ -1704,25 +1712,44 @@ const VideoMain: React.ForwardRefRenderFunction<
   const voiceBaseRef = useRef("");
   // Set when the answer was sent before recognition finished: the sentence it belongs to
   const voiceSubmitRef = useRef<{ index: number; base: string } | null>(null);
+  // Auto mode: listen after each sentence plays and submit when the user pauses
+  const [voiceAuto, setVoiceAuto] = useState(() => localStorage.getItem(VOICE_AUTO_KEY) === "1");
+  const voiceAutoRef = useRef(voiceAuto);
+  voiceAutoRef.current = voiceAuto;
+  // The sentence an auto-mode answer is being listened for
+  const autoAnswerRef = useRef<number | null>(null);
+  // The live transcript split into its settled part and the tail that may still be corrected
+  const [voiceLive, setVoiceLive] = useState({ settled: "", tentative: "" });
   const joinVoiceText = (base: string, text: string) =>
     base && text ? `${base} ${text}` : base || text;
   const voice = useVoiceInput({
     language: detectLanguage(transcript[currentSentenceIndex]?.transcript || ""),
-    onText: (text, final) => {
+    onText: (text, final, tentative) => {
       const submitted = voiceSubmitRef.current;
-      if (!submitted) {
-        setUserInput(joinVoiceText(voiceBaseRef.current, text));
+      if (!final) {
+        setVoiceLive({ settled: text.slice(0, text.length - tentative.length), tentative });
+        if (!submitted) setUserInput(joinVoiceText(voiceBaseRef.current, text));
         return;
       }
-      // Grade the sent sentence with the finished transcript
-      if (final) {
+      setVoiceLive({ settled: "", tentative: "" });
+      const autoIndex = autoAnswerRef.current;
+      autoAnswerRef.current = null;
+      if (submitted) {
+        // Regrade the sent sentence with the finished transcript
         voiceSubmitRef.current = null;
         const answer = joinVoiceText(submitted.base, text);
         if (answer.trim()) saveUserInput(answer, submitted.index, false);
+        return;
       }
+      const answer = joinVoiceText(voiceBaseRef.current, text);
+      setUserInput(answer);
+      // Auto mode: the pause ended the answer, so submit it and play the next sentence
+      if (autoIndex !== null && text.trim()) submitAutoRef.current(answer, autoIndex);
     },
     onError: (text) => {
       voiceSubmitRef.current = null;
+      autoAnswerRef.current = null;
+      setVoiceLive({ settled: "", tentative: "" });
       message.warning(text);
     },
   });
@@ -1730,28 +1757,56 @@ const VideoMain: React.ForwardRefRenderFunction<
   const voiceActiveRef = useRef(voiceActive);
   voiceActiveRef.current = voiceActive;
 
+  const startVoice = (auto: boolean) => {
+    voiceBaseRef.current = userInput.trim();
+    voiceSubmitRef.current = null;
+    autoAnswerRef.current = auto ? currentSentenceIndex : null;
+    voice.start(auto);
+  };
+
   const toggleVoiceInput = () => {
     lastActivityRef.current = Date.now();
     if (voice.status === "recording") {
       voice.stop();
     } else if (voice.status === "idle") {
-      voiceBaseRef.current = userInput.trim();
-      voiceSubmitRef.current = null;
       // The microphone would pick up the video
       stopCurrentSentence();
-      voice.start();
+      startVoice(voiceAuto);
     }
   };
+
+  const toggleVoiceAuto = (on: boolean) => {
+    setVoiceAuto(on);
+    localStorage.setItem(VOICE_AUTO_KEY, on ? "1" : "0");
+    // Stop waiting for an answer that hasn't started
+    if (!on && autoAnswerRef.current !== null && !voice.heard) voice.cancel();
+  };
+
+  // Auto mode: once the sentence has played, listen for the answer
+  playbackDoneRef.current = () => {
+    if (!voiceAutoRef.current || voiceActiveRef.current) return;
+    if (voice.quota && !voice.quota.canProceed) return;
+    startVoice(true);
+  };
+  // Replaying while waiting for an answer: listen again after it plays
+  useEffect(() => {
+    if (isVideoPlaying && autoAnswerRef.current !== null && !voiceSubmitRef.current) voice.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isVideoPlaying]);
 
   // Send while speaking: reveal and grade the sentence with what has been recognised so far,
   // move on to the next one, and regrade with the finished transcript when it arrives.
   const sendVoiceAnswer = () => {
     lastActivityRef.current = Date.now();
     const index = currentSentenceIndex;
-    if (voice.status === "connecting") {
+    if (voice.status === "connecting" || (autoAnswerRef.current !== null && !voice.heard)) {
+      // Nothing said yet: submit what is typed, if anything
       voice.cancel();
+      autoAnswerRef.current = null;
+      if (userInput.trim()) submitAnswer();
       return;
     }
+    autoAnswerRef.current = null;
     voiceSubmitRef.current = { index, base: voiceBaseRef.current };
     voice.stop();
     saveUserInput(userInput, index);
@@ -1774,6 +1829,19 @@ const VideoMain: React.ForwardRefRenderFunction<
     requestAnimationFrame(() => playNextSentence());
   };
 
+  // An auto-mode answer has finished: grade it and play the next sentence
+  const submitAutoAnswer = (answer: string, index: number) => {
+    if (index !== currentSentenceIndex) return;
+    lastActivityRef.current = Date.now();
+    saveUserInput(answer, index);
+    revealCurrentSentence();
+    if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
+    stopCurrentSentence();
+    requestAnimationFrame(() => playNextSentence());
+  };
+  const submitAutoRef = useRef(submitAutoAnswer);
+  submitAutoRef.current = submitAutoAnswer;
+
   useEffect(() => {
     // A sent answer keeps its recognition running; anything else is abandoned
     if (!voiceSubmitRef.current) voice.cancel();
@@ -1784,17 +1852,16 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, [channelId, videoId]);
 
   const voiceButton = (size: "sm" | "md") => {
-    const recording = voice.status === "recording";
+    // Auto mode waiting for the user to start: listening, but nothing heard yet
+    const waiting = voice.status === "recording" && autoAnswerRef.current !== null && !voice.heard;
+    const recording = voice.status === "recording" && !waiting;
     const busy = voice.status === "connecting" || voice.status === "finishing";
     const quotaUsedUp = voice.quota !== null && !voice.quota.canProceed;
     return (
       <button
         type="button"
         onClick={toggleVoiceInput}
-        // Open the connection while the pointer is on its way to a click
-        onPointerEnter={voice.warm}
-        onPointerDown={voice.warm}
-        disabled={busy || (quotaUsedUp && !recording)}
+        disabled={busy || (quotaUsedUp && !recording && !waiting)}
         title={
           quotaUsedUp
             ? t("voiceInputQuotaUsed")
@@ -1807,10 +1874,13 @@ const VideoMain: React.ForwardRefRenderFunction<
         } flex items-center justify-center rounded-md text-white transition-colors duration-200 disabled:cursor-not-allowed ${
           recording
             ? "bg-red-500 hover:bg-red-600"
+            : waiting
+            ? "bg-purple-500 hover:bg-purple-600 ring-2 ring-purple-300 dark:ring-purple-700"
             : "bg-purple-500 hover:bg-purple-600 disabled:bg-gray-300 dark:disabled:bg-gray-600"
         }`}
       >
         {recording && <span className="absolute inset-0 rounded-md bg-red-500 animate-ping opacity-40" />}
+        {waiting && <span className="absolute inset-0 rounded-md bg-purple-400 animate-pulse opacity-50" />}
         {busy ? (
           <Spin size="small" />
         ) : recording ? (
@@ -1839,22 +1909,50 @@ const VideoMain: React.ForwardRefRenderFunction<
     </button>
   );
 
-  const voiceStatusLine =
-    voiceActive || voice.quota ? (
-      <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-1 break-words">
-        {voice.status === "connecting" && <span className="mr-2">{t("voiceInputConnecting")}</span>}
-        {voice.status === "recording" && (
-          <span className="text-red-500 mr-2">● {t("voiceInputListening")}</span>
-        )}
-        {voice.status === "finishing" && <span className="mr-2">{t("voiceInputRecognizing")}</span>}
-        {voice.status === "recording" && <span className="mr-2">{t("voiceInputSendHint")}</span>}
-        {voice.quota &&
-          t(voice.quota.period === "day" ? "voiceInputQuotaToday" : "voiceInputQuotaMonth", {
-            used: voice.quota.used,
-            limit: voice.quota.limit,
-          })}
-      </p>
+  const voiceWaiting = voice.status === "recording" && autoAnswerRef.current !== null && !voice.heard;
+  const voiceStatusText =
+    voice.status === "connecting" ? (
+      t("voiceInputConnecting")
+    ) : voice.status === "finishing" ? (
+      t("voiceInputRecognizing")
+    ) : voiceWaiting ? (
+      <span className="text-purple-600 dark:text-purple-300">● {t("voiceInputWaiting")}</span>
+    ) : voice.status === "recording" ? (
+      <>
+        <span className="text-red-500">● {t("voiceInputListening")}</span>
+        <span className="ml-2">
+          {voice.slow ? t("voiceInputSlow") : t(voiceAuto ? "voiceInputAutoHint" : "voiceInputSendHint")}
+        </span>
+      </>
     ) : null;
+
+  // Under the answer box: the live transcript (the tail that may still change is lighter),
+  // what the microphone is doing, the auto-mode switch and the quota
+  const voiceStatusLine = (
+    <div className="mt-1.5 space-y-1">
+      {voiceActive && (voiceLive.settled || voiceLive.tentative) && (
+        <p className="text-sm text-center leading-relaxed break-words">
+          <span className="text-gray-800 dark:text-gray-100">{voiceLive.settled}</span>
+          <span className="text-gray-400 dark:text-gray-500">{voiceLive.tentative}</span>
+        </p>
+      )}
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+        {voiceStatusText && <span>{voiceStatusText}</span>}
+        <label className="inline-flex items-center gap-1.5 cursor-pointer select-none" title={t("voiceInputAutoTip")}>
+          <Switch size="small" checked={voiceAuto} onChange={toggleVoiceAuto} />
+          {t("voiceInputAuto")}
+        </label>
+        {voice.quota && (
+          <span>
+            {t(voice.quota.period === "day" ? "voiceInputQuotaToday" : "voiceInputQuotaMonth", {
+              used: voice.quota.used,
+              limit: voice.quota.limit,
+            })}
+          </span>
+        )}
+      </div>
+    </div>
+  );
 
   // AI insights: the overview floats over the video; each revealed subtitle has its own analysis button
   const { insights, setInsights } = useVideoInsights(channelId, videoId, !isLoadingTranscript);

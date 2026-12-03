@@ -259,6 +259,8 @@ export const api = {
   unlockVideoOverview: (channelId: string, videoId: string) =>
     axiosInstance.post(`/ai/insights/${channelId}/${videoId}/unlock-overview`),
   getAiAccess: () => axiosInstance.get("/ai/access"),
+  // A short-lived DashScope token for one voice-input answer (counts one use)
+  getVoiceToken: () => axiosInstance.post("/ai/voice-token"),
   getWordGlossary: (words: string[]) => axiosInstance.post("/ai/glossary", { words }),
 
   // ZPAY payment APIs
