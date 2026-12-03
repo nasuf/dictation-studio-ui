@@ -56,6 +56,8 @@ export interface SentenceInsightTarget {
 interface PopoverProps {
   insights: VideoInsights | null;
   target: SentenceInsightTarget | null;
+  // The subtitle text of each sentence
+  originals: string[];
   onClose: () => void;
 }
 
@@ -64,7 +66,7 @@ const MARGIN = 8;
 
 // The analysis card, floating beside the button that opened it. Rendered in a portal so the
 // scrolling subtitle list doesn't clip it; it follows the button when the list scrolls.
-export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, target, onClose }) => {
+export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, target, originals, onClose }) => {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -135,6 +137,7 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
   const index = target?.index ?? -1;
   const locked = !!insights?.access && index >= 0 && isLocked(insights, index);
   const sentence = index >= 0 ? insights?.sentences?.[index] ?? null : null;
+  const original = index >= 0 ? originals[index] : undefined;
   const item = { hidden: { opacity: 0, y: reduceMotion ? 0 : 8 }, show: { opacity: 1, y: 0 } };
 
   return createPortal(
@@ -174,6 +177,11 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
               </button>
             </div>
             <div className="px-3 py-3 max-h-[min(60vh,420px)] overflow-y-auto custom-scrollbar">
+              {original && (
+                <p className="mb-2 pl-2.5 border-l-2 border-purple-400 dark:border-purple-500 text-[15px] leading-relaxed text-gray-900 dark:text-gray-100">
+                  {original}
+                </p>
+              )}
               {locked ? (
                 <p className="text-gray-600 dark:text-gray-400">
                   <LockOutlined className="mr-1" />
@@ -186,7 +194,7 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
                   animate="show"
                   transition={{ staggerChildren: 0.05, delayChildren: 0.08 }}
                 >
-                  <motion.p variants={item} className="text-[15px] leading-relaxed">
+                  <motion.p variants={item} className="leading-relaxed text-gray-700 dark:text-gray-300">
                     {sentence.translation_zh}
                   </motion.p>
                   {sentence.words.map((w) => (

@@ -167,6 +167,8 @@ const VideoMain: React.ForwardRefRenderFunction<
   const [isCheckingQuota, setIsCheckingQuota] = useState(true);
   const [hasRegisteredVideo, setHasRegisteredVideo] = useState(false);
   const [showTextareaScrollbar, setShowTextareaScrollbar] = useState(false);
+  const desktopLeftRef = useRef<HTMLDivElement>(null);
+  const desktopRightRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   // 更新播放器选项
@@ -2359,9 +2361,21 @@ const VideoMain: React.ForwardRefRenderFunction<
       </div>
 
       {/* Desktop Layout (≥ md) */}
-      <div className="hidden md:flex justify-center items-start h-full w-full p-5">
+      <div
+        className="hidden md:flex justify-center items-start h-full w-full p-5"
+        // The empty margins scroll the video column, which is the only part that can scroll there
+        onWheel={(event) => {
+          const target = event.target as Node;
+          const left = desktopLeftRef.current;
+          if (!left || left.contains(target) || desktopRightRef.current?.contains(target)) return;
+          left.scrollTop += event.deltaY;
+        }}
+      >
         <div className="flex justify-between w-full max-w-7xl h-full">
-          <div className="flex-1 flex flex-col pr-5 py-4 max-w-2xl h-full overflow-y-auto hide-scrollbar">
+          <div
+            ref={desktopLeftRef}
+            className="flex-1 flex flex-col pr-5 py-4 max-w-2xl h-full overflow-y-auto hide-scrollbar"
+          >
             <div className="w-full max-w-xl mb-4 mt-auto">
               {/* Desktop quota info */}
               {quotaInfo &&
@@ -2482,7 +2496,7 @@ const VideoMain: React.ForwardRefRenderFunction<
           </div>
 
           {/* Desktop Right Column */}
-          <div className="flex-1 flex flex-col h-full max-w-2xl">
+          <div ref={desktopRightRef} className="flex-1 flex flex-col h-full max-w-2xl">
             {isLoadingTranscript || isCheckingQuota ? (
               <div className="flex items-center justify-center h-full">
                 <Spin size="large" />
@@ -2595,6 +2609,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       <SentenceInsightPopover
         insights={insights}
         target={sentenceInsight}
+        originals={transcript.map((item) => item.transcript)}
         onClose={closeSentenceInsight}
       />
     </>
