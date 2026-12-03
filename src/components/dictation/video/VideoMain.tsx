@@ -1708,7 +1708,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, [isLoadingTranscript]);
 
   // Voice input: speech fills the answer box live; submitting and grading stay the same.
-  // Text typed before speaking is kept and the speech is appended to it.
+  // Each recording replaces what is in the box.
   const voiceBaseRef = useRef("");
   // Set when the answer was sent before recognition finished: the sentence it belongs to
   const voiceSubmitRef = useRef<{ index: number; base: string } | null>(null);
@@ -1718,20 +1718,16 @@ const VideoMain: React.ForwardRefRenderFunction<
   voiceAutoRef.current = voiceAuto;
   // The sentence an auto-mode answer is being listened for
   const autoAnswerRef = useRef<number | null>(null);
-  // The live transcript split into its settled part and the tail that may still be corrected
-  const [voiceLive, setVoiceLive] = useState({ settled: "", tentative: "" });
   const joinVoiceText = (base: string, text: string) =>
     base && text ? `${base} ${text}` : base || text;
   const voice = useVoiceInput({
     language: detectLanguage(transcript[currentSentenceIndex]?.transcript || ""),
-    onText: (text, final, tentative) => {
+    onText: (text, final) => {
       const submitted = voiceSubmitRef.current;
       if (!final) {
-        setVoiceLive({ settled: text.slice(0, text.length - tentative.length), tentative });
         if (!submitted) setUserInput(joinVoiceText(voiceBaseRef.current, text));
         return;
       }
-      setVoiceLive({ settled: "", tentative: "" });
       const autoIndex = autoAnswerRef.current;
       autoAnswerRef.current = null;
       if (submitted) {
@@ -1749,7 +1745,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     onError: (text) => {
       voiceSubmitRef.current = null;
       autoAnswerRef.current = null;
-      setVoiceLive({ settled: "", tentative: "" });
       message.warning(text);
     },
   });
@@ -1758,7 +1753,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   voiceActiveRef.current = voiceActive;
 
   const startVoice = (auto: boolean) => {
-    voiceBaseRef.current = userInput.trim();
+    voiceBaseRef.current = "";
     voiceSubmitRef.current = null;
     autoAnswerRef.current = auto ? currentSentenceIndex : null;
     voice.start(auto);
@@ -1926,16 +1921,9 @@ const VideoMain: React.ForwardRefRenderFunction<
       </>
     ) : null;
 
-  // Under the answer box: the live transcript (the tail that may still change is lighter),
-  // what the microphone is doing, the auto-mode switch and the quota
+  // Under the answer box: what the microphone is doing, the auto-mode switch and the quota
   const voiceStatusLine = (
     <div className="mt-1.5 space-y-1">
-      {voiceActive && (voiceLive.settled || voiceLive.tentative) && (
-        <p className="text-sm text-center leading-relaxed break-words">
-          <span className="text-gray-800 dark:text-gray-100">{voiceLive.settled}</span>
-          <span className="text-gray-400 dark:text-gray-500">{voiceLive.tentative}</span>
-        </p>
-      )}
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
         {voiceStatusText && <span>{voiceStatusText}</span>}
         <label className="inline-flex items-center gap-1.5 cursor-pointer select-none" title={t("voiceInputAutoTip")}>
@@ -2451,14 +2439,14 @@ const VideoMain: React.ForwardRefRenderFunction<
                 onCompositionEnd={handleCompositionEnd}
                 placeholder={t("inputPlaceHolder")}
                 className={`dictation-textarea w-full min-h-[96px] text-base leading-relaxed text-center ${
-                  voiceActive ? "px-24" : "px-14"
+                  voiceActive || userInput.trim() ? "px-24" : "px-14"
                 } py-4 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:focus:ring-0 dark:focus:outline-none dark:focus:border-gray-800 transition-all duration-300 ease-in-out resize-none whitespace-pre-wrap break-words overflow-auto ${
                   showTextareaScrollbar ? "" : "hide-scrollbar"
                 }`}
               />
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
                   {voiceButton("md")}
-                  {voiceActive && sendButton("md")}
+                  {(voiceActive || userInput.trim()) && sendButton("md")}
                 </div>
               </div>
               {voiceStatusLine}

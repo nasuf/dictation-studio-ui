@@ -35,6 +35,9 @@ interface Utterance {
   done: boolean;
   discard: boolean;
   pending: ArrayBuffer[];
+  // The microphone picked up something loud enough to be speech. The model turns pure silence
+  // into words like "Thank you.", so an answer without speech counts as empty.
+  spoke: boolean;
   text: string;
   timers: number[];
 }
@@ -42,9 +45,9 @@ interface Utterance {
 interface Options {
   // Language of the sentence being dictated (en, ja, zh, ko)
   language: string;
-  // The live transcript while speaking (final = false; tentative is its tail that may still be
-  // corrected), then the finished one (final = true, once per answer not cancelled, maybe "")
-  onText: (text: string, final: boolean, tentative: string) => void;
+  // The live transcript while speaking (final = false; its tail may still be corrected as more
+  // audio comes in), then the finished one (final = true, once per answer not cancelled, maybe "")
+  onText: (text: string, final: boolean) => void;
   onError: (message: string) => void;
 }
 
@@ -100,7 +103,9 @@ export function useVoiceInput({ language, onText, onError }: Options) {
       setSlow(false);
       setHeard(false);
     }
-    if (!u.discard) callbacks.current.onText(text, true, "");
+    // Drop what the model made up from silence, and bare punctuation
+    const answer = u.spoke && /[\p{L}\p{N}]/u.test(text) ? text.trim() : "";
+    if (!u.discard) callbacks.current.onText(answer, true);
   };
 
   const fail = (u: Utterance, message: string) => {
@@ -160,10 +165,8 @@ export function useVoiceInput({ language, onText, onError }: Options) {
         if (u.stopped) commit(u);
       } else if (data.type === "conversation.item.input_audio_transcription.text") {
         // text is settled; stash may still be corrected as more audio comes in
-        const settled = data.text || "";
-        const tentative = data.stash || "";
-        u.text = settled + tentative;
-        if (!u.discard) callbacks.current.onText(u.text, false, tentative);
+        u.text = `${data.text || ""}${data.stash || ""}`;
+        if (!u.discard) callbacks.current.onText(u.text, false);
       } else if (data.type === "conversation.item.input_audio_transcription.completed") {
         finish(u, data.transcript || u.text);
       } else if (data.type === "input_audio_buffer.speech_stopped" && u.auto) {
@@ -218,6 +221,7 @@ export function useVoiceInput({ language, onText, onError }: Options) {
       done: false,
       discard: false,
       pending: [],
+      spoke: false,
       text: "",
       timers: [],
     };
@@ -228,6 +232,7 @@ export function useVoiceInput({ language, onText, onError }: Options) {
     try {
       mic = await startMicrophone((pcm) => {
         if (u.done || u.stopped) return;
+        if (!u.spoke && isSpeech(pcm)) u.spoke = true;
         if (u.ready) {
           u.ws!.send(event("input_audio_buffer.append", { audio: toBase64(pcm) }));
           return;
