@@ -730,20 +730,24 @@ const VideoMain: React.ForwardRefRenderFunction<
     [autoRepeat, playSentence]
   );
 
-  const saveUserInput = () => {
-    if (userInput.trim() !== "") {
+  // Voice answers are saved for the sentence they were spoken for, which may no longer be the
+  // current one, and must not clear what the user has started on the next sentence
+  const saveUserInput = (
+    text = userInput,
+    index = currentSentenceIndex,
+    clearInput = true
+  ) => {
+    if (text.trim() !== "") {
       setTranscript((prevTranscript) => {
         const newTranscript = [...prevTranscript];
-        newTranscript[currentSentenceIndex] = {
-          ...newTranscript[currentSentenceIndex],
-          userInput: userInput,
+        newTranscript[index] = {
+          ...newTranscript[index],
+          userInput: text,
         };
         return newTranscript;
       });
       setRevealedSentences((prev) =>
-        prev.includes(currentSentenceIndex)
-          ? prev
-          : [...prev, currentSentenceIndex]
+        prev.includes(index) ? prev : [...prev, index]
       );
 
       // 标记有未保存的更改
@@ -765,7 +769,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         return newCount;
       });
     }
-    setUserInput("");
+    if (clearInput) setUserInput("");
     dispatch(
       setIsDictationStarted(
         Object.values(transcript).some(
@@ -777,7 +781,9 @@ const VideoMain: React.ForwardRefRenderFunction<
   };
 
   const revealCurrentSentence = () => {
-    setRevealedSentences((prev) => [...prev, currentSentenceIndex]);
+    setRevealedSentences((prev) =>
+      prev.includes(currentSentenceIndex) ? prev : [...prev, currentSentenceIndex]
+    );
   };
 
   const compareInputWithTranscript = (input: string, transcript: string) => {
@@ -1614,6 +1620,10 @@ const VideoMain: React.ForwardRefRenderFunction<
               break;
             case shortcuts?.next:
               e.preventDefault();
+              if (voiceActiveRef.current) {
+                sendVoiceRef.current();
+                break;
+              }
               saveUserInput();
               revealCurrentSentence();
               updateOverallProgress();
@@ -1692,29 +1702,86 @@ const VideoMain: React.ForwardRefRenderFunction<
   // Voice input: speech fills the answer box live; submitting and grading stay the same.
   // Text typed before speaking is kept and the speech is appended to it.
   const voiceBaseRef = useRef("");
+  // Set when the answer was sent before recognition finished: the sentence it belongs to
+  const voiceSubmitRef = useRef<{ index: number; base: string } | null>(null);
+  const joinVoiceText = (base: string, text: string) =>
+    base && text ? `${base} ${text}` : base || text;
   const voice = useVoiceInput({
     language: detectLanguage(transcript[currentSentenceIndex]?.transcript || ""),
-    onText: (text) => {
-      const base = voiceBaseRef.current;
-      setUserInput(base && text ? `${base} ${text}` : base || text);
+    onText: (text, final) => {
+      const submitted = voiceSubmitRef.current;
+      if (!submitted) {
+        setUserInput(joinVoiceText(voiceBaseRef.current, text));
+        return;
+      }
+      // Grade the sent sentence with the finished transcript
+      if (final) {
+        voiceSubmitRef.current = null;
+        const answer = joinVoiceText(submitted.base, text);
+        if (answer.trim()) saveUserInput(answer, submitted.index, false);
+      }
     },
-    onError: (text) => message.warning(text),
+    onError: (text) => {
+      voiceSubmitRef.current = null;
+      message.warning(text);
+    },
   });
+  const voiceActive = voice.status !== "idle";
+  const voiceActiveRef = useRef(voiceActive);
+  voiceActiveRef.current = voiceActive;
+
   const toggleVoiceInput = () => {
     lastActivityRef.current = Date.now();
     if (voice.status === "recording") {
       voice.stop();
     } else if (voice.status === "idle") {
       voiceBaseRef.current = userInput.trim();
+      voiceSubmitRef.current = null;
       // The microphone would pick up the video
       stopCurrentSentence();
       voice.start();
     }
   };
+
+  // Send while speaking: reveal and grade the sentence with what has been recognised so far,
+  // move on to the next one, and regrade with the finished transcript when it arrives.
+  const sendVoiceAnswer = () => {
+    lastActivityRef.current = Date.now();
+    const index = currentSentenceIndex;
+    if (voice.status === "connecting") {
+      voice.cancel();
+      return;
+    }
+    voiceSubmitRef.current = { index, base: voiceBaseRef.current };
+    voice.stop();
+    saveUserInput(userInput, index);
+    revealCurrentSentence();
+    if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
+    stopCurrentSentence();
+    requestAnimationFrame(() => playNextSentence());
+  };
+  const sendVoiceRef = useRef(sendVoiceAnswer);
+  sendVoiceRef.current = sendVoiceAnswer;
+
+  const submitAnswer = () => {
+    if (voiceActive) return sendVoiceAnswer();
+    if (!userInput.trim()) return;
+    lastActivityRef.current = Date.now();
+    saveUserInput();
+    revealCurrentSentence();
+    if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
+    stopCurrentSentence();
+    requestAnimationFrame(() => playNextSentence());
+  };
+
   useEffect(() => {
-    voice.cancel();
+    // A sent answer keeps its recognition running; anything else is abandoned
+    if (!voiceSubmitRef.current) voice.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSentenceIndex]);
+  useEffect(() => {
+    voiceSubmitRef.current = null;
+  }, [channelId, videoId]);
 
   const voiceButton = (size: "sm" | "md") => {
     const recording = voice.status === "recording";
@@ -1724,6 +1791,9 @@ const VideoMain: React.ForwardRefRenderFunction<
       <button
         type="button"
         onClick={toggleVoiceInput}
+        // Open the connection while the pointer is on its way to a click
+        onPointerEnter={voice.warm}
+        onPointerDown={voice.warm}
         disabled={busy || (quotaUsedUp && !recording)}
         title={
           quotaUsedUp
@@ -1732,8 +1802,8 @@ const VideoMain: React.ForwardRefRenderFunction<
             ? t("voiceInputStop")
             : t("voiceInputStart")
         }
-        className={`relative ${
-          size === "sm" ? "p-1.5" : "w-9 h-9"
+        className={`relative flex-shrink-0 ${
+          size === "sm" ? "w-8 h-8" : "w-9 h-9"
         } flex items-center justify-center rounded-md text-white transition-colors duration-200 disabled:cursor-not-allowed ${
           recording
             ? "bg-red-500 hover:bg-red-600"
@@ -1741,17 +1811,43 @@ const VideoMain: React.ForwardRefRenderFunction<
         }`}
       >
         {recording && <span className="absolute inset-0 rounded-md bg-red-500 animate-ping opacity-40" />}
-        {busy ? <Spin size="small" /> : <AudioOutlined className="relative" />}
+        {busy ? (
+          <Spin size="small" />
+        ) : recording ? (
+          <span className="relative w-3 h-3 rounded-sm bg-white" />
+        ) : (
+          <AudioOutlined className="relative" />
+        )}
       </button>
     );
   };
 
+  // Submit and go to the next sentence. While speaking it sends right away.
+  const sendButton = (size: "sm" | "md") => (
+    <button
+      type="button"
+      onClick={submitAnswer}
+      disabled={!voiceActive && !userInput.trim()}
+      className={`flex-shrink-0 ${
+        size === "sm" ? "w-8 h-8" : "w-9 h-9"
+      } flex items-center justify-center rounded-md text-white transition-colors duration-200 disabled:cursor-not-allowed bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 dark:disabled:bg-gray-600`}
+      title={t(voiceActive ? "voiceInputSend" : "submitAndNext")}
+    >
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+      </svg>
+    </button>
+  );
+
   const voiceStatusLine =
-    voice.status === "recording" || voice.quota ? (
-      <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-1">
+    voiceActive || voice.quota ? (
+      <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-1 break-words">
+        {voice.status === "connecting" && <span className="mr-2">{t("voiceInputConnecting")}</span>}
         {voice.status === "recording" && (
           <span className="text-red-500 mr-2">● {t("voiceInputListening")}</span>
         )}
+        {voice.status === "finishing" && <span className="mr-2">{t("voiceInputRecognizing")}</span>}
+        {voice.status === "recording" && <span className="mr-2">{t("voiceInputSendHint")}</span>}
         {voice.quota &&
           t(voice.quota.period === "day" ? "voiceInputQuotaToday" : "voiceInputQuotaMonth", {
             used: voice.quota.used,
@@ -2133,12 +2229,12 @@ const VideoMain: React.ForwardRefRenderFunction<
               />
             </div>
             {/* Input Action Buttons - Following Flutter suffixIcon Design */}
-            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex gap-1">
+            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
               {voiceButton("sm")}
-              {userInput.trim() && (
+              {userInput.trim() && !voiceActive && (
                 <button
                   onClick={() => setUserInput("")}
-                  className="p-1.5 bg-gray-400 hover:bg-gray-500 text-white rounded-md transition-colors duration-200"
+                  className="w-8 h-8 flex items-center justify-center bg-gray-400 hover:bg-gray-500 text-white rounded-md transition-colors duration-200"
                   title="Clear"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2146,25 +2242,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                   </svg>
                 </button>
               )}
-              <button
-                onClick={() => {
-                  if (userInput.trim()) {
-                    saveUserInput();
-                    revealCurrentSentence();
-                    updateOverallProgress();
-                    requestAnimationFrame(() => {
-                      playNextSentence();
-                    });
-                  }
-                }}
-                disabled={!userInput.trim()}
-                className="p-1.5 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-md transition-colors duration-200"
-                title="Submit and Next"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                </svg>
-              </button>
+              {sendButton("sm")}
             </div>
           </div>
           {voiceStatusLine}
@@ -2174,8 +2252,8 @@ const VideoMain: React.ForwardRefRenderFunction<
       {/* Desktop Layout (≥ md) */}
       <div className="hidden md:flex justify-center items-start h-full w-full p-5">
         <div className="flex justify-between w-full max-w-7xl h-full">
-          <div className="flex-1 flex flex-col justify-center pr-5 pt-10 max-w-2xl h-full overflow-y-auto hide-scrollbar">
-            <div className="w-full max-w-xl mb-4">
+          <div className="flex-1 flex flex-col pr-5 py-4 max-w-2xl h-full overflow-y-auto hide-scrollbar">
+            <div className="w-full max-w-xl mb-4 mt-auto">
               {/* Desktop quota info */}
               {quotaInfo &&
                 quotaInfo.limit !== -1 && (
@@ -2222,7 +2300,7 @@ const VideoMain: React.ForwardRefRenderFunction<
               </div>
               </div>
             </div>
-            <div className="w-full max-w-xl space-y-4">
+            <div className="w-full max-w-xl space-y-4 mb-auto">
               <div className="flex justify-center space-x-4">
                 <button
                   onClick={() => {
@@ -2274,11 +2352,14 @@ const VideoMain: React.ForwardRefRenderFunction<
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
                 placeholder={t("inputPlaceHolder")}
-                className={`dictation-textarea w-full text-base leading-relaxed text-center px-14 py-4 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:focus:ring-0 dark:focus:outline-none dark:focus:border-gray-800 transition-all duration-300 ease-in-out resize-none whitespace-pre-wrap break-words overflow-auto ${
+                className={`dictation-textarea w-full min-h-[96px] text-base leading-relaxed text-center px-14 py-4 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:focus:ring-0 dark:focus:outline-none dark:focus:border-gray-800 transition-all duration-300 ease-in-out resize-none whitespace-pre-wrap break-words overflow-auto ${
                   showTextareaScrollbar ? "" : "hide-scrollbar"
                 }`}
               />
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">{voiceButton("md")}</div>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col gap-1">
+                  {voiceButton("md")}
+                  {voiceActive && sendButton("md")}
+                </div>
               </div>
               {voiceStatusLine}
               </div>
