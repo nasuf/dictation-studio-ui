@@ -1728,8 +1728,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         <div className="flex-shrink-0">
           {/* Quota Info */}
           {quotaInfo &&
-            quotaInfo.limit !== -1 &&
-            (!userInfo?.plan || !userInfo?.plan?.name) && (
+            quotaInfo.limit !== -1 && (
               <div className="mx-4 mt-4 mb-2 bg-blue-50 border-l-4 border-blue-500 p-2 rounded-md shadow-sm dark:bg-blue-900/30 dark:border-blue-400">
                 <p className="text-sm text-blue-700 dark:text-blue-300">
                   {t("freeUserQuotaHeader", {
@@ -2068,8 +2067,7 @@ const VideoMain: React.ForwardRefRenderFunction<
             <div className="w-full max-w-xl mb-4">
               {/* Desktop quota info */}
               {quotaInfo &&
-                quotaInfo.limit !== -1 &&
-                (!userInfo?.plan || !userInfo?.plan?.name) && (
+                quotaInfo.limit !== -1 && (
                   <div className="mb-4 bg-blue-50 border-l-4 border-blue-500 p-3 rounded-md shadow-sm dark:bg-blue-900/30 dark:border-blue-400">
                     <p className="text-md text-blue-700 dark:text-blue-300">
                       {t("freeUserQuotaHeader", {
