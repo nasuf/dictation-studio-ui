@@ -41,6 +41,7 @@ import {
 } from "@/redux/userSlice";
 import Timer from "./Timer";
 import InsightsPanel from "./InsightsPanel";
+import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 
 const VOICE_AUTO_KEY = "voiceInputAuto";
@@ -1718,12 +1719,15 @@ const VideoMain: React.ForwardRefRenderFunction<
   voiceAutoRef.current = voiceAuto;
   // The sentence an auto-mode answer is being listened for
   const autoAnswerRef = useRef<number | null>(null);
+  // The end of the live text that may still be corrected, shown lighter
+  const [voiceTentative, setVoiceTentative] = useState("");
   const joinVoiceText = (base: string, text: string) =>
     base && text ? `${base} ${text}` : base || text;
   const voice = useVoiceInput({
     language: detectLanguage(transcript[currentSentenceIndex]?.transcript || ""),
-    onText: (text, final) => {
+    onText: (text, final, tentative) => {
       const submitted = voiceSubmitRef.current;
+      setVoiceTentative(final || submitted ? "" : tentative);
       if (!final) {
         if (!submitted) setUserInput(joinVoiceText(voiceBaseRef.current, text));
         return;
@@ -1745,6 +1749,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     onError: (text) => {
       voiceSubmitRef.current = null;
       autoAnswerRef.current = null;
+      setVoiceTentative("");
       message.warning(text);
     },
   });
@@ -1798,7 +1803,12 @@ const VideoMain: React.ForwardRefRenderFunction<
       // Nothing said yet: submit what is typed, if anything
       voice.cancel();
       autoAnswerRef.current = null;
-      if (userInput.trim()) submitAnswer();
+      if (!userInput.trim()) return;
+      saveUserInput();
+      revealCurrentSentence();
+      if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
+      stopCurrentSentence();
+      requestAnimationFrame(() => playNextSentence());
       return;
     }
     autoAnswerRef.current = null;
@@ -1905,6 +1915,15 @@ const VideoMain: React.ForwardRefRenderFunction<
   );
 
   const voiceWaiting = voice.status === "recording" && autoAnswerRef.current !== null && !voice.heard;
+  // Esc: drop the recording and what it has transcribed
+  const cancelVoice = useCallback(() => {
+    autoAnswerRef.current = null;
+    voiceSubmitRef.current = null;
+    voice.cancel();
+    setUserInput("");
+    setVoiceTentative("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voice.cancel]);
   const voiceStatusText =
     voice.status === "connecting" ? (
       t("voiceInputConnecting")
@@ -2430,35 +2449,31 @@ const VideoMain: React.ForwardRefRenderFunction<
                   <StepForwardOutlined className="text-lg" />
                 </button>
               </div>
-              <div>
-              <div className="relative">
-              <textarea
+              <AnswerComposer
                 value={userInput}
                 onChange={handleUserInput}
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
-                placeholder={t("inputPlaceHolder")}
-                className={`dictation-textarea w-full min-h-[96px] text-base leading-relaxed text-center ${
-                  voiceActive || userInput.trim() ? "px-24" : "px-14"
-                } py-4 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:focus:ring-0 dark:focus:outline-none dark:focus:border-gray-800 transition-all duration-300 ease-in-out resize-none whitespace-pre-wrap break-words overflow-auto ${
-                  showTextareaScrollbar ? "" : "hide-scrollbar"
-                }`}
+                showScrollbar={showTextareaScrollbar}
+                shortcuts={shortcuts}
+                voice={{
+                  status: voice.status,
+                  waiting: voiceWaiting,
+                  slow: voice.slow,
+                  startedAt: voice.startedAt,
+                  quota: voice.quota,
+                  tentative: voiceTentative,
+                  // While speaking, the box shows the live transcript instead of the text field
+                  live: voiceActive && !voiceSubmitRef.current,
+                  getAnalyser: voice.getAnalyser,
+                  getSilenceMs: voice.getSilenceMs,
+                }}
+                auto={voiceAuto}
+                onAutoChange={toggleVoiceAuto}
+                onMic={toggleVoiceInput}
+                onCancel={cancelVoice}
+                onSubmit={submitAnswer}
               />
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                  {voiceButton("md")}
-                  {(voiceActive || userInput.trim()) && sendButton("md")}
-                </div>
-              </div>
-              {voiceStatusLine}
-              </div>
-              <div
-                className="bg-gradient-to-r from-blue-300 to-gray-100 border-blue-500 text-blue-700 p-4
-              dark:bg-gradient-to-r dark:from-orange-900 dark:to-gray-800 dark:border-blue-400 dark:text-orange-300 rounded-md"
-              >
-                <p className="font-bold">
-                  {t("videoDictationKeyboardInstructions")}
-                </p>
-              </div>
             </div>
           </div>
 

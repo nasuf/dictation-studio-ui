@@ -42,6 +42,8 @@ registerProcessor("pcm16-capture", Pcm16Capture);
 `;
 
 export interface Microphone {
+  // For drawing the input level
+  analyser: AnalyserNode;
   stop: () => void;
 }
 
@@ -60,7 +62,11 @@ export async function startMicrophone(onChunk: (pcm: ArrayBuffer) => void): Prom
   const node = new AudioWorkletNode(context, "pcm16-capture");
   node.port.onmessage = (event) => onChunk(event.data as ArrayBuffer);
   source.connect(node);
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 1024;
+  source.connect(analyser);
   return {
+    analyser,
     stop: () => {
       node.port.onmessage = null;
       source.disconnect();

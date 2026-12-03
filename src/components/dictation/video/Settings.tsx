@@ -23,7 +23,7 @@ interface SettingsProps {
 }
 
 // 键码到用户友好名称的映射
-const keyCodeToDisplayName = (keyCode: string): string => {
+export const keyCodeToDisplayName = (keyCode: string): string => {
   const keyMap: { [key: string]: string } = {
     Enter: "Enter",
     Tab: "Tab",

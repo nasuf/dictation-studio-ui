@@ -23,7 +23,7 @@ const MAX_PENDING_CHUNKS = 300;
 // Auto mode connects (and uses the quota) only once the microphone hears a chunk this loud
 const SPEECH_RMS = 600;
 // Auto mode: this much silence ends the answer. Shorter cuts sentences at natural pauses.
-const AUTO_SILENCE_MS = 1200;
+export const AUTO_SILENCE_MS = 1200;
 
 // One answer, from start() until its final transcript (or cancel)
 interface Utterance {
@@ -45,9 +45,10 @@ interface Utterance {
 interface Options {
   // Language of the sentence being dictated (en, ja, zh, ko)
   language: string;
-  // The live transcript while speaking (final = false; its tail may still be corrected as more
-  // audio comes in), then the finished one (final = true, once per answer not cancelled, maybe "")
-  onText: (text: string, final: boolean) => void;
+  // The live transcript while speaking (final = false; tentative is its tail, which may still be
+  // corrected as more audio comes in), then the finished one (final = true, once per answer not
+  // cancelled, maybe "")
+  onText: (text: string, final: boolean, tentative: string) => void;
   onError: (message: string) => void;
 }
 
@@ -80,6 +81,9 @@ export function useVoiceInput({ language, onText, onError }: Options) {
   const [slow, setSlow] = useState(false);
   // The user has started speaking (auto mode waits for it before connecting)
   const [heard, setHeard] = useState(false);
+  // When the answer began (for the elapsed time)
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const lastSpeechAtRef = useRef(0);
   const utteranceRef = useRef<Utterance | null>(null);
   const micRef = useRef<Microphone | null>(null);
   const callbacks = useRef({ onText, onError, language });
@@ -102,10 +106,11 @@ export function useVoiceInput({ language, onText, onError }: Options) {
       setStatus("idle");
       setSlow(false);
       setHeard(false);
+      setStartedAt(null);
     }
     // Drop what the model made up from silence, and bare punctuation
     const answer = u.spoke && /[\p{L}\p{N}]/u.test(text) ? text.trim() : "";
-    if (!u.discard) callbacks.current.onText(answer, true);
+    if (!u.discard) callbacks.current.onText(answer, true, "");
   };
 
   const fail = (u: Utterance, message: string) => {
@@ -123,6 +128,8 @@ export function useVoiceInput({ language, onText, onError }: Options) {
   const connect = async (u: Utterance) => {
     u.connecting = true;
     setHeard(true);
+    setStartedAt(Date.now());
+    lastSpeechAtRef.current = Date.now();
     // Auto mode: the 30 s limit counts from the first word, not from when listening began
     if (u.auto) u.timers.push(window.setTimeout(() => stopUtterance(u), MAX_UTTERANCE_MS));
     u.timers.push(window.setTimeout(() => !u.ready && !u.done && setSlow(true), SLOW_CONNECT_MS));
@@ -165,8 +172,9 @@ export function useVoiceInput({ language, onText, onError }: Options) {
         if (u.stopped) commit(u);
       } else if (data.type === "conversation.item.input_audio_transcription.text") {
         // text is settled; stash may still be corrected as more audio comes in
-        u.text = `${data.text || ""}${data.stash || ""}`;
-        if (!u.discard) callbacks.current.onText(u.text, false);
+        const tentative = data.stash || "";
+        u.text = `${data.text || ""}${tentative}`;
+        if (!u.discard) callbacks.current.onText(u.text, false, tentative);
       } else if (data.type === "conversation.item.input_audio_transcription.completed") {
         finish(u, data.transcript || u.text);
       } else if (data.type === "input_audio_buffer.speech_stopped" && u.auto) {
@@ -232,7 +240,11 @@ export function useVoiceInput({ language, onText, onError }: Options) {
     try {
       mic = await startMicrophone((pcm) => {
         if (u.done || u.stopped) return;
-        if (!u.spoke && isSpeech(pcm)) u.spoke = true;
+        const speech = isSpeech(pcm);
+        if (speech) {
+          u.spoke = true;
+          lastSpeechAtRef.current = Date.now();
+        }
         if (u.ready) {
           u.ws!.send(event("input_audio_buffer.append", { audio: toBase64(pcm) }));
           return;
@@ -240,7 +252,7 @@ export function useVoiceInput({ language, onText, onError }: Options) {
         if (u.pending.length < MAX_PENDING_CHUNKS) u.pending.push(pcm);
         if (u.connecting) return;
         // Auto mode waiting for speech: keep 300 ms from before the first word
-        if (isSpeech(pcm)) connect(u);
+        if (speech) connect(u);
         else if (u.pending.length > 3) u.pending.shift();
       });
     } catch (e: any) {
@@ -270,6 +282,14 @@ export function useVoiceInput({ language, onText, onError }: Options) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The microphone's analyser while recording, for drawing the waveform
+  const getAnalyser = useCallback(() => micRef.current?.analyser ?? null, []);
+  // How long since the user last made a sound (auto mode submits after AUTO_SILENCE_MS)
+  const getSilenceMs = useCallback(
+    () => (utteranceRef.current?.connecting ? Date.now() - lastSpeechAtRef.current : 0),
+    []
+  );
+
   // slow: still connecting after a couple of seconds
-  return { status, quota, slow, heard, start, stop, cancel };
+  return { status, quota, slow, heard, startedAt, start, stop, cancel, getAnalyser, getSilenceMs };
 }
