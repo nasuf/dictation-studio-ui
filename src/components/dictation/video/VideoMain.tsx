@@ -13,6 +13,7 @@ import {
   StepForwardOutlined,
   RedoOutlined,
   PlayCircleOutlined,
+  AudioOutlined,
 } from "@ant-design/icons";
 import YouTube, { YouTubePlayer } from "react-youtube";
 import { useParams, useNavigate } from "react-router-dom";
@@ -40,7 +41,7 @@ import {
 } from "@/redux/userSlice";
 import Timer from "./Timer";
 import InsightsPanel from "./InsightsPanel";
-import ShadowingPanel from "./ShadowingPanel";
+import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { RootState } from "@/redux/store";
 import { store } from "@/redux/store";
 import {
@@ -1682,15 +1683,76 @@ const VideoMain: React.ForwardRefRenderFunction<
     }
   }, [isLoadingTranscript]);
 
-  // Shadowing repeats a revealed sentence, so the video must not play over the microphone
-  const shadowingPanel = (index: number | null) =>
-    index === null || !transcript[index] ? null : (
-      <ShadowingPanel
-        sentence={transcript[index].transcript}
-        compare={compareInputWithTranscript}
-        onStart={() => playerRef.current?.pauseVideo()}
-      />
+  // Voice input: speech fills the answer box live; submitting and grading stay the same.
+  // Text typed before speaking is kept and the speech is appended to it.
+  const voiceBaseRef = useRef("");
+  const voice = useVoiceInput({
+    language: detectLanguage(transcript[currentSentenceIndex]?.transcript || ""),
+    onText: (text) => {
+      const base = voiceBaseRef.current;
+      setUserInput(base && text ? `${base} ${text}` : base || text);
+    },
+    onError: (text) => message.warning(text),
+  });
+  const toggleVoiceInput = () => {
+    lastActivityRef.current = Date.now();
+    if (voice.status === "recording") {
+      voice.stop();
+    } else if (voice.status === "idle") {
+      voiceBaseRef.current = userInput.trim();
+      // The microphone would pick up the video
+      stopCurrentSentence();
+      voice.start();
+    }
+  };
+  useEffect(() => {
+    voice.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSentenceIndex]);
+
+  const voiceButton = (size: "sm" | "md") => {
+    const recording = voice.status === "recording";
+    const busy = voice.status === "connecting" || voice.status === "finishing";
+    const quotaUsedUp = voice.quota !== null && !voice.quota.canProceed;
+    return (
+      <button
+        type="button"
+        onClick={toggleVoiceInput}
+        disabled={busy || (quotaUsedUp && !recording)}
+        title={
+          quotaUsedUp
+            ? t("voiceInputQuotaUsed")
+            : recording
+            ? t("voiceInputStop")
+            : t("voiceInputStart")
+        }
+        className={`relative ${
+          size === "sm" ? "p-1.5" : "w-9 h-9"
+        } flex items-center justify-center rounded-md text-white transition-colors duration-200 disabled:cursor-not-allowed ${
+          recording
+            ? "bg-red-500 hover:bg-red-600"
+            : "bg-purple-500 hover:bg-purple-600 disabled:bg-gray-300 dark:disabled:bg-gray-600"
+        }`}
+      >
+        {recording && <span className="absolute inset-0 rounded-md bg-red-500 animate-ping opacity-40" />}
+        {busy ? <Spin size="small" /> : <AudioOutlined className="relative" />}
+      </button>
     );
+  };
+
+  const voiceStatusLine =
+    voice.status === "recording" || voice.quota ? (
+      <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-1">
+        {voice.status === "recording" && (
+          <span className="text-red-500 mr-2">● {t("voiceInputListening")}</span>
+        )}
+        {voice.quota &&
+          t(voice.quota.period === "day" ? "voiceInputQuotaToday" : "voiceInputQuotaMonth", {
+            used: voice.quota.used,
+            limit: voice.quota.limit,
+          })}
+      </p>
+    ) : null;
 
   // The AI panel explains a revealed sentence only: the current one, or the one just submitted
   const insightSentenceIndex = revealedSentences.includes(currentSentenceIndex)
@@ -1767,6 +1829,14 @@ const VideoMain: React.ForwardRefRenderFunction<
 
           {/* Video Player with Controls */}
           <div className="px-4 pt-3">
+            <div className="relative">
+              {channelId && videoId && !isLoadingTranscript && (
+                <InsightsPanel
+                  channelId={channelId}
+                  videoId={videoId}
+                  sentenceIndex={insightSentenceIndex}
+                />
+              )}
             <div className="relative pt-[42%] md:pt-[56.25%] bg-black rounded-lg overflow-hidden">
               <div className="absolute top-0 left-0 w-full h-full z-20" />
               <YouTube
@@ -1823,6 +1893,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                   </button>
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </div>
@@ -1886,16 +1957,7 @@ const VideoMain: React.ForwardRefRenderFunction<
 
         {/* Main Content Area - Following Flutter Structure */}
         <div className="flex-1 overflow-y-auto hide-scrollbar px-4 py-4">
-          {channelId && videoId && !isLoadingTranscript && (
-            <div className="mb-3 space-y-3">
-              {shadowingPanel(insightSentenceIndex)}
-              <InsightsPanel
-                channelId={channelId}
-                videoId={videoId}
-                sentenceIndex={insightSentenceIndex}
-              />
-            </div>
-          )}
+          
           {/* Loading state for mobile subtitle area */}
           {isLoadingTranscript || isCheckingQuota ? (
             <div className="flex items-center justify-center h-full">
@@ -2035,7 +2097,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
                 placeholder={t("inputPlaceHolder")}
-                className="w-full text-base px-4 py-3 pr-20 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-400 transition-all duration-300 ease-in-out"
+                className="w-full text-base px-4 py-3 pr-28 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-400 transition-all duration-300 ease-in-out"
               />
             </div>
             {/* Desktop: Multi-line textarea */}
@@ -2046,7 +2108,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
                 placeholder={t("inputPlaceHolder")}
-                className={`dictation-textarea w-full text-base leading-relaxed px-4 py-3 pr-20 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-400 transition-all duration-300 ease-in-out resize-none whitespace-pre-wrap break-words overflow-auto ${
+                className={`dictation-textarea w-full text-base leading-relaxed px-4 py-3 pr-28 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-400 transition-all duration-300 ease-in-out resize-none whitespace-pre-wrap break-words overflow-auto ${
                   showTextareaScrollbar ? "" : "hide-scrollbar"
                 }`}
                 rows={3}
@@ -2054,6 +2116,7 @@ const VideoMain: React.ForwardRefRenderFunction<
             </div>
             {/* Input Action Buttons - Following Flutter suffixIcon Design */}
             <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex gap-1">
+              {voiceButton("sm")}
               {userInput.trim() && (
                 <button
                   onClick={() => setUserInput("")}
@@ -2086,6 +2149,7 @@ const VideoMain: React.ForwardRefRenderFunction<
               </button>
             </div>
           </div>
+          {voiceStatusLine}
         </div>
       </div>
 
@@ -2119,6 +2183,14 @@ const VideoMain: React.ForwardRefRenderFunction<
                 </h1>
               )}
 
+              <div className="relative">
+                {channelId && videoId && !isLoadingTranscript && (
+                  <InsightsPanel
+                    channelId={channelId}
+                    videoId={videoId}
+                    sentenceIndex={insightSentenceIndex}
+                  />
+                )}
               <div className="relative pt-[56.25%] bg-black rounded-lg overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-full z-20" />
                 <YouTube
@@ -2128,6 +2200,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                   onStateChange={onVideoStateChange}
                   className="absolute top-0 left-0 w-full h-full z-10"
                 />
+              </div>
               </div>
             </div>
             <div className="w-full max-w-xl space-y-4">
@@ -2174,16 +2247,22 @@ const VideoMain: React.ForwardRefRenderFunction<
                   <StepForwardOutlined className="text-lg" />
                 </button>
               </div>
+              <div>
+              <div className="relative">
               <textarea
                 value={userInput}
                 onChange={handleUserInput}
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
                 placeholder={t("inputPlaceHolder")}
-                className={`dictation-textarea w-full text-base leading-relaxed text-center px-4 py-4 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:focus:ring-0 dark:focus:outline-none dark:focus:border-gray-800 transition-all duration-300 ease-in-out resize-none whitespace-pre-wrap break-words overflow-auto ${
+                className={`dictation-textarea w-full text-base leading-relaxed text-center px-14 py-4 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:focus:ring-0 dark:focus:outline-none dark:focus:border-gray-800 transition-all duration-300 ease-in-out resize-none whitespace-pre-wrap break-words overflow-auto ${
                   showTextareaScrollbar ? "" : "hide-scrollbar"
                 }`}
               />
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">{voiceButton("md")}</div>
+              </div>
+              {voiceStatusLine}
+              </div>
               <div
                 className="bg-gradient-to-r from-blue-300 to-gray-100 border-blue-500 text-blue-700 p-4
               dark:bg-gradient-to-r dark:from-orange-900 dark:to-gray-800 dark:border-blue-400 dark:text-orange-300 rounded-md"
@@ -2192,14 +2271,6 @@ const VideoMain: React.ForwardRefRenderFunction<
                   {t("videoDictationKeyboardInstructions")}
                 </p>
               </div>
-              {shadowingPanel(insightSentenceIndex)}
-              {channelId && videoId && (
-                <InsightsPanel
-                  channelId={channelId}
-                  videoId={videoId}
-                  sentenceIndex={insightSentenceIndex}
-                />
-              )}
             </div>
           </div>
 
