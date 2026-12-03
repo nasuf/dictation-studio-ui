@@ -699,12 +699,17 @@ export const UpgradePlan: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [products, setProducts] = useState<ZPayProduct[]>([]);
+  const [aiPackExpireTime, setAiPackExpireTime] = useState<number | null>(null);
 
   useEffect(() => {
     api
       .getZPayProducts()
       .then((response) => setProducts(response.data.products))
       .catch((error) => console.error("Error loading plans:", error));
+    api
+      .getAiAccess()
+      .then((response) => setAiPackExpireTime(response.data.aiPackExpireTime || null))
+      .catch((error) => console.error("Error loading AI access:", error));
   }, []);
 
   // Cards are keyed `${plan}:${duration}`; lifetime members are only sold the AI pack, so no Free card
@@ -1644,6 +1649,19 @@ export const UpgradePlan: React.FC = () => {
                         : t("notAvailable")}
                     </span>
                   </div>
+
+                  {aiPackExpireTime && (
+                    <div className="flex justify-between items-center mt-2">
+                      <span className="font-medium dark:text-white">
+                        {t("aiPackExpires")}:
+                      </span>
+                      <span className="font-medium dark:text-white">
+                        {aiPackExpireTime > Date.now()
+                          ? formatTimestamp(aiPackExpireTime)
+                          : t("aiPackExpired")}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Cancel subscription button (only for recurring plans) */}
