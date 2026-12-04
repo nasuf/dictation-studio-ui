@@ -42,10 +42,10 @@ const PC_NAMES: Record<string, string> = {
 
 const COMMON_NAMES: Record<string, string> = {
   Space: "Space",
-  ArrowUp: "↑",
-  ArrowDown: "↓",
-  ArrowLeft: "←",
-  ArrowRight: "→",
+  ArrowUp: "↑ Up",
+  ArrowDown: "↓ Down",
+  ArrowLeft: "← Left",
+  ArrowRight: "→ Right",
   Escape: "Esc",
   Backspace: "Backspace",
   Delete: "Delete",
