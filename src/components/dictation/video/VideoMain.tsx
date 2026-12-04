@@ -17,6 +17,7 @@ import {
 } from "@ant-design/icons";
 import YouTube, { YouTubePlayer } from "react-youtube";
 import { useParams, useNavigate } from "react-router-dom";
+import { DifficultyMeter } from "./VideoCard";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import {
@@ -170,6 +171,11 @@ const VideoMain: React.ForwardRefRenderFunction<
   const activeRepeatTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const playbackSessionIdRef = useRef<number>(0);
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  // The video's difficulty level, from the channel's video list (loaded by the sidebar)
+  const videoDifficulty = useSelector(
+    (state: RootState) =>
+      state.videoProgress.videos[channelId ?? ""]?.find((video) => video.video_id === videoId)?.difficulty?.level
+  );
   // settings
   const autoRepeat = useSelector(
     (state: RootState) => state.user.userInfo?.dictation_config.auto_repeat || 0
@@ -2049,9 +2055,20 @@ const VideoMain: React.ForwardRefRenderFunction<
                 )}
 
               {videoTitle && (
-                <h1 className="flex-shrink-0 text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200 line-clamp-1">
-                  {videoTitle}
-                </h1>
+                <div className="flex-shrink-0 w-full flex items-center justify-center gap-2.5 min-w-0">
+                  <h1 className="min-w-0 text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200 truncate">
+                    {videoTitle}
+                  </h1>
+                  {videoDifficulty && (
+                    <span
+                      className="flex-shrink-0 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold text-gray-600 dark:text-gray-300 glass"
+                      title={t("difficultyHint")}
+                    >
+                      <DifficultyMeter level={videoDifficulty} />
+                      {t("difficultyLevel", { level: videoDifficulty })}
+                    </span>
+                  )}
+                </div>
               )}
 
               <div className="relative min-h-0">
@@ -2065,7 +2082,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                 )}
               {/* The player keeps its 16:9 shape but is capped by the viewport height, so the
                   answer box below it never needs scrolling */}
-              <div className="relative aspect-video w-full max-h-[min(45vh,20rem)] mx-auto bg-black rounded-xl overflow-hidden">
+              <div className="video-stage relative aspect-video w-full max-h-[min(45vh,20rem)] mx-auto bg-black rounded-xl overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-full z-20" />
                 <YouTube
                   videoId={videoId}

@@ -4350,3 +4350,248 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 .modern-sider .ant-menu-item.sider-video-item {
   overflow: hidden !important;
 }
+
+/* ===========================================================================
+   Liquid glass states. Hovered and selected rows in every sidebar (the rail,
+   channel and video lists, profile and admin sub-nav) and the pill of every
+   segmented control share one material: a translucent fill, a specular rim
+   that is brighter on top, a soft inner glow and a drop shadow. States fade in
+   slowly and the selected one breathes (its halo swells and settles), so
+   nothing jumps or scales.
+   =========================================================================== */
+:root {
+  --lg-fill-hover: linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.28));
+  --lg-fill-active: linear-gradient(180deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.5));
+  --lg-rim: linear-gradient(180deg, rgb(255 255 255 / 1), rgb(255 255 255 / 0.2) 42%, rgb(255 255 255 / 0.6));
+  --lg-inner: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 14px rgb(255 255 255 / 0.35);
+  --lg-drop: 0 1px 1px rgb(0 0 0 / 0.04), 0 10px 24px -14px rgb(30 27 75 / 0.35);
+  --lg-halo: 99 102 241;
+  --lg-text-active: #3730a3;
+}
+
+.dark {
+  --lg-fill-hover: linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.03));
+  --lg-fill-active: linear-gradient(180deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.06));
+  --lg-rim: linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.05) 42%, rgb(255 255 255 / 0.16));
+  --lg-inner: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 16px rgb(255 255 255 / 0.04);
+  --lg-drop: 0 1px 1px rgb(0 0 0 / 0.35), 0 12px 26px -14px rgb(0 0 0 / 0.9);
+  --lg-halo: 129 140 248;
+  --lg-text-active: #e0e7ff;
+}
+
+@keyframes lg-breathe {
+  0%,
+  100% {
+    box-shadow: var(--lg-inner), var(--lg-drop), 0 0 0 0 rgb(var(--lg-halo) / 0);
+  }
+  50% {
+    box-shadow: var(--lg-inner), var(--lg-drop), 0 0 18px 1px rgb(var(--lg-halo) / 0.22);
+  }
+}
+
+/* --- Sidebar rows ------------------------------------------------------- */
+.modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider,
+.dark .modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider {
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background 0.45s ease, box-shadow 0.6s ease, color 0.3s ease !important;
+}
+
+.modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider:hover,
+.dark .modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider:hover {
+  background: var(--lg-fill-hover) !important;
+  box-shadow: var(--lg-inner), var(--lg-drop) !important;
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+}
+
+.modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected,
+.dark .modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected {
+  background: var(--lg-fill-active) !important;
+  color: var(--lg-text-active) !important;
+  backdrop-filter: blur(18px) saturate(190%);
+  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  animation: lg-breathe 4.8s ease-in-out infinite;
+}
+
+.modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected a,
+.modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected span,
+.dark .modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected a,
+.dark .modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected span {
+  color: var(--lg-text-active) !important;
+}
+
+/* The rim: a 1px gradient ring drawn with a mask, replacing the old accent bar */
+.modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  top: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--lg-rim) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transform: none !important;
+  opacity: 0 !important;
+  transition: opacity 0.5s ease !important;
+  pointer-events: none;
+  z-index: 11;
+}
+
+.modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider:hover::after {
+  opacity: 0.7 !important;
+}
+
+.modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected::after {
+  opacity: 1 !important;
+}
+
+/* No sudden zoom on icons or thumbnails */
+.modern-sider .modern-menu-item-sider:hover .anticon,
+.modern-sider .sider-video-item:hover img {
+  transform: none;
+}
+
+/* --- Rail rows ---------------------------------------------------------- */
+.rail-row {
+  isolation: isolate;
+  transition: background 0.45s ease, box-shadow 0.6s ease, color 0.3s ease;
+}
+
+.rail-row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--lg-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+.rail-row:not(:disabled):hover,
+.dark .rail-row:not(:disabled):hover {
+  background: var(--lg-fill-hover);
+  box-shadow: var(--lg-inner), var(--lg-drop);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+}
+
+.rail-row:not(:disabled):hover::after {
+  opacity: 0.7;
+}
+
+.rail-row[data-active="true"],
+.dark .rail-row[data-active="true"] {
+  background: var(--lg-fill-active);
+  color: var(--lg-text-active);
+  backdrop-filter: blur(18px) saturate(190%);
+  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  animation: lg-breathe 4.8s ease-in-out infinite;
+}
+
+.rail-row[data-active="true"]::after {
+  opacity: 1;
+}
+
+.rail-icon-btn {
+  transition: background 0.45s ease, box-shadow 0.6s ease, color 0.3s ease;
+}
+
+.rail-icon-btn:hover,
+.dark .rail-icon-btn:hover {
+  background: var(--lg-fill-hover);
+  box-shadow: var(--lg-inner), var(--lg-drop);
+}
+
+/* --- Segmented controls ------------------------------------------------- */
+/* The track: a recessed pane of frosted glass */
+.glass-segmented,
+.dark .glass-segmented {
+  padding: 4px;
+  border-radius: 9999px;
+  background: rgb(var(--glass-tint) / 0.35);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 0;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.45),
+    0 1px 0 rgb(255 255 255 / 0.6);
+}
+
+.dark .glass-segmented {
+  background: rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+.glass-segmented-item {
+  border-radius: 9999px;
+  padding: 6px 14px;
+  transition: color 0.3s ease;
+}
+
+/* The pill: a drop of liquid glass that slides between the options */
+.glass-segmented-pill,
+.dark .glass-segmented-pill {
+  border-radius: 9999px;
+  background: var(--lg-fill-active);
+  backdrop-filter: blur(10px) saturate(200%);
+  -webkit-backdrop-filter: blur(10px) saturate(200%);
+  animation: lg-breathe 4.8s ease-in-out infinite;
+}
+
+.glass-segmented-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--lg-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.glass-segmented-item[data-active="true"],
+.dark .glass-segmented-item[data-active="true"] {
+  color: var(--lg-text-active);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected,
+  .rail-row[data-active="true"],
+  .glass-segmented-pill {
+    animation: none !important;
+    box-shadow: var(--lg-inner), var(--lg-drop) !important;
+  }
+}
+
+/* The dictation page: Chrome can stop repainting a YouTube iframe that sits under an
+   ancestor with backdrop-filter (the sound plays, the picture freezes). The sheet there is
+   painted solid instead, and the player gets its own layer. */
+@media (min-width: 768px) {
+  .app-main.app-main-video {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgb(250 250 250 / 0.94);
+  }
+
+  .dark .app-main.app-main-video {
+    background: rgb(28 28 30 / 0.97);
+  }
+}
+
+.video-stage {
+  isolation: isolate;
+  transform: translateZ(0);
+}

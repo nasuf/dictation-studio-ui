@@ -158,13 +158,12 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const isWordPage = location.pathname === "/dictation/word";
 
-  // On desktop the list beside the page is always open, except on the dictation page where it
-  // follows the rail: a collapsed rail means a wide dictation view
+  // The list beside the page (channels, videos, profile sub-nav) stays open on desktop
+  // whatever the rail is doing; only small screens hide it
   useEffect(() => {
-    if (isMobile) return;
-    setSiderCollapsed(isVideoPage && localStorage.getItem("railCollapsed") === "1");
+    if (!isMobile) setSiderCollapsed(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isVideoPage, isMobile]);
+  }, [location.pathname, isMobile]);
 
 
   // 获取所有频道数据
@@ -437,14 +436,9 @@ const AppContent: React.FC<AppContentProps> = ({
           toggleDarkMode={toggleDarkMode}
           language={language}
           showLoginModal={() => dispatch(setIsLoginModalVisible(true))}
-          // Collapsing the rail widens the dictation page by hiding the video list beside it;
-          // other pages keep their own list
-          onCollapsedChange={(railCollapsed) => {
-            if (isVideoPage) setSiderCollapsed(railCollapsed);
-          }}
         />
       </div>
-      <div className="app-main flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+      <div className={`app-main flex-1 min-w-0 h-full flex flex-col overflow-hidden ${isVideoPage ? "app-main-video" : ""}`}>
       {/* Hide Content header on mobile for channel list, video list and profile pages */}
       <div className={`flex-shrink-0 p-4 sm:p-6 ${isMobile && (isChannelListPage || isVideoListPage || isProfilePage) ? 'hidden' : ''}`}>
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
