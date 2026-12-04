@@ -4610,15 +4610,46 @@ html:not(.dark) .glass-segmented {
     0 1px 0 rgb(255 255 255 / 0.8);
 }
 
-html:not(.dark) .glass-segmented-pill {
-  background: linear-gradient(180deg, rgb(255 255 255 / 1), rgb(238 242 255 / 0.95));
-  --lg-drop: 0 1px 2px rgb(15 23 42 / 0.12), 0 6px 16px -6px rgb(79 70 229 / 0.35);
-  --lg-inner: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 0 0 1px rgb(99 102 241 / 0.18);
+/* One selected look everywhere: the rail's rows, the sidebar's channel and video rows and
+   the segmented pills all wear the segmented pill's material */
+:root {
+  --lg-sel-fill: linear-gradient(180deg, rgb(255 255 255 / 1), rgb(238 242 255 / 0.95));
+  --lg-sel-inner: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 0 0 1px rgb(99 102 241 / 0.18);
+  --lg-sel-drop: 0 1px 2px rgb(15 23 42 / 0.12), 0 6px 16px -6px rgb(79 70 229 / 0.35);
+  --lg-sel-text: #4338ca;
 }
 
-.dark .glass-segmented-pill {
-  --lg-drop: 0 1px 1px rgb(0 0 0 / 0.35), 0 12px 26px -14px rgb(0 0 0 / 0.9);
-  --lg-inner: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 16px rgb(255 255 255 / 0.04);
+.dark {
+  --lg-sel-fill: linear-gradient(180deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.06));
+  --lg-sel-inner: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 16px rgb(255 255 255 / 0.04);
+  --lg-sel-drop: 0 1px 1px rgb(0 0 0 / 0.35), 0 12px 26px -14px rgb(0 0 0 / 0.9);
+  --lg-sel-text: #e0e7ff;
+}
+
+.glass-segmented-pill,
+.dark .glass-segmented-pill,
+.rail-row[data-active="true"],
+.dark .rail-row[data-active="true"] {
+  --lg-inner: var(--lg-sel-inner);
+  --lg-drop: var(--lg-sel-drop);
+  background: var(--lg-sel-fill);
+  color: var(--lg-sel-text);
+  font-weight: 600;
+}
+
+.modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected,
+.dark .modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected {
+  --lg-inner: var(--lg-sel-inner);
+  --lg-drop: var(--lg-sel-drop);
+  background: var(--lg-sel-fill) !important;
+  font-weight: 600;
+}
+
+.modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected a,
+.modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected span,
+.dark .modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected a,
+.dark .modern-sider .ant-menu .ant-menu-item.modern-menu-item-sider.ant-menu-item-selected span {
+  color: var(--lg-sel-text) !important;
 }
 
 html:not(.dark) .glass-segmented-item {
