@@ -436,6 +436,7 @@ const AppContent: React.FC<AppContentProps> = ({
           toggleDarkMode={toggleDarkMode}
           language={language}
           showLoginModal={() => dispatch(setIsLoginModalVisible(true))}
+          compact={isVideoPage}
         />
       </div>
       <div className={`app-main flex-1 min-w-0 h-full flex flex-col overflow-hidden ${isVideoPage ? "app-main-video" : ""}`}>

@@ -18,6 +18,7 @@ import {
 import YouTube, { YouTubePlayer } from "react-youtube";
 import { useParams, useNavigate } from "react-router-dom";
 import { DifficultyMeter } from "./VideoCard";
+import ScrollingText from "@/components/ScrollingText";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import {
@@ -2056,8 +2057,8 @@ const VideoMain: React.ForwardRefRenderFunction<
 
               {videoTitle && (
                 <div className="flex-shrink-0 w-full flex items-center justify-center gap-2.5 min-w-0">
-                  <h1 className="min-w-0 text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200 truncate">
-                    {videoTitle}
+                  <h1 className="min-w-0 text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200">
+                    <ScrollingText text={videoTitle} />
                   </h1>
                   {videoDifficulty && (
                     <span

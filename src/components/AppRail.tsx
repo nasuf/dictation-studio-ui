@@ -42,6 +42,9 @@ interface Props {
   showLoginModal: () => void;
   // Called with the new state when the user collapses or expands the rail
   onCollapsedChange?: (collapsed: boolean) => void;
+  // On pages that need the width (dictation), the rail collapses itself on arrival; leaving
+  // restores the user's own choice
+  compact?: boolean;
 }
 
 // One row of the rail: an icon, and its label when the rail is expanded. Collapsed rows show the
@@ -82,7 +85,14 @@ const RailRow = React.forwardRef<
 
 // The desktop navigation: the app's sections at the top, the theme, interface language and
 // account at the bottom. Collapses to a rail of icons.
-const AppRail: React.FC<Props> = ({ isDarkMode, toggleDarkMode, language, showLoginModal, onCollapsedChange }) => {
+const AppRail: React.FC<Props> = ({
+  isDarkMode,
+  toggleDarkMode,
+  language,
+  showLoginModal,
+  onCollapsedChange,
+  compact = false,
+}) => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
@@ -94,8 +104,8 @@ const AppRail: React.FC<Props> = ({ isDarkMode, toggleDarkMode, language, showLo
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
 
   useEffect(() => {
-    localStorage.setItem(COLLAPSED_KEY, collapsed ? "1" : "0");
-  }, [collapsed]);
+    setCollapsed(compact || localStorage.getItem(COLLAPSED_KEY) === "1");
+  }, [compact]);
 
   // Follow the language saved on the user's account
   useEffect(() => {
@@ -203,6 +213,8 @@ const AppRail: React.FC<Props> = ({ isDarkMode, toggleDarkMode, language, showLo
             type="button"
             onClick={() => {
               setCollapsed(!collapsed);
+              // A choice made on a compact page only lasts while on it
+              if (!compact) localStorage.setItem(COLLAPSED_KEY, collapsed ? "0" : "1");
               onCollapsedChange?.(!collapsed);
             }}
             aria-label={t(collapsed ? "expandSidebar" : "collapseSidebar")}
@@ -247,7 +259,7 @@ const AppRail: React.FC<Props> = ({ isDarkMode, toggleDarkMode, language, showLo
           aria-checked={isDarkMode}
           trailing={<span className="rail-switch" data-on={isDarkMode} aria-hidden />}
         />
-        <Dropdown menu={languageMenu} trigger={["click"]} placement="topLeft">
+        <Dropdown menu={languageMenu} trigger={["click"]} placement="topLeft" rootClassName="rail-dropdown">
           <RailRow
             icon={<GlobalOutlined />}
             label={currentLanguageInfo.label}
@@ -262,7 +274,7 @@ const AppRail: React.FC<Props> = ({ isDarkMode, toggleDarkMode, language, showLo
             disabled
           />
         ) : userInfo ? (
-          <Dropdown menu={userMenu} trigger={["click"]} placement="topLeft">
+          <Dropdown menu={userMenu} trigger={["click"]} placement="topLeft" rootClassName="rail-dropdown">
             <RailRow
               icon={<img src={userInfo.avatar} alt="" className="w-7 h-7 rounded-full object-cover" />}
               label={userInfo.username || userInfo.email}

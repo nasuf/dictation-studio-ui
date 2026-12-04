@@ -77,7 +77,7 @@ const ChannelList: React.FC<ChannelListProps> = ({
       </div>
 
       {/* Channel List Content */}
-      <ScrollableContainer ref={scrollRef}>
+      <ScrollableContainer ref={scrollRef} className="md:!pl-0">
         <div className="glass-segmented mb-4">
           {(["channels", "videos"] as const).map((option) => (
             <button

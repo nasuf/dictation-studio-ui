@@ -7,6 +7,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/redux/store";
 import { setChannelData } from "@/redux/videoProgressSlice";
 import { MenuItem, Channel, Video } from "@/utils/type";
+import ScrollingText from "@/components/ScrollingText";
 import { api } from "@/api/api";
 import { VISIBILITY_OPTIONS, LANGUAGES } from "@/utils/const";
 import {
@@ -24,61 +25,6 @@ import {
   VideoCameraOutlined,
   YoutubeOutlined,
 } from "@ant-design/icons";
-
-// Scrolling text component for truncated content
-interface ScrollingTextProps {
-  text: string;
-  className?: string;
-  title?: string;
-  // The selected item reveals its full title once without the user having to hover
-  autoScroll?: boolean;
-}
-
-// A title too long for the sidebar. The selected one scrolls to its end once, so the user can
-// read the video they are on; any title scrolls while hovered. Nothing loops.
-const ScrollingText: React.FC<ScrollingTextProps> = ({ text, className = "", title, autoScroll = false }) => {
-  const [shift, setShift] = useState(0);
-  const textRef = React.useRef<HTMLDivElement>(null);
-  const containerRef = React.useRef<HTMLDivElement>(null);
-
-  const overflow = () => {
-    const overflowBy = (textRef.current?.scrollWidth ?? 0) - (containerRef.current?.clientWidth ?? 0);
-    return overflowBy > 2 ? overflowBy : 0;
-  };
-
-  // The selected item scrolls once, shortly after it becomes selected, then stays put
-  useEffect(() => {
-    if (!autoScroll) {
-      setShift(0);
-      return;
-    }
-    const start = window.setTimeout(() => setShift(overflow()), 700);
-    return () => window.clearTimeout(start);
-  }, [autoScroll, text]);
-
-  return (
-    <div
-      ref={containerRef}
-      className={`relative overflow-hidden ${className}`}
-      onMouseEnter={() => setShift(overflow())}
-      onMouseLeave={() => setShift(0)}
-      title={title || text}
-    >
-      <div
-        ref={textRef}
-        className="whitespace-nowrap transition-transform ease-linear"
-        // A steady reading pace (about 45px a second) however long the title is
-        style={{
-          transform: `translateX(-${shift}px)`,
-          transitionDuration: shift ? `${Math.max(1500, (shift / 45) * 1000)}ms` : "400ms",
-          transitionDelay: shift ? "250ms" : "0ms",
-        }}
-      >
-        {text}
-      </div>
-    </div>
-  );
-};
 
 interface AppSiderProps {
   collapsed?: boolean;
@@ -695,7 +641,7 @@ const AppSider: React.FC<AppSiderProps> = ({
     >
       {/* Fixed custom search box at top */}
       {(isChannelListMode || isVideoListMode) && (
-        <div className="flex-shrink-0 px-3 pt-3 pb-2 relative z-10">
+        <div className="flex-shrink-0 pr-3 pb-2 relative z-10">
           <label className="sider-search">
             <SearchOutlined className="sider-search-icon" />
             <input
