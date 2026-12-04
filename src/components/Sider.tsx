@@ -631,7 +631,8 @@ const AppSider: React.FC<AppSiderProps> = ({
       collapsible={false}
       trigger={null}
       style={{
-        overflow: "hidden",
+        // Open on desktop, the list's glow may spill past the sider's edge
+        overflow: isMobile || collapsed ? "hidden" : "visible",
         height: isMobile ? "calc(100vh - 3rem)" : "100%", // 3rem = h-12 header height
         position: isMobile ? "fixed" : "relative",
         top: isMobile ? "3rem" : "auto", // Align with header bottom
@@ -660,10 +661,12 @@ const AppSider: React.FC<AppSiderProps> = ({
       {/* Scrollable content area */}
       <div
         ref={menuRef}
-        className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar relative z-10"
+        // Pulled out by its own padding: a scrolling box clips at its edge, and the selected
+        // row's glow needs room on the left
+        className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar relative z-10 -ml-6"
         style={{ 
           height: (isChannelListMode || isVideoListMode) ? "calc(100% - 4rem)" : "calc(100% - 2rem)", 
-          padding: "1rem 0" 
+          padding: "1rem 0 1rem 1.5rem",
         }}
       >
         <GlideHighlight

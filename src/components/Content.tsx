@@ -646,7 +646,7 @@ const AppContent: React.FC<AppContentProps> = ({
           </div>
         </div>
       </div>
-      <div className="flex-grow overflow-hidden mx-2 sm:mx-4 md:mx-6 mb-2 sm:mb-4 md:mb-6">
+      <div className="flex-grow overflow-hidden mx-2 sm:mx-4 md:mx-0 md:px-6 mb-2 sm:mb-4 md:mb-6">
         <Layout className="h-full bg-transparent">
           <AppSider collapsed={siderCollapsed} onCollapse={setSiderCollapsed} />
           <Content className="overflow-hidden bg-transparent custom-scrollbar">
