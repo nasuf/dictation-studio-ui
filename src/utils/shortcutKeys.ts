@@ -25,7 +25,8 @@ const MAC_NAMES: Record<string, string> = {
   Control: "⌃ Control",
   Alt: "⌥ Option",
   Meta: "⌘ Command",
-  Enter: "↩ Return",
+  // U+FE0E asks for the text glyph; without it macOS draws ↩ as a colour emoji
+  Enter: "↩\uFE0E Return",
   Tab: "⇥ Tab",
   Shift: "⇧ Shift",
 };
