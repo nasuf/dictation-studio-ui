@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Dropdown, Tooltip, message } from "antd";
 import type { MenuProps } from "antd";
 import {
@@ -23,6 +23,7 @@ import { clearUser, setLanguage, setUser } from "@/redux/userSlice";
 import { USER_ROLE } from "@/utils/const";
 import { supabase } from "@/utils/supabaseClient";
 import { localStorageCleanup } from "@/utils/util";
+import GlideHighlight from "@/components/GlideHighlight";
 
 const COLLAPSED_KEY = "railCollapsed";
 
@@ -102,6 +103,8 @@ const AppRail: React.FC<Props> = ({
   const authStatus = useSelector((state: RootState) => state.user.authStatus);
   const { toggleLanguage, currentLanguage } = useLanguageToggle();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
+  const sectionsRef = useRef<HTMLDivElement>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setCollapsed(compact || localStorage.getItem(COLLAPSED_KEY) === "1");
@@ -236,7 +239,8 @@ const AppRail: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div ref={sectionsRef} className="glide-list relative flex flex-col gap-1">
+        <GlideHighlight containerRef={sectionsRef} itemSelector=".rail-row" activeSelector='.rail-row[data-active="true"]' />
         {sections.map((section) => (
           <RailRow
             key={section.key}
@@ -249,7 +253,8 @@ const AppRail: React.FC<Props> = ({
         ))}
       </div>
 
-      <div className="mt-auto flex flex-col gap-1 pt-4">
+      <div ref={settingsRef} className="glide-list relative mt-auto flex flex-col gap-1 pt-4">
+        <GlideHighlight containerRef={settingsRef} itemSelector=".rail-row" activeSelector='.rail-row[data-active="true"]' />
         <RailRow
           icon={isDarkMode ? <MoonOutlined /> : <SunOutlined />}
           label={t("darkModeLabel")}

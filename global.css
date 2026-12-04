@@ -4290,7 +4290,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   height: 52px !important;
   min-height: 52px;
   line-height: 52px !important;
-  border-radius: 10px !important;
+  border-radius: 12px !important;
 }
 
 .modern-sider .sider-video-item a {
@@ -4720,4 +4720,86 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
 .rail-dropdown .ant-dropdown-menu-item-divider {
   margin: 4px 6px !important;
   background: rgb(var(--glass-border) / 0.12) !important;
+}
+
+/* Sliding highlights. In the rail and in the sidebar's lists, the hovered and the selected
+   row no longer light up on their own: one drop of glass sits under each and slides from
+   row to row (see GlideHighlight). Rows in both lists share one shape, so the drop looks
+   the same in either. */
+.glide-highlight {
+  position: absolute;
+  z-index: 0;
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.glide-hover {
+  background: var(--lg-fill-hover);
+  box-shadow: var(--lg-inner), var(--lg-drop);
+}
+
+.glide-active {
+  --lg-inner: var(--lg-sel-inner);
+  --lg-drop: var(--lg-sel-drop);
+  background: var(--lg-sel-fill);
+  box-shadow: var(--lg-inner), var(--lg-drop);
+  animation: lg-breathe 4.8s ease-in-out infinite;
+}
+
+.glide-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--lg-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* The rows themselves stay clear above the drops */
+.modern-sider .ant-menu.glide-list {
+  position: relative;
+  z-index: 1;
+}
+
+:root .glide-list .rail-row {
+  z-index: 1;
+  border-radius: 12px;
+}
+
+:root .glide-list .rail-row:is(:hover, [data-active="true"]),
+:root .modern-sider .ant-menu.glide-list .ant-menu-item.modern-menu-item-sider:is(:hover, .ant-menu-item-selected) {
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation: none !important;
+}
+
+:root .glide-list .rail-row::after,
+:root .modern-sider .ant-menu.glide-list .ant-menu-item.modern-menu-item-sider::after {
+  opacity: 0 !important;
+}
+
+:root .modern-sider .ant-menu.glide-list .ant-menu-item.modern-menu-item-sider {
+  border-radius: 12px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glide-active {
+    animation: none;
+  }
+}
+
+/* Hovered rows keep the list's own text colour; antd paints hovered links blue */
+.modern-sider .ant-menu.glide-list .ant-menu-item.modern-menu-item-sider:not(.ant-menu-item-selected):hover a,
+.modern-sider .ant-menu.glide-list .ant-menu-item.modern-menu-item-sider:not(.ant-menu-item-selected):hover span {
+  color: #171717 !important;
+}
+
+.dark .modern-sider .ant-menu.glide-list .ant-menu-item.modern-menu-item-sider:not(.ant-menu-item-selected):hover a,
+.dark .modern-sider .ant-menu.glide-list .ant-menu-item.modern-menu-item-sider:not(.ant-menu-item-selected):hover span {
+  color: #f5f5f5 !important;
 }

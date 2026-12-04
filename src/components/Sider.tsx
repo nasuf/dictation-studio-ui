@@ -8,6 +8,7 @@ import { RootState } from "@/redux/store";
 import { setChannelData } from "@/redux/videoProgressSlice";
 import { MenuItem, Channel, Video } from "@/utils/type";
 import ScrollingText from "@/components/ScrollingText";
+import GlideHighlight from "@/components/GlideHighlight";
 import { api } from "@/api/api";
 import { VISIBILITY_OPTIONS, LANGUAGES } from "@/utils/const";
 import {
@@ -665,6 +666,11 @@ const AppSider: React.FC<AppSiderProps> = ({
           padding: "1rem 0" 
         }}
       >
+        <GlideHighlight
+          containerRef={menuRef}
+          itemSelector="li.ant-menu-item"
+          activeSelector="li.ant-menu-item-selected"
+        />
         <Menu
           mode="inline"
           selectedKeys={selectedKeys}
@@ -674,7 +680,7 @@ const AppSider: React.FC<AppSiderProps> = ({
             border: "none",
             minHeight: "auto",
           }}
-          className="sider-menu bg-transparent"
+          className="sider-menu glide-list bg-transparent"
           inlineCollapsed={collapsed}
           theme="light"
         >
