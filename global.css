@@ -51,7 +51,7 @@ html, body {
 .dark .ant-menu-item-selected,
 .dark .ant-menu-item:active,
 .dark .ant-menu-submenu-active > .ant-menu-submenu-title {
-  background-color: #374151 !important;
+  background-color: #404040 !important;
 }
 
 .dark .ant-menu-item-selected a,
@@ -84,20 +84,20 @@ html, body {
 
 /* Fix dark mode table filter dropdown issues */
 .dark .ant-table-filter-dropdown {
-  background-color: #374151 !important;
-  border: 1px solid #4b5563 !important;
+  background-color: #404040 !important;
+  border: 1px solid #525252 !important;
   border-radius: 8px !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-input {
-  background-color: #4b5563 !important;
-  border-color: #6b7280 !important;
-  color: #f9fafb !important;
+  background-color: #525252 !important;
+  border-color: #737373 !important;
+  color: #fafafa !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-input::placeholder {
-  color: #9ca3af !important;
+  color: #a3a3a3 !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-input:hover,
@@ -107,14 +107,14 @@ html, body {
 }
 
 .dark .ant-table-filter-dropdown .ant-btn {
-  background-color: #4b5563 !important;
-  border-color: #6b7280 !important;
-  color: #f9fafb !important;
+  background-color: #525252 !important;
+  border-color: #737373 !important;
+  color: #fafafa !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-btn:hover {
-  background-color: #6b7280 !important;
-  border-color: #9ca3af !important;
+  background-color: #737373 !important;
+  border-color: #a3a3a3 !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-btn-primary {
@@ -129,20 +129,20 @@ html, body {
 
 /* Fix dark mode table filter menu (for Plan Name, Role filters) */
 .dark .ant-dropdown-menu {
-  background-color: #374151 !important;
-  border: 1px solid #4b5563 !important;
+  background-color: #404040 !important;
+  border: 1px solid #525252 !important;
   border-radius: 8px !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
 }
 
 .dark .ant-dropdown-menu-item {
-  color: #f9fafb !important;
+  color: #fafafa !important;
   background-color: transparent !important;
 }
 
 .dark .ant-dropdown-menu-item:hover {
-  background-color: #4b5563 !important;
-  color: #f9fafb !important;
+  background-color: #525252 !important;
+  color: #fafafa !important;
 }
 
 .dark .ant-dropdown-menu-item-selected {
@@ -156,12 +156,12 @@ html, body {
 
 /* Fix dark mode checkbox in filter dropdown */
 .dark .ant-dropdown-menu .ant-checkbox-wrapper {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 .dark .ant-dropdown-menu .ant-checkbox-inner {
-  background-color: #4b5563 !important;
-  border-color: #6b7280 !important;
+  background-color: #525252 !important;
+  border-color: #737373 !important;
 }
 
 .dark .ant-dropdown-menu .ant-checkbox-checked .ant-checkbox-inner {
@@ -175,27 +175,27 @@ html, body {
 
 /* Fix dark mode tooltip (for table column sorter) */
 .dark .ant-tooltip {
-  --antd-arrow-background-color: #374151 !important;
+  --antd-arrow-background-color: #404040 !important;
 }
 
 .dark .ant-tooltip-inner {
-  background-color: #374151 !important;
-  color: #f9fafb !important;
-  border: 1px solid #4b5563 !important;
+  background-color: #404040 !important;
+  color: #fafafa !important;
+  border: 1px solid #525252 !important;
 }
 
 .dark .ant-tooltip-arrow::before {
-  background-color: #374151 !important;
-  border-color: #4b5563 !important;
+  background-color: #404040 !important;
+  border-color: #525252 !important;
 }
 
 .dark .ant-tooltip-arrow::after {
-  background-color: #374151 !important;
+  background-color: #404040 !important;
 }
 
 /* Fix dark mode table column sorter hover */
 .dark .ant-table-column-sorter {
-  color: #9ca3af !important;
+  color: #a3a3a3 !important;
 }
 
 .dark .ant-table-column-sorter:hover {
@@ -209,7 +209,7 @@ html, body {
 
 /* Fix dark mode table header hover */
 .dark .ant-table-thead > tr > th:hover {
-  background-color: #4b5563 !important;
+  background-color: #525252 !important;
 }
 
 .dark .ant-table-thead > tr > th:hover .ant-table-column-sorter {
@@ -218,30 +218,30 @@ html, body {
 
 /* Fix dark mode table sorted column background */
 .dark .ant-table-tbody > tr > td.ant-table-column-sort {
-  background-color: #374151 !important;
+  background-color: #404040 !important;
 }
 
 .dark .ant-table-thead > tr > th.ant-table-column-sort {
-  background-color: #4b5563 !important;
+  background-color: #525252 !important;
 }
 
 .dark
   .ant-table-thead
   > tr
   > th.ant-table-column-has-sorters.ant-table-column-sort {
-  background-color: #4b5563 !important;
+  background-color: #525252 !important;
 }
 
 .dark
   .ant-table-thead
   > tr
   > th.ant-table-column-has-sorters:hover.ant-table-column-sort {
-  background-color: #6b7280 !important;
+  background-color: #737373 !important;
 }
 
 /* Fix dark mode table filter trigger icon */
 .dark .ant-table-filter-trigger {
-  color: #9ca3af !important;
+  color: #a3a3a3 !important;
 }
 
 .dark .ant-table-filter-trigger:hover {
@@ -254,12 +254,12 @@ html, body {
 
 /* Fix dark mode table filter dropdown reset button */
 .dark .ant-table-filter-dropdown-btns {
-  border-top: 1px solid #4b5563 !important;
+  border-top: 1px solid #525252 !important;
   padding: 8px !important;
 }
 
 .dark .ant-table-filter-dropdown-btns .ant-btn-link {
-  color: #9ca3af !important;
+  color: #a3a3a3 !important;
 }
 
 .dark .ant-table-filter-dropdown-btns .ant-btn-link:hover {
@@ -278,8 +278,8 @@ html, body {
 
 /* Fix dark mode table filter dropdown search input focus */
 .dark .ant-table-filter-dropdown .ant-input-affix-wrapper {
-  background-color: #4b5563 !important;
-  border-color: #6b7280 !important;
+  background-color: #525252 !important;
+  border-color: #737373 !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-input-affix-wrapper:hover {
@@ -293,14 +293,14 @@ html, body {
 
 /* Fix dark mode custom filter dropdown container */
 .dark .ant-table-filter-dropdown-container {
-  background-color: #374151 !important;
-  border: 1px solid #4b5563 !important;
+  background-color: #404040 !important;
+  border: 1px solid #525252 !important;
   border-radius: 8px !important;
 }
 
 /* Fix dark mode filter dropdown content */
 .dark .ant-table-filter-dropdown-content {
-  background-color: #374151 !important;
+  background-color: #404040 !important;
 }
 
 /* Fix dark mode space component in filter dropdown */
@@ -310,17 +310,17 @@ html, body {
 
 /* Fix dark mode for built-in table filters (Plan Name, Role) */
 .dark .ant-table-filter-dropdown .ant-dropdown-menu {
-  background-color: #374151 !important;
-  border: 1px solid #4b5563 !important;
+  background-color: #404040 !important;
+  border: 1px solid #525252 !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-dropdown-menu-item {
-  color: #f9fafb !important;
+  color: #fafafa !important;
   background-color: transparent !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-dropdown-menu-item:hover {
-  background-color: #4b5563 !important;
+  background-color: #525252 !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-dropdown-menu-item-selected {
@@ -329,12 +329,12 @@ html, body {
 }
 
 .dark .ant-table-filter-dropdown .ant-checkbox-wrapper {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-checkbox-inner {
-  background-color: #4b5563 !important;
-  border-color: #6b7280 !important;
+  background-color: #525252 !important;
+  border-color: #737373 !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-checkbox-checked .ant-checkbox-inner {
@@ -347,7 +347,7 @@ html, body {
   .ant-dropdown.ant-dropdown-placement-bottomRight
   .ant-table-filter-dropdown
   .ant-dropdown-menu-item {
-  color: #f9fafb !important;
+  color: #fafafa !important;
   background-color: transparent !important;
 }
 
@@ -355,8 +355,8 @@ html, body {
   .ant-dropdown.ant-dropdown-placement-bottomRight
   .ant-table-filter-dropdown
   .ant-dropdown-menu-item:hover {
-  background-color: #4b5563 !important;
-  color: #f9fafb !important;
+  background-color: #525252 !important;
+  color: #fafafa !important;
 }
 
 .dark
@@ -373,7 +373,7 @@ html, body {
   .ant-table-filter-dropdown
   .ant-dropdown-menu-item
   .ant-checkbox-wrapper {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 .dark
@@ -382,7 +382,7 @@ html, body {
   .ant-dropdown-menu-item
   .ant-checkbox-wrapper
   span {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 .dark
@@ -394,7 +394,7 @@ html, body {
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+  scrollbar-color: rgba(163, 163, 163, 0.4) transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -406,26 +406,26 @@ html, body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(148, 163, 184, 0.4);
+  background-color: rgba(163, 163, 163, 0.4);
   border-radius: 10px;
   border: transparent;
   transition: background-color 0.2s ease;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(148, 163, 184, 0.6);
+  background-color: rgba(163, 163, 163, 0.6);
 }
 
 .dark .custom-scrollbar {
-  scrollbar-color: rgba(148, 163, 184, 0.5) transparent;
+  scrollbar-color: rgba(163, 163, 163, 0.5) transparent;
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(148, 163, 184, 0.5);
+  background-color: rgba(163, 163, 163, 0.5);
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(148, 163, 184, 0.7);
+  background-color: rgba(163, 163, 163, 0.7);
 }
 
 /* Sider specific scrollbar */
@@ -434,20 +434,20 @@ html, body {
 }
 
 .modern-sider .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(148, 163, 184, 0.3);
+  background-color: rgba(163, 163, 163, 0.3);
   border-radius: 6px;
 }
 
 .modern-sider .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(148, 163, 184, 0.5);
+  background-color: rgba(163, 163, 163, 0.5);
 }
 
 .dark .modern-sider .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(148, 163, 184, 0.4);
+  background-color: rgba(163, 163, 163, 0.4);
 }
 
 .dark .modern-sider .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(148, 163, 184, 0.6);
+  background-color: rgba(163, 163, 163, 0.6);
 }
 
 /* 隐藏滚动条但保留滚动功能 */
@@ -473,7 +473,7 @@ html, body {
 }
 
 .dark .user-input-text {
-  color: #d1d5db;
+  color: #d4d4d4;
 }
 
 .comparison-text-correct {
@@ -507,7 +507,7 @@ html, body {
 }
 
 .dark .header-menu {
-  background-color: #1f2937;
+  background-color: #262626;
 }
 
 .header-menu-item {
@@ -523,7 +523,7 @@ html, body {
 }
 
 .dark .ant-dropdown-menu-item:hover {
-  background-color: #4b5563 !important;
+  background-color: #525252 !important;
 }
 
 /* dark mode - antd modal */
@@ -621,16 +621,16 @@ html, body {
 }
 
 .dark .ant-select-dropdown {
-  background-color: #374151 !important;
-  border-color: #4b5563 !important;
+  background-color: #404040 !important;
+  border-color: #525252 !important;
 }
 
 .dark .ant-select-item {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 .dark .ant-select-item-option-content {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 .dark .ant-select-item-option-selected {
@@ -639,7 +639,7 @@ html, body {
 }
 
 .dark .ant-select-item-option-active {
-  background-color: #4b5563 !important;
+  background-color: #525252 !important;
 }
 
 /* dark mode - antd message */
@@ -874,8 +874,8 @@ html, body {
 }
 
 .dark .ant-select-dropdown {
-  background-color: #1f2937 !important;
-  border-color: #374151 !important;
+  background-color: #262626 !important;
+  border-color: #404040 !important;
 }
 
 .dark .ant-select-item-option-content {
@@ -883,7 +883,7 @@ html, body {
 }
 
 .dark .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
-  background-color: #374151 !important;
+  background-color: #404040 !important;
 }
 
 .dark .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
@@ -1218,49 +1218,49 @@ html, body {
 
 /* Dark mode styles for Ant Design Charts */
 .dark .g2-tooltip {
-  background-color: #374151 !important;
-  border: 1px solid #4b5563 !important;
-  color: #f9fafb !important;
+  background-color: #404040 !important;
+  border: 1px solid #525252 !important;
+  color: #fafafa !important;
 }
 
 .dark .g2-tooltip-title {
-  color: #f9fafb !important;
-  border-bottom: 1px solid #4b5563 !important;
+  color: #fafafa !important;
+  border-bottom: 1px solid #525252 !important;
 }
 
 .dark .g2-tooltip-list-item {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 .dark .g2-axis-label {
-  fill: #f9fafb !important;
+  fill: #fafafa !important;
 }
 
 .dark .g2-axis-line {
-  stroke: #4b5563 !important;
+  stroke: #525252 !important;
 }
 
 .dark .g2-axis-tick {
-  stroke: #4b5563 !important;
+  stroke: #525252 !important;
 }
 
 .dark .g2-grid-line {
-  stroke: #374151 !important;
+  stroke: #404040 !important;
 }
 
 /* Dark mode for Segmented component */
 .dark .ant-segmented {
-  background-color: #374151 !important;
-  border: 1px solid #4b5563 !important;
+  background-color: #404040 !important;
+  border: 1px solid #525252 !important;
 }
 
 .dark .ant-segmented-item {
-  color: #f9fafb !important;
+  color: #fafafa !important;
   background-color: transparent !important;
 }
 
 .dark .ant-segmented-item:hover {
-  background-color: #4b5563 !important;
+  background-color: #525252 !important;
 }
 
 .dark .ant-segmented-item-selected {
@@ -1274,28 +1274,28 @@ html, body {
 
 /* Force dark mode text color for all dropdown menu items in table filters */
 .dark .ant-table-filter-dropdown * {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-dropdown-menu-item * {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 .dark .ant-table-filter-dropdown .ant-checkbox-wrapper * {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 /* Override any potential inline styles or conflicting CSS */
 html.dark .ant-table-filter-dropdown .ant-dropdown-menu-item {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 /* Most specific selector to override everything */
@@ -1304,7 +1304,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   .ant-table-filter-dropdown
   .ant-dropdown-menu-root
   .ant-dropdown-menu-item {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 .dark
@@ -1313,7 +1313,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   .ant-dropdown-menu-root
   .ant-dropdown-menu-item
   .ant-checkbox-wrapper {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 .dark
@@ -1323,7 +1323,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   .ant-dropdown-menu-item
   .ant-checkbox-wrapper
   span {
-  color: #f9fafb !important;
+  color: #fafafa !important;
 }
 
 /* Video Management - Transcript Modal Styles */
@@ -1739,9 +1739,9 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .dark .modern-header {
   background: linear-gradient(135deg, 
-    rgba(15, 23, 42, 0.95) 0%, 
-    rgba(30, 41, 59, 0.9) 50%, 
-    rgba(51, 65, 85, 0.85) 100%);
+    rgba(18, 18, 18, 0.95) 0%, 
+    rgba(31, 31, 31, 0.9) 50%, 
+    rgba(58, 58, 58, 0.85) 100%);
   border-bottom: 1px solid rgba(96, 165, 250, 0.3);
   box-shadow: 0 4px 25px -5px rgba(96, 165, 250, 0.2);
 }
@@ -1864,7 +1864,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .modern-button {
-  background: rgba(31, 41, 55, 0.8);
+  background: rgba(38, 38, 38, 0.8);
   box-shadow: 0 2px 8px rgba(96, 165, 250, 0.15);
 }
 
@@ -1931,7 +1931,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   backdrop-filter: none !important;
   box-shadow: none !important;
   border: none !important;
-  color: #64748B !important;
+  color: #737373 !important;
 }
 
 .modern-button-transparent::before {
@@ -1941,7 +1941,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 .dark .modern-button-transparent {
   background: transparent !important;
   box-shadow: none !important;
-  color: #CBD5E1 !important;
+  color: #d4d4d4 !important;
 }
 
 .modern-button-transparent:hover {
@@ -1987,9 +1987,9 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .dark .modern-mobile-header {
   background: linear-gradient(135deg, 
-    rgba(15, 23, 42, 0.95) 0%, 
-    rgba(30, 41, 59, 0.9) 50%, 
-    rgba(51, 65, 85, 0.85) 100%);
+    rgba(18, 18, 18, 0.95) 0%, 
+    rgba(31, 31, 31, 0.9) 50%, 
+    rgba(58, 58, 58, 0.85) 100%);
   border-bottom: 1px solid rgba(96, 165, 250, 0.3);
   box-shadow: 0 4px 25px -5px rgba(96, 165, 250, 0.2);
 }
@@ -2105,7 +2105,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .modern-mobile-button .anticon {
-  color: #CBD5E1;
+  color: #d4d4d4;
 }
 
 /* Modern Mobile Input */
@@ -2124,11 +2124,11 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 .dark .modern-mobile-input {
   background: rgba(255, 255, 255, 0.08) !important;
   border: 1px solid rgba(96, 165, 250, 0.3) !important;
-  color: #CBD5E1 !important;
+  color: #d4d4d4 !important;
 }
 
 .dark .modern-mobile-input::placeholder {
-  color: rgba(203, 213, 225, 0.6) !important;
+  color: rgba(212, 212, 212, 0.6) !important;
 }
 
 .modern-mobile-input:focus,
@@ -2149,8 +2149,8 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .modern-mobile-title {
-  color: #CBD5E1 !important;
-  background: linear-gradient(135deg, #CBD5E1, #93C5FD);
+  color: #d4d4d4 !important;
+  background: linear-gradient(135deg, #d4d4d4, #93C5FD);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -2162,7 +2162,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .modern-mobile-subtitle {
-  color: rgba(203, 213, 225, 0.8) !important;
+  color: rgba(212, 212, 212, 0.8) !important;
 }
 
 /* Modern Mobile Select */
@@ -2177,7 +2177,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 .dark .modern-mobile-select .ant-select-selector {
   background: rgba(255, 255, 255, 0.08) !important;
   border: 1px solid rgba(96, 165, 250, 0.3) !important;
-  color: #CBD5E1 !important;
+  color: #d4d4d4 !important;
 }
 
 .modern-mobile-select .ant-select-selection-item {
@@ -2185,7 +2185,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .modern-mobile-select .ant-select-selection-item {
-  color: #CBD5E1 !important;
+  color: #d4d4d4 !important;
 }
 
 /* Modern Mobile Modal */
@@ -2198,7 +2198,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .mobile-modal .ant-modal-content {
-  background: rgba(17, 24, 39, 0.95) !important;
+  background: rgba(23, 23, 23, 0.95) !important;
   border: 1px solid rgba(96, 165, 250, 0.3) !important;
   box-shadow: 0 20px 40px rgba(96, 165, 250, 0.4) !important;
 }
@@ -2302,7 +2302,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .modern-menu {
-  background: rgba(17, 24, 39, 0.95);
+  background: rgba(23, 23, 23, 0.95);
   border: 1px solid rgba(96, 165, 250, 0.3);
   box-shadow: 0 20px 25px -5px rgba(96, 165, 250, 0.2), 
               0 10px 10px -5px rgba(96, 165, 250, 0.08);
@@ -2476,7 +2476,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .ant-switch {
-  background: linear-gradient(135deg, #6B7280, #4B5563) !important;
+  background: linear-gradient(135deg, #737373, #525252) !important;
 }
 
 /* Modern Sider Component Styles */
@@ -2486,8 +2486,8 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
     rgba(248, 250, 252, 0.9) 50%, 
     rgba(241, 245, 249, 0.85) 100%);
   backdrop-filter: blur(20px);
-  border-right: 1px solid rgba(148, 163, 184, 0.2);
-  box-shadow: 4px 0 25px -5px rgba(148, 163, 184, 0.1);
+  border-right: 1px solid rgba(163, 163, 163, 0.2);
+  box-shadow: 4px 0 25px -5px rgba(163, 163, 163, 0.1);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
@@ -2495,11 +2495,11 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .dark .modern-sider {
   background: linear-gradient(180deg, 
-    rgba(30, 41, 59, 0.95) 0%, 
-    rgba(51, 65, 85, 0.9) 50%, 
-    rgba(71, 85, 105, 0.85) 100%);
-  border-right: 1px solid rgba(148, 163, 184, 0.3);
-  box-shadow: 4px 0 25px -5px rgba(148, 163, 184, 0.2);
+    rgba(31, 31, 31, 0.95) 0%, 
+    rgba(58, 58, 58, 0.9) 50%, 
+    rgba(82, 82, 82, 0.85) 100%);
+  border-right: 1px solid rgba(163, 163, 163, 0.3);
+  box-shadow: 4px 0 25px -5px rgba(163, 163, 163, 0.2);
 }
 
 /* Sider Background Pattern */
@@ -2507,9 +2507,9 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   position: absolute;
   inset: 0;
   background-image: 
-    radial-gradient(circle at 20% 30%, rgba(148, 163, 184, 0.05) 2px, transparent 2px),
-    radial-gradient(circle at 80% 70%, rgba(203, 213, 225, 0.03) 1px, transparent 1px),
-    linear-gradient(180deg, transparent 48%, rgba(148, 163, 184, 0.02) 49%, rgba(148, 163, 184, 0.02) 51%, transparent 52%);
+    radial-gradient(circle at 20% 30%, rgba(163, 163, 163, 0.05) 2px, transparent 2px),
+    radial-gradient(circle at 80% 70%, rgba(212, 212, 212, 0.03) 1px, transparent 1px),
+    linear-gradient(180deg, transparent 48%, rgba(163, 163, 163, 0.02) 49%, rgba(163, 163, 163, 0.02) 51%, transparent 52%);
   background-size: 60px 60px, 40px 40px, 30px 30px;
   animation: sider-pattern-flow 30s linear infinite;
   opacity: 0.7;
@@ -2517,15 +2517,15 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .dark .sider-pattern {
   background-image: 
-    radial-gradient(circle at 20% 30%, rgba(148, 163, 184, 0.08) 2px, transparent 2px),
-    radial-gradient(circle at 80% 70%, rgba(203, 213, 225, 0.05) 1px, transparent 1px),
-    linear-gradient(180deg, transparent 48%, rgba(148, 163, 184, 0.04) 49%, rgba(148, 163, 184, 0.04) 51%, transparent 52%);
+    radial-gradient(circle at 20% 30%, rgba(163, 163, 163, 0.08) 2px, transparent 2px),
+    radial-gradient(circle at 80% 70%, rgba(212, 212, 212, 0.05) 1px, transparent 1px),
+    linear-gradient(180deg, transparent 48%, rgba(163, 163, 163, 0.04) 49%, rgba(163, 163, 163, 0.04) 51%, transparent 52%);
   opacity: 0.9;
 }
 
 /* Modern Menu Items */
 .modern-menu-item-sider {
-  color: #475569 !important;
+  color: #525252 !important;
   background: transparent !important;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
   position: relative;
@@ -2537,7 +2537,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .modern-menu-item-sider {
-  color: #94A3B8 !important;
+  color: #a3a3a3 !important;
 }
 
 .modern-menu-item-sider::before {
@@ -2548,15 +2548,15 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   height: 100%;
   width: 0;
   background: linear-gradient(90deg, 
-    rgba(148, 163, 184, 0.1), 
-    rgba(203, 213, 225, 0.05));
+    rgba(163, 163, 163, 0.1), 
+    rgba(212, 212, 212, 0.05));
   transition: width 0.3s ease;
 }
 
 .dark .modern-menu-item-sider::before {
   background: linear-gradient(90deg, 
-    rgba(148, 163, 184, 0.15), 
-    rgba(203, 213, 225, 0.08));
+    rgba(163, 163, 163, 0.15), 
+    rgba(212, 212, 212, 0.08));
 }
 
 .modern-menu-item-sider:hover::before {
@@ -2565,35 +2565,35 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .modern-menu-item-sider:hover {
   background: linear-gradient(135deg, 
-    rgba(148, 163, 184, 0.1), 
-    rgba(203, 213, 225, 0.05)) !important;
-  color: #334155 !important;
+    rgba(163, 163, 163, 0.1), 
+    rgba(212, 212, 212, 0.05)) !important;
+  color: #3a3a3a !important;
   transform: translateX(4px) !important;
 }
 
 .dark .modern-menu-item-sider:hover {
   background: linear-gradient(135deg, 
-    rgba(148, 163, 184, 0.15), 
-    rgba(203, 213, 225, 0.08)) !important;
-  color: #CBD5E1 !important;
+    rgba(163, 163, 163, 0.15), 
+    rgba(212, 212, 212, 0.08)) !important;
+  color: #d4d4d4 !important;
 }
 
 /* Selected Menu Item */
 .modern-menu-item-sider.ant-menu-item-selected {
   background: linear-gradient(135deg, 
-    rgba(148, 163, 184, 0.2), 
-    rgba(203, 213, 225, 0.1));
-  color: #475569 !important;
+    rgba(163, 163, 163, 0.2), 
+    rgba(212, 212, 212, 0.1));
+  color: #525252 !important;
   font-weight: 600;
-  box-shadow: 2px 4px 12px rgba(148, 163, 184, 0.2);
+  box-shadow: 2px 4px 12px rgba(163, 163, 163, 0.2);
 }
 
 .dark .modern-menu-item-sider.ant-menu-item-selected {
   background: linear-gradient(135deg, 
-    rgba(148, 163, 184, 0.25), 
-    rgba(203, 213, 225, 0.15));
-  color: #CBD5E1 !important;
-  box-shadow: 2px 4px 12px rgba(148, 163, 184, 0.3);
+    rgba(163, 163, 163, 0.25), 
+    rgba(212, 212, 212, 0.15));
+  color: #d4d4d4 !important;
+  box-shadow: 2px 4px 12px rgba(163, 163, 163, 0.3);
 }
 
 /* Menu Item Links */
@@ -2694,8 +2694,8 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
     rgba(248, 250, 252, 0.9) 50%, 
     rgba(241, 245, 249, 0.85) 100%);
   backdrop-filter: blur(20px);
-  border-top: 1px solid rgba(148, 163, 184, 0.2);
-  box-shadow: 0 -4px 25px -5px rgba(148, 163, 184, 0.1);
+  border-top: 1px solid rgba(163, 163, 163, 0.2);
+  box-shadow: 0 -4px 25px -5px rgba(163, 163, 163, 0.1);
   position: relative;
   overflow: hidden;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -2703,11 +2703,11 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .dark .modern-footer {
   background: linear-gradient(90deg, 
-    rgba(30, 41, 59, 0.95) 0%, 
-    rgba(51, 65, 85, 0.9) 50%, 
-    rgba(71, 85, 105, 0.85) 100%);
-  border-top: 1px solid rgba(148, 163, 184, 0.3);
-  box-shadow: 0 -4px 25px -5px rgba(148, 163, 184, 0.2);
+    rgba(31, 31, 31, 0.95) 0%, 
+    rgba(58, 58, 58, 0.9) 50%, 
+    rgba(82, 82, 82, 0.85) 100%);
+  border-top: 1px solid rgba(163, 163, 163, 0.3);
+  box-shadow: 0 -4px 25px -5px rgba(163, 163, 163, 0.2);
 }
 
 /* Footer Background Pattern */
@@ -2715,8 +2715,8 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   position: absolute;
   inset: 0;
   background-image: 
-    radial-gradient(circle at 30% 50%, rgba(148, 163, 184, 0.05) 2px, transparent 2px),
-    radial-gradient(circle at 70% 50%, rgba(203, 213, 225, 0.03) 1px, transparent 1px);
+    radial-gradient(circle at 30% 50%, rgba(163, 163, 163, 0.05) 2px, transparent 2px),
+    radial-gradient(circle at 70% 50%, rgba(212, 212, 212, 0.03) 1px, transparent 1px);
   background-size: 80px 40px, 60px 30px;
   animation: footer-pattern-flow 25s linear infinite;
   opacity: 0.6;
@@ -2724,32 +2724,32 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .dark .footer-pattern {
   background-image: 
-    radial-gradient(circle at 30% 50%, rgba(148, 163, 184, 0.08) 2px, transparent 2px),
-    radial-gradient(circle at 70% 50%, rgba(203, 213, 225, 0.05) 1px, transparent 1px);
+    radial-gradient(circle at 30% 50%, rgba(163, 163, 163, 0.08) 2px, transparent 2px),
+    radial-gradient(circle at 70% 50%, rgba(212, 212, 212, 0.05) 1px, transparent 1px);
   opacity: 0.8;
 }
 
 /* Footer Text */
 .modern-footer-text {
-  color: #64748B;
+  color: #737373;
   font-weight: 500;
   position: relative;
   z-index: 10;
   transition: color 0.3s ease;
-  text-shadow: 0 1px 2px rgba(148, 163, 184, 0.1);
+  text-shadow: 0 1px 2px rgba(163, 163, 163, 0.1);
 }
 
 .dark .modern-footer-text {
-  color: #94A3B8;
-  text-shadow: 0 1px 2px rgba(148, 163, 184, 0.2);
+  color: #a3a3a3;
+  text-shadow: 0 1px 2px rgba(163, 163, 163, 0.2);
 }
 
 .modern-footer:hover .modern-footer-text {
-  color: #475569;
+  color: #525252;
 }
 
 .dark .modern-footer:hover .modern-footer-text {
-  color: #CBD5E1;
+  color: #d4d4d4;
 }
 
 /* Floating Elements for Sider */
@@ -2757,8 +2757,8 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   position: absolute;
   border-radius: 50%;
   background: radial-gradient(circle at 30% 30%, 
-    rgba(148, 163, 184, 0.3), 
-    rgba(203, 213, 225, 0.1),
+    rgba(163, 163, 163, 0.3), 
+    rgba(212, 212, 212, 0.1),
     transparent 70%);
   animation: sider-float 5s ease-in-out infinite;
   filter: blur(1px);
@@ -2766,8 +2766,8 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .dark .sider-floating-element {
   background: radial-gradient(circle at 30% 30%, 
-    rgba(148, 163, 184, 0.4), 
-    rgba(203, 213, 225, 0.2),
+    rgba(163, 163, 163, 0.4), 
+    rgba(212, 212, 212, 0.2),
     transparent 70%);
 }
 
@@ -2776,8 +2776,8 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   position: absolute;
   border-radius: 50%;
   background: radial-gradient(circle at 30% 30%, 
-    rgba(148, 163, 184, 0.25), 
-    rgba(203, 213, 225, 0.08),
+    rgba(163, 163, 163, 0.25), 
+    rgba(212, 212, 212, 0.08),
     transparent 70%);
   animation: footer-float 4s ease-in-out infinite;
   filter: blur(1px);
@@ -2785,8 +2785,8 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .dark .footer-floating-element {
   background: radial-gradient(circle at 30% 30%, 
-    rgba(148, 163, 184, 0.35), 
-    rgba(203, 213, 225, 0.15),
+    rgba(163, 163, 163, 0.35), 
+    rgba(212, 212, 212, 0.15),
     transparent 70%);
 }
 
@@ -2840,11 +2840,11 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 /* Responsive Design */
 @media (max-width: 768px) {
   .modern-sider {
-    box-shadow: 8px 0 25px -5px rgba(148, 163, 184, 0.3);
+    box-shadow: 8px 0 25px -5px rgba(163, 163, 163, 0.3);
   }
   
   .dark .modern-sider {
-    box-shadow: 8px 0 25px -5px rgba(148, 163, 184, 0.4);
+    box-shadow: 8px 0 25px -5px rgba(163, 163, 163, 0.4);
   }
   
   .sider-floating-element {
@@ -2869,18 +2869,18 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   --glass-alpha: 0.62;
   --glass-border: 255 255 255;
   --glass-border-alpha: 0.55;
-  --glass-shadow: 15 23 42;
+  --glass-shadow: 18 18 18;
   --glass-highlight: 255 255 255;
   --glass-blur: 20px;
 }
 
 .dark {
-  --glass-tint: 17 24 39;
-  --glass-alpha: 0.55;
-  --glass-border: 148 163 184;
-  --glass-border-alpha: 0.18;
+  --glass-tint: 28 28 30;
+  --glass-alpha: 0.6;
+  --glass-border: 255 255 255;
+  --glass-border-alpha: 0.09;
   --glass-shadow: 0 0 0;
-  --glass-highlight: 148 197 253;
+  --glass-highlight: 255 255 255;
 }
 
 .glass,
@@ -3055,11 +3055,11 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  background: linear-gradient(160deg, #f8fafc 0%, #eef2ff 45%, #f5f3ff 100%);
+  background: linear-gradient(160deg, #fafafa 0%, #eef2ff 45%, #f5f3ff 100%);
 }
 
 .dark .ambient-backdrop {
-  background: linear-gradient(160deg, #0b1120 0%, #111827 50%, #160f2e 100%);
+  background: linear-gradient(160deg, #0f0f10 0%, #151516 50%, #121213 100%);
 }
 
 .ambient-blob {
@@ -3072,7 +3072,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .ambient-blob {
-  opacity: 0.32;
+  opacity: 0.18;
 }
 
 @keyframes ambient-drift {
@@ -3247,7 +3247,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   border-radius: 12px;
   font-size: 15px;
   background: rgb(var(--glass-tint) / 0.55);
-  border-color: rgb(148 163 184 / 0.35);
+  border-color: rgb(163 163 163 / 0.35);
   transition: border-color 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
 }
 
@@ -3263,12 +3263,12 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .auth-field .ant-input-prefix {
   margin-inline-end: 10px;
-  color: rgb(148 163 184);
+  color: rgb(163 163 163);
 }
 
 .dark .auth-field.ant-input-affix-wrapper input,
 .dark .auth-field .ant-input-password-icon {
-  color: #f3f4f6;
+  color: #f5f5f5;
 }
 
 .auth-primary.ant-btn-primary {
@@ -3292,11 +3292,11 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .auth-social.ant-btn {
   background: rgb(var(--glass-tint) / 0.6);
-  border-color: rgb(148 163 184 / 0.35);
+  border-color: rgb(163 163 163 / 0.35);
 }
 
 .dark .auth-social.ant-btn {
-  color: #f3f4f6;
+  color: #f5f5f5;
 }
 
 .auth-social.ant-btn:not(:disabled):hover {
@@ -3381,7 +3381,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   border-radius: 12px;
   font-size: 14px;
   font-weight: 500;
-  color: rgb(31 41 55);
+  color: rgb(38 38 38);
   background: rgb(var(--glass-tint) / 0.6);
   backdrop-filter: blur(16px) saturate(170%);
   -webkit-backdrop-filter: blur(16px) saturate(170%);
@@ -3539,7 +3539,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   line-height: 40px !important;
   padding: 0 !important;
   border-radius: 12px !important;
-  color: #4b5563 !important;
+  color: #525252 !important;
   background: transparent !important;
   box-shadow: none;
   transform: none !important;
@@ -3549,7 +3549,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .dark .modern-sider .ant-menu-item.modern-menu-item-sider,
 .dark .modern-menu-item-sider {
-  color: #9ca3af !important;
+  color: #a3a3a3 !important;
 }
 
 .modern-menu-item-sider::before {
@@ -3590,7 +3590,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 .modern-sider .modern-menu-item-sider .anticon {
   font-size: 16px;
   margin: 0 !important;
-  color: #9ca3af;
+  color: #a3a3a3;
   transition: color 0.2s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -3614,13 +3614,13 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .modern-menu-item-sider:hover {
-  background: rgb(15 23 42 / 0.045) !important;
-  color: #111827 !important;
+  background: rgb(18 18 18 / 0.045) !important;
+  color: #171717 !important;
 }
 
 .dark .modern-menu-item-sider:hover {
   background: rgb(255 255 255 / 0.06) !important;
-  color: #f3f4f6 !important;
+  color: #f5f5f5 !important;
 }
 
 .modern-menu-item-sider:hover .anticon {
@@ -3663,7 +3663,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   height: 36px;
   padding: 0 12px;
   border-radius: 12px;
-  background: rgb(15 23 42 / 0.045);
+  background: rgb(18 18 18 / 0.045);
   border: 1px solid transparent;
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
   cursor: text;
@@ -3674,7 +3674,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .sider-search:hover {
-  background: rgb(15 23 42 / 0.07);
+  background: rgb(18 18 18 / 0.07);
 }
 
 .dark .sider-search:hover {
@@ -3694,19 +3694,19 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   border: 0;
   outline: none;
   font-size: 13px;
-  color: #111827;
+  color: #171717;
 }
 
 .dark .sider-search input {
-  color: #f3f4f6;
+  color: #f5f5f5;
 }
 
 .sider-search input::placeholder {
-  color: #9ca3af;
+  color: #a3a3a3;
 }
 
 .sider-search-icon {
-  color: #9ca3af;
+  color: #a3a3a3;
   transition: color 0.2s ease;
 }
 
@@ -3720,7 +3720,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   height: 3px;
   margin-top: -9px;
   border-radius: 9999px;
-  background: rgb(148 163 184 / 0.25);
+  background: rgb(163 163 163 / 0.25);
   overflow: hidden;
 }
 
@@ -3753,7 +3753,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .modern-sider .custom-scrollbar:hover {
-  scrollbar-color: rgb(148 163 184 / 0.4) transparent;
+  scrollbar-color: rgb(163 163 163 / 0.4) transparent;
 }
 
 .modern-sider .custom-scrollbar::-webkit-scrollbar {
@@ -3767,7 +3767,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .modern-sider .custom-scrollbar:hover::-webkit-scrollbar-thumb,
 .dark .modern-sider .custom-scrollbar:hover::-webkit-scrollbar-thumb {
-  background-color: rgb(148 163 184 / 0.4);
+  background-color: rgb(163 163 163 / 0.4);
 }
 
 /* Segmented filter in glass: a recessed track with a floating pill */
@@ -3776,7 +3776,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   gap: 2px;
   padding: 3px;
   border-radius: 12px;
-  background: rgb(15 23 42 / 0.05);
+  background: rgb(18 18 18 / 0.05);
   border: 1px solid rgb(var(--glass-border) / 0.4);
 }
 
@@ -3791,7 +3791,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   border-radius: 9px;
   font-size: 13px;
   font-weight: 500;
-  color: #6b7280;
+  color: #737373;
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -3799,15 +3799,15 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .glass-segmented-item {
-  color: #9ca3af;
+  color: #a3a3a3;
 }
 
 .glass-segmented-item:hover:not(:disabled):not([data-active="true"]) {
-  color: #374151;
+  color: #404040;
 }
 
 .dark .glass-segmented-item:hover:not(:disabled):not([data-active="true"]) {
-  color: #e5e7eb;
+  color: #e5e5e5;
 }
 
 .glass-segmented-item[data-active="true"] {
@@ -3845,15 +3845,15 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
    --------------------------------------------------------------------------- */
 .dark .modern-sider .ant-menu-item.modern-menu-item-sider,
 .dark .modern-menu-item-sider {
-  color: #cbd5e1 !important;
+  color: #d4d4d4 !important;
 }
 
 .dark .modern-menu-item-sider .anticon {
-  color: #94a3b8;
+  color: #a3a3a3;
 }
 
 .dark .modern-menu-item-sider:hover {
-  background: rgb(148 163 184 / 0.14) !important;
+  background: rgb(163 163 163 / 0.14) !important;
   color: #ffffff !important;
 }
 
@@ -3869,28 +3869,28 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 /* Search field */
 .sider-search {
-  background: rgb(15 23 42 / 0.05);
-  border-color: rgb(15 23 42 / 0.08);
+  background: rgb(18 18 18 / 0.05);
+  border-color: rgb(18 18 18 / 0.08);
 }
 
 .dark .sider-search {
-  background: rgb(148 163 184 / 0.1);
-  border-color: rgb(148 163 184 / 0.18);
+  background: rgb(163 163 163 / 0.1);
+  border-color: rgb(163 163 163 / 0.18);
 }
 
 .dark .sider-search:hover {
-  background: rgb(148 163 184 / 0.16);
+  background: rgb(163 163 163 / 0.16);
 }
 
 .dark .sider-search:focus-within {
-  background: rgb(15 23 42 / 0.6);
+  background: rgb(18 18 18 / 0.6);
   border-color: rgb(129 140 248 / 0.7);
 }
 
 .sider-search-icon,
 .dark .sider-search-icon {
   font-size: 14px;
-  color: #94a3b8;
+  color: #a3a3a3;
 }
 
 .dark .sider-search:focus-within .sider-search-icon {
@@ -3898,7 +3898,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .sider-search input::placeholder {
-  color: #94a3b8;
+  color: #a3a3a3;
 }
 
 /* Channel and video thumbnails in the list */
@@ -3907,7 +3907,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .sider-progress {
-  background: rgb(148 163 184 / 0.3);
+  background: rgb(163 163 163 / 0.3);
 }
 
 /* The progress page builds its own sider: give it the same treatment */
@@ -3947,17 +3947,17 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .ant-select:not(.ant-select-disabled) .ant-select-selector {
-  background: rgb(148 163 184 / 0.12) !important;
-  border-color: rgb(148 163 184 / 0.22) !important;
-  color: #e5e7eb;
+  background: rgb(163 163 163 / 0.12) !important;
+  border-color: rgb(163 163 163 / 0.22) !important;
+  color: #e5e5e5;
 }
 
 .dark .ant-select .ant-select-selection-item {
-  color: #f3f4f6;
+  color: #f5f5f5;
 }
 
 .dark .ant-select .ant-select-arrow {
-  color: #94a3b8;
+  color: #a3a3a3;
 }
 
 .ant-select:not(.ant-select-disabled):hover .ant-select-selector {
@@ -3980,7 +3980,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .ant-select-dropdown .ant-select-item {
-  color: #e5e7eb;
+  color: #e5e5e5;
 }
 
 .ant-select-dropdown .ant-select-item-option-active:not(.ant-select-item-option-selected) {
@@ -4018,7 +4018,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   width: 44px;
   height: 44px;
   border-radius: 9999px;
-  color: #374151;
+  color: #404040;
   background: rgb(var(--glass-tint) / 0.7);
   backdrop-filter: blur(14px) saturate(170%);
   -webkit-backdrop-filter: blur(14px) saturate(170%);
@@ -4029,9 +4029,9 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .glass-round-btn {
-  color: #e5e7eb;
-  background: rgb(148 163 184 / 0.14);
-  border-color: rgb(148 163 184 / 0.22);
+  color: #e5e5e5;
+  background: rgb(163 163 163 / 0.14);
+  border-color: rgb(163 163 163 / 0.22);
 }
 
 .glass-round-btn:not(:disabled):hover {
@@ -4042,7 +4042,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .dark .glass-round-btn:not(:disabled):hover {
   color: #c7d2fe;
-  background: rgb(148 163 184 / 0.22);
+  background: rgb(163 163 163 / 0.22);
 }
 
 .glass-round-btn:not(:disabled):active {
@@ -4076,7 +4076,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: #111827;
+  color: #171717;
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -4084,7 +4084,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .rail-brand {
-  color: #f3f4f6;
+  color: #f5f5f5;
 }
 
 .rail-icon-btn {
@@ -4095,7 +4095,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  color: #6b7280;
+  color: #737373;
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -4103,17 +4103,17 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .rail-icon-btn:hover {
-  background: rgb(15 23 42 / 0.06);
-  color: #111827;
+  background: rgb(18 18 18 / 0.06);
+  color: #171717;
 }
 
 .dark .rail-icon-btn {
-  color: #9ca3af;
+  color: #a3a3a3;
 }
 
 .dark .rail-icon-btn:hover {
   background: rgb(255 255 255 / 0.08);
-  color: #f3f4f6;
+  color: #f5f5f5;
 }
 
 .rail-row {
@@ -4123,9 +4123,10 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   gap: 12px;
   width: 100%;
   height: 40px;
-  padding: 0 8px;
+  padding: 0 10px;
   border-radius: 12px;
-  color: #4b5563;
+  overflow: hidden;
+  color: #525252;
   background: transparent;
   border: 0;
   font-size: 14px;
@@ -4136,17 +4137,17 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 }
 
 .dark .rail-row {
-  color: #9ca3af;
+  color: #a3a3a3;
 }
 
 .rail-row:not(:disabled):hover {
-  background: rgb(15 23 42 / 0.05);
-  color: #111827;
+  background: rgb(18 18 18 / 0.05);
+  color: #171717;
 }
 
 .dark .rail-row:not(:disabled):hover {
   background: rgb(255 255 255 / 0.07);
-  color: #f3f4f6;
+  color: #f5f5f5;
 }
 
 .rail-row[data-active="true"] {
@@ -4163,9 +4164,24 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
-.app-rail[data-collapsed="true"] .rail-row {
-  justify-content: center;
-  padding: 0;
+/* Collapsed, the rows keep their layout and the rail clips them: labels fade, icons stay put */
+.rail-row-label,
+.rail-row-trailing,
+.rail-brand {
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+
+.rail-row-trailing {
+  flex-shrink: 0;
+  display: flex;
+}
+
+.app-rail[data-collapsed="true"] .rail-row-label,
+.app-rail[data-collapsed="true"] .rail-row-trailing,
+.app-rail[data-collapsed="true"] .rail-brand {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .rail-row-icon {
@@ -4175,7 +4191,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   flex-shrink: 0;
   width: 28px;
   font-size: 16px;
-  color: #9ca3af;
+  color: #a3a3a3;
   transition: color 0.2s ease;
 }
 
@@ -4200,7 +4216,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   flex-shrink: 0;
   font-size: 11px;
   font-weight: 600;
-  color: #9ca3af;
+  color: #a3a3a3;
 }
 
 /* The theme row's own little switch; it only reflects state, the row toggles it */
@@ -4210,7 +4226,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   width: 30px;
   height: 18px;
   border-radius: 9999px;
-  background: rgb(148 163 184 / 0.35);
+  background: rgb(163 163 163 / 0.35);
   transition: background-color 0.25s ease;
 }
 
@@ -4227,7 +4243,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   height: 14px;
   border-radius: 9999px;
   background: #fff;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.25);
+  box-shadow: 0 1px 2px rgb(18 18 18 / 0.25);
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -4255,7 +4271,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   }
 
   .dark .app-main {
-    background: rgb(15 23 42 / 0.55);
-    border-color: rgb(148 163 184 / 0.12);
+    background: rgb(28 28 30 / 0.72);
+    border-color: rgb(255 255 255 / 0.07);
   }
 }

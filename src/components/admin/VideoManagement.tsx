@@ -5265,7 +5265,7 @@ const VideoManagement: React.FC = () => {
               background: rgb(107 114 128);
             }
             [data-theme="dark"] .batch-progress-modal .ant-modal-body ::-webkit-scrollbar-track {
-              background: rgb(31 41 55);
+              background: rgb(38 38 38);
             }
             [data-theme="dark"] .batch-progress-modal .ant-modal-body ::-webkit-scrollbar-thumb {
               background: rgb(75 85 99);
@@ -5583,15 +5583,15 @@ const VideoManagement: React.FC = () => {
               width: 8px;
             }
             .dark .ant-modal-body::-webkit-scrollbar-track {
-              background: #374151;
+              background: #404040;
               border-radius: 4px;
             }
             .dark .ant-modal-body::-webkit-scrollbar-thumb {
-              background: #6b7280;
+              background: #737373;
               border-radius: 4px;
             }
             .dark .ant-modal-body::-webkit-scrollbar-thumb:hover {
-              background: #9ca3af;
+              background: #a3a3a3;
             }
             
             /* 浅色模式下的scrollbar样式 */
@@ -5599,15 +5599,15 @@ const VideoManagement: React.FC = () => {
               width: 8px;
             }
             .ant-modal-body::-webkit-scrollbar-track {
-              background: #f3f4f6;
+              background: #f5f5f5;
               border-radius: 4px;
             }
             .ant-modal-body::-webkit-scrollbar-thumb {
-              background: #d1d5db;
+              background: #d4d4d4;
               border-radius: 4px;
             }
             .ant-modal-body::-webkit-scrollbar-thumb:hover {
-              background: #9ca3af;
+              background: #a3a3a3;
             }
           `,
           }}

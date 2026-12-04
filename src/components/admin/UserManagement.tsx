@@ -2631,8 +2631,8 @@ const UserManagement: React.FC = () => {
                           fill: document.documentElement.classList.contains(
                             "dark"
                           )
-                            ? "#F9FAFB"
-                            : "#374151",
+                            ? "#fafafa"
+                            : "#404040",
                         },
                       },
                     }}
@@ -2642,8 +2642,8 @@ const UserManagement: React.FC = () => {
                           fill: document.documentElement.classList.contains(
                             "dark"
                           )
-                            ? "#F9FAFB"
-                            : "#374151",
+                            ? "#fafafa"
+                            : "#404040",
                         },
                       },
                     }}
@@ -2704,8 +2704,8 @@ const UserManagement: React.FC = () => {
                           fill: document.documentElement.classList.contains(
                             "dark"
                           )
-                            ? "#F9FAFB"
-                            : "#374151",
+                            ? "#fafafa"
+                            : "#404040",
                         },
                       },
                     }}
@@ -2715,8 +2715,8 @@ const UserManagement: React.FC = () => {
                           fill: document.documentElement.classList.contains(
                             "dark"
                           )
-                            ? "#F9FAFB"
-                            : "#374151",
+                            ? "#fafafa"
+                            : "#404040",
                         },
                       },
                     }}
@@ -2780,8 +2780,8 @@ const UserManagement: React.FC = () => {
                           fill: document.documentElement.classList.contains(
                             "dark"
                           )
-                            ? "#F9FAFB"
-                            : "#374151",
+                            ? "#fafafa"
+                            : "#404040",
                         },
                       },
                     }}
@@ -2791,8 +2791,8 @@ const UserManagement: React.FC = () => {
                           fill: document.documentElement.classList.contains(
                             "dark"
                           )
-                            ? "#F9FAFB"
-                            : "#374151",
+                            ? "#fafafa"
+                            : "#404040",
                         },
                       },
                     }}
@@ -3403,7 +3403,7 @@ const UserManagement: React.FC = () => {
               scrollbarColor: document.documentElement.classList.contains(
                 "dark"
               )
-                ? "rgb(75, 85, 99) rgb(55, 65, 81)"
+                ? "rgb(75, 85, 99) rgb(64, 64, 64)"
                 : "rgb(156, 163, 175) rgb(229, 231, 235)",
             }}
           >

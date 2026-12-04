@@ -1,10 +1,14 @@
 /** @type {import('tailwindcss').Config} */
+const palette = require("tailwindcss/colors");
 module.exports = {
   content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}"],
   darkMode: "class",
   theme: {
     extend: {
       colors: {
+        // Neutral graphite instead of Tailwind's blue-tinted grays
+        gray: palette.neutral,
+        slate: palette.neutral,
         border: "hsl(var(--border) / <alpha-value>)",
         background: "hsl(var(--background) / <alpha-value>)",
         foreground: "hsl(var(--foreground) / <alpha-value>)",

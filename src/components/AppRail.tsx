@@ -57,28 +57,26 @@ const RailRow = React.forwardRef<
     onClick?: () => void;
   } & React.ButtonHTMLAttributes<HTMLButtonElement>
 >(({ icon, label, collapsed, active = false, trailing, onClick, className, ...rest }, ref) => {
-  const row = (
-    <button
-      ref={ref}
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      data-active={active}
-      {...rest}
-      // Dropdown and Tooltip pass their own class names; keep ours alongside
-      className={`rail-row ${className ?? ""}`}
-    >
-      <span className="rail-row-icon">{icon}</span>
-      {!collapsed && <span className="rail-row-label">{label}</span>}
-      {!collapsed && trailing}
-    </button>
-  );
-  return collapsed ? (
-    <Tooltip title={label} placement="right">
-      {row}
+  // Labels stay mounted and fade while the rail's width animates, so the icons never move
+  return (
+    <Tooltip title={collapsed ? label : undefined} placement="right">
+      <button
+        ref={ref}
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        data-active={active}
+        {...rest}
+        // Dropdown and Tooltip pass their own class names; keep ours alongside
+        className={`rail-row ${className ?? ""}`}
+      >
+        <span className="rail-row-icon">{icon}</span>
+        <span className="rail-row-label" aria-hidden={collapsed}>
+          {label}
+        </span>
+        {trailing && <span className="rail-row-trailing">{trailing}</span>}
+      </button>
     </Tooltip>
-  ) : (
-    row
   );
 });
 
@@ -199,7 +197,7 @@ const AppRail: React.FC<Props> = ({ isDarkMode, toggleDarkMode, language, showLo
       className="app-rail"
       data-collapsed={collapsed}
     >
-      <div className="flex items-center gap-2 h-12 px-2 mb-4">
+      <div className="flex items-center gap-2 h-12 px-1.5 mb-4">
         <Tooltip title={t(collapsed ? "expandSidebar" : "collapseSidebar")} placement="right">
           <button
             type="button"
@@ -216,15 +214,14 @@ const AppRail: React.FC<Props> = ({ isDarkMode, toggleDarkMode, language, showLo
             </svg>
           </button>
         </Tooltip>
-        {!collapsed && (
-          <button
-            type="button"
-            onClick={() => navigate("/dictation/video")}
-            className="rail-brand truncate"
-          >
-            Dictation Studio
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => navigate("/dictation/video")}
+          tabIndex={collapsed ? -1 : 0}
+          className="rail-brand"
+        >
+          Dictation Studio
+        </button>
       </div>
 
       <div className="flex flex-col gap-1">
@@ -253,7 +250,7 @@ const AppRail: React.FC<Props> = ({ isDarkMode, toggleDarkMode, language, showLo
         <Dropdown menu={languageMenu} trigger={["click"]} placement="topLeft">
           <RailRow
             icon={<GlobalOutlined />}
-            label={collapsed ? currentLanguageInfo.short : currentLanguageInfo.label}
+            label={currentLanguageInfo.label}
             collapsed={collapsed}
           />
         </Dropdown>

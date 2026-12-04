@@ -346,7 +346,7 @@ export const CustomHoverCard = styled(Card)`
 
   .dark & {
     .ant-card-body {
-      background: #1f2937;
+      background: #262626;
     }
   }
 `;
@@ -485,7 +485,7 @@ export const UniversalContentInfo = styled.div<{ contentType?: 'channel' | 'vide
   box-sizing: border-box;
 
   .dark & {
-    background: #1f2937 !important;
+    background: #262626 !important;
   }
 
   @media (max-width: 768px) {
@@ -529,7 +529,7 @@ export const UniversalContentTitle = styled(Title)<{ contentType?: 'channel' | '
   word-break: break-word;
 
   .dark & {
-    color: #e5e7eb;
+    color: #e5e5e5;
   }
 
   @media (max-width: 768px) {
@@ -707,14 +707,14 @@ export const StyledDrawer = styled(Drawer)`
 
   .dark & {
     .ant-drawer-content {
-      background: rgba(31, 41, 55, 0.8);
-      color: #e5e7eb;
+      background: rgba(38, 38, 38, 0.8);
+      color: #e5e5e5;
     }
     .ant-drawer-title {
-      color: #e5e7eb;
+      color: #e5e5e5;
     }
     .ant-drawer-close {
-      color: #e5e7eb;
+      color: #e5e5e5;
     }
   }
 `;

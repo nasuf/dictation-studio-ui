@@ -95,7 +95,7 @@
 }
 
 .dark .skeleton {
-  background: linear-gradient(90deg, #374151 25%, #4b5563 50%, #374151 75%);
+  background: linear-gradient(90deg, #404040 25%, #525252 50%, #404040 75%);
   background-size: 200% 100%;
 }
 

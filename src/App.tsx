@@ -141,13 +141,13 @@ const App: React.FC = () => {
           element={
             <Layout className="relative flex flex-col h-full overflow-hidden bg-transparent">
               <div className="ambient-backdrop" aria-hidden>
-                <div className="ambient-blob w-[42vw] h-[42vw] -top-[12vw] -left-[8vw] bg-sky-200 dark:bg-blue-700" />
+                <div className="ambient-blob w-[42vw] h-[42vw] -top-[12vw] -left-[8vw] bg-sky-200 dark:bg-neutral-600" />
                 <div
-                  className="ambient-blob w-[36vw] h-[36vw] top-[30%] -right-[10vw] bg-indigo-200 dark:bg-purple-700"
+                  className="ambient-blob w-[36vw] h-[36vw] top-[30%] -right-[10vw] bg-indigo-200 dark:bg-stone-600"
                   style={{ animationDelay: "-7s", animationDuration: "26s" }}
                 />
                 <div
-                  className="ambient-blob w-[30vw] h-[30vw] -bottom-[10vw] left-[25%] bg-rose-100 dark:bg-indigo-800"
+                  className="ambient-blob w-[30vw] h-[30vw] -bottom-[10vw] left-[25%] bg-rose-100 dark:bg-zinc-700"
                   style={{ animationDelay: "-14s", animationDuration: "30s" }}
                 />
               </div>
