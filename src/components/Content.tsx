@@ -158,6 +158,15 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const isWordPage = location.pathname === "/dictation/word";
 
+  // On desktop the list beside the page is always open, except on the dictation page where it
+  // follows the rail: a collapsed rail means a wide dictation view
+  useEffect(() => {
+    if (isMobile) return;
+    setSiderCollapsed(isVideoPage && localStorage.getItem("railCollapsed") === "1");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isVideoPage, isMobile]);
+
+
   // 获取所有频道数据
   const fetchAllChannels = async () => {
     if (allChannels.length > 0) return; // 已经加载过则不再重复加载
@@ -337,7 +346,7 @@ const AppContent: React.FC<AppContentProps> = ({
     // if is video page, save progress
     if (isVideoPage && videoMainRef.current) {
       try {
-        await videoMainRef.current.saveProgress();
+        await videoMainRef.current.saveProgressOnExit();
         console.log("Progress saved before navigation");
       } catch (error) {
         console.error("Failed to save progress before navigation:", error);
@@ -428,8 +437,11 @@ const AppContent: React.FC<AppContentProps> = ({
           toggleDarkMode={toggleDarkMode}
           language={language}
           showLoginModal={() => dispatch(setIsLoginModalVisible(true))}
-          // Collapsing the rail also hides the list beside it, for a wider dictation page
-          onCollapsedChange={setSiderCollapsed}
+          // Collapsing the rail widens the dictation page by hiding the video list beside it;
+          // other pages keep their own list
+          onCollapsedChange={(railCollapsed) => {
+            if (isVideoPage) setSiderCollapsed(railCollapsed);
+          }}
         />
       </div>
       <div className="app-main flex-1 min-w-0 h-full flex flex-col overflow-hidden">

@@ -7,6 +7,27 @@ import { SkeletonImage } from "./Widget";
 // Level 1 (easiest) to 5
 export const DIFFICULTY_COLORS = ["#16a34a", "#65a30d", "#ca8a04", "#ea580c", "#dc2626"];
 
+// Five rising bars, the first `level` lit in the level's colour: reads at a glance like a
+// signal meter, and the colour carries over from the filter to the card
+export const DifficultyMeter: React.FC<{ level: number; size?: "sm" | "md" }> = ({ level, size = "sm" }) => {
+  const height = size === "md" ? 12 : 10;
+  return (
+    <span className="inline-flex items-end gap-[2px]" style={{ height }} aria-hidden>
+      {[1, 2, 3, 4, 5].map((bar) => (
+        <span
+          key={bar}
+          className="w-[3px] rounded-full transition-colors duration-300"
+          style={{
+            height: `${30 + bar * 14}%`,
+            backgroundColor: bar <= level ? DIFFICULTY_COLORS[level - 1] : "currentColor",
+            opacity: bar <= level ? 1 : 0.25,
+          }}
+        />
+      ))}
+    </span>
+  );
+};
+
 interface VideoCardProps {
   videoId: string;
   videoTitle: string;
@@ -114,10 +135,10 @@ const VideoCard: React.FC<VideoCardProps> = ({
           {difficultyLevel && (
             <div className="absolute top-3 left-3">
               <div
-                className="inline-flex items-center px-2 py-1 rounded-full text-white text-[10px] md:text-xs font-semibold shadow-lg"
-                style={{ backgroundColor: DIFFICULTY_COLORS[difficultyLevel - 1] }}
+                className="inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-black/45 backdrop-blur-md saturate-150 border border-white/15 text-white text-[11px] font-semibold shadow-lg"
                 title={t("difficultyHint")}
               >
+                <DifficultyMeter level={difficultyLevel} />
                 {t("difficultyLevel", { level: difficultyLevel })}
               </div>
             </div>

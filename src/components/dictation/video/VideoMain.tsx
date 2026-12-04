@@ -98,6 +98,8 @@ export interface VocabularyContext {
 
 export interface VideoMainRef {
   saveProgress: () => Promise<void>;
+  // Save on the way out: silent, and skipped entirely when nothing changed
+  saveProgressOnExit: () => Promise<void>;
   getMissedWords: () => string[];
   getVocabulary: () => VocabularyContext;
   removeMissedWord: (word: string) => void;
@@ -999,9 +1001,9 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, [autoSaveProgress]);
 
   // 手动保存函数（有提示框）
-  const saveProgress = useCallback(async () => {
+  const saveProgress = useCallback(async (silent = false) => {
     if (!hasUnsavedChanges) {
-      message.info(t("progressAlreadySaved"));
+      if (!silent) message.info(t("progressAlreadySaved"));
       return;
     }
     const userInputJson: { [key: number]: string } = {};
@@ -1027,9 +1029,9 @@ const VideoMain: React.ForwardRefRenderFunction<
       await api.saveProgress(progressData);
       // 手动保存成功后清除未保存标记
       setHasUnsavedChanges(false);
-      message.success(t("progressSaved"));
+      if (!silent) message.success(t("progressSaved"));
     } catch (error) {
-      message.error(t("progressSaveFailed"));
+      if (!silent) message.error(t("progressSaveFailed"));
     } finally {
       dispatch(setIsSavingProgress(false));
     }
@@ -1048,7 +1050,8 @@ const VideoMain: React.ForwardRefRenderFunction<
   };
 
   useImperativeHandle(ref, () => ({
-    saveProgress, // 这里使用手动保存函数，会显示提示框
+    saveProgress: () => saveProgress(false), // 这里使用手动保存函数，会显示提示框
+    saveProgressOnExit: () => saveProgress(true),
     getMissedWords: () => missedWords,
     getVocabulary: () => ({
       videoTitle,

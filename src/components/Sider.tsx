@@ -578,9 +578,9 @@ const AppSider: React.FC<AppSiderProps> = ({
     return filteredChannels.map((channel) => (
       <Menu.Item
         key={channel.id}
-        className="modern-menu-item-sider"
+        className="modern-menu-item-sider sider-video-item"
       >
-        <Link to={`/dictation/video/${channel.id}`} className="flex items-center gap-3">
+        <Link to={`/dictation/video/${channel.id}`} className="flex items-center gap-3 min-w-0">
           <img 
             src={channel.image_url} 
             alt={channel.name}
@@ -597,7 +597,7 @@ const AppSider: React.FC<AppSiderProps> = ({
               {channel.name.charAt(0).toUpperCase()}
             </span>
           </div>
-          <ScrollingText text={channel.name} className="flex-1" />
+          <ScrollingText text={channel.name} className="flex-1 min-w-0" />
         </Link>
       </Menu.Item>
     ));
@@ -713,7 +713,7 @@ const AppSider: React.FC<AppSiderProps> = ({
       {/* Scrollable content area */}
       <div
         ref={menuRef}
-        className="flex-1 overflow-y-auto custom-scrollbar relative z-10"
+        className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar relative z-10"
         style={{ 
           height: (isChannelListMode || isVideoListMode) ? "calc(100% - 4rem)" : "calc(100% - 2rem)", 
           padding: "1rem 0" 

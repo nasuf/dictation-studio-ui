@@ -7,7 +7,8 @@ import {
   ScrollableContainer,
   VideoCardGrid,
 } from "./Widget";
-import VideoCard, { DIFFICULTY_COLORS } from "./VideoCard";
+import { motion } from "framer-motion";
+import VideoCard, { DifficultyMeter } from "./VideoCard";
 import { useDispatch, useSelector } from "react-redux";
 import { setVideoName } from "@/redux/navigationSlice";
 import { setChannelData } from "@/redux/videoProgressSlice";
@@ -121,18 +122,14 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
       }
     })
     .sort((a, b) => {
+      // Videos you have started come first, furthest along first; the rest by difficulty,
+      // easiest first, with ungraded ones last and newest first within a level
       const progressA = progress[a.video_id] || 0;
       const progressB = progress[b.video_id] || 0;
-
-      // Default to recent sorting - prioritize videos with progress, then by created_at
-      const hasProgressA = progressA > 0;
-      const hasProgressB = progressB > 0;
-
-      // If one has progress and the other doesn't, prioritize the one with progress
-      if (hasProgressA && !hasProgressB) return -1;
-      if (!hasProgressA && hasProgressB) return 1;
-
-      // If both have progress or both don't have progress, sort by created_at (descending)
+      if (progressA > 0 || progressB > 0) return progressB - progressA;
+      const levelA = a.difficulty?.level ?? 99;
+      const levelB = b.difficulty?.level ?? 99;
+      if (levelA !== levelB) return levelA - levelB;
       return b.created_at - a.created_at;
     });
 
@@ -216,33 +213,38 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
       </div>
 
       {hasDifficulty && (
-        <div className="flex-shrink-0 flex flex-wrap items-center gap-2 mx-3 md:mx-4 my-2" title={t("difficultyHint")}>
-          <span className="text-xs text-gray-500 dark:text-gray-400">{t("difficulty")}</span>
-          <button
-            onClick={() => setDifficultyFilter(null)}
-            className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
-              difficultyFilter === null
-                ? "bg-blue-600 text-white border-blue-700"
-                : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600"
-            }`}
-          >
-            {t("all")}
-          </button>
-          {difficultyCounts.map((count, i) => (
-            <button
-              key={i + 1}
-              onClick={() => setDifficultyFilter(difficultyFilter === i + 1 ? null : i + 1)}
-              disabled={count === 0}
-              className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors disabled:opacity-40 ${
-                difficultyFilter === i + 1
-                  ? "text-white border-transparent"
-                  : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600"
-              }`}
-              style={difficultyFilter === i + 1 ? { backgroundColor: DIFFICULTY_COLORS[i] } : undefined}
-            >
-              {t("difficultyLevel", { level: i + 1 })} ({count})
-            </button>
-          ))}
+        <div className="flex-shrink-0 flex flex-wrap items-center gap-3 mx-3 md:mx-5 my-2" title={t("difficultyHint")}>
+          <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{t("difficulty")}</span>
+          {/* Glass segmented control: each level shows its meter and how many videos it has */}
+          <div className="glass-segmented">
+            {[null, 1, 2, 3, 4, 5].map((level) => {
+              const count = level === null ? videos.length : difficultyCounts[level - 1];
+              const active = difficultyFilter === level;
+              return (
+                <button
+                  key={level ?? "all"}
+                  type="button"
+                  onClick={() => setDifficultyFilter(level)}
+                  disabled={count === 0}
+                  className="glass-segmented-item disabled:opacity-35 disabled:cursor-not-allowed"
+                  data-active={active}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="difficulty-filter"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="glass-segmented-pill"
+                    />
+                  )}
+                  <span className="relative inline-flex items-center gap-1.5">
+                    {level !== null && <DifficultyMeter level={level} />}
+                    {level === null ? t("all") : t("difficultyLevel", { level })}
+                    <span className="text-[11px] tabular-nums opacity-60">{count}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
