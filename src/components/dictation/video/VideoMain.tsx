@@ -707,12 +707,13 @@ const VideoMain: React.ForwardRefRenderFunction<
     stopCurrentSentence,
   ]);
 
-  // Go to a sentence the user picked (from the vocabulary modal) and play it
+  // Go to a sentence the user picked (from the vocabulary modal). It is not played: the user
+  // asked for the sentence, not for audio, and can press play once there.
   jumpToSentenceRef.current = (index: number) => {
-    if (!playbackController || index < 0 || index >= transcript.length) return;
+    if (index < 0 || index >= transcript.length) return;
     stopCurrentSentence();
     setCurrentSentenceIndex(index);
-    playSentence(transcript[index]);
+    playerRef.current?.seekTo(transcript[index].start, true);
     lastActivityRef.current = Date.now();
   };
 
@@ -2022,9 +2023,9 @@ const VideoMain: React.ForwardRefRenderFunction<
         <div className="flex justify-between w-full max-w-7xl h-full">
           <div
             ref={desktopLeftRef}
-            className="flex-1 flex flex-col pr-5 py-4 max-w-2xl h-full overflow-y-auto hide-scrollbar"
+            className="flex-1 flex flex-col items-center justify-center gap-3 pr-5 py-4 max-w-2xl h-full min-h-0 overflow-hidden"
           >
-            <div className="w-full max-w-xl mb-4 mt-auto">
+            <div className="w-full max-w-xl flex-shrink-0 min-h-0 flex flex-col gap-2">
               {/* Desktop quota info */}
               {quotaInfo &&
                 quotaInfo.limit !== -1 && (
@@ -2045,12 +2046,12 @@ const VideoMain: React.ForwardRefRenderFunction<
                 )}
 
               {videoTitle && (
-                <h1 className="text-xl font-bold mb-3 text-gray-800 dark:text-gray-200 line-clamp-2">
+                <h1 className="flex-shrink-0 text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200 line-clamp-1">
                   {videoTitle}
                 </h1>
               )}
 
-              <div className="relative">
+              <div className="relative min-h-0">
                 {channelId && videoId && !isLoadingTranscript && (
                   <InsightsPanel
                     channelId={channelId}
@@ -2059,7 +2060,9 @@ const VideoMain: React.ForwardRefRenderFunction<
                     onChange={setInsights}
                   />
                 )}
-              <div className="relative pt-[56.25%] bg-black rounded-lg overflow-hidden">
+              {/* The player keeps its 16:9 shape but is capped by the viewport height, so the
+                  answer box below it never needs scrolling */}
+              <div className="relative aspect-video w-full max-h-[min(45vh,20rem)] mx-auto bg-black rounded-xl overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-full z-20" />
                 <YouTube
                   videoId={videoId}
@@ -2071,7 +2074,7 @@ const VideoMain: React.ForwardRefRenderFunction<
               </div>
               </div>
             </div>
-            <div className="w-full max-w-xl space-y-4 mb-auto">
+            <div className="w-full max-w-xl flex-shrink-0 space-y-3">
               <div className="flex justify-center space-x-4">
                 <button
                   onClick={() => {
@@ -2079,7 +2082,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                     playPreviousSentence();
                   }}
                   disabled={currentSentenceIndex === 0}
-                  className="p-3 w-12 h-12 rounded-full bg-gray-300 hover:bg-gray-400 disabled:bg-gray-200 text-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 dark:disabled:bg-gray-800 dark:text-gray-300 transition duration-300 ease-in-out shadow-md flex items-center justify-center"
+                  className="glass-round-btn"
                 >
                   <StepBackwardOutlined className="text-lg" />
                 </button>
@@ -2092,7 +2095,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                       playCurrentSentence();
                     }
                   }}
-                  className="p-3 w-12 h-12 rounded-full bg-gray-300 hover:bg-gray-400 text-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-300 transition duration-300 ease-in-out shadow-md flex items-center justify-center"
+                  className="glass-round-btn"
                 >
                   {isVideoPlaying ? (
                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -2110,7 +2113,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                     playNextSentence();
                   }}
                   disabled={currentSentenceIndex === transcript.length - 1}
-                  className="p-3 w-12 h-12 rounded-full bg-gray-300 hover:bg-gray-400 disabled:bg-gray-200 text-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 dark:disabled:bg-gray-800 dark:text-gray-300 transition duration-300 ease-in-out shadow-md flex items-center justify-center"
+                  className="glass-round-btn"
                 >
                   <StepForwardOutlined className="text-lg" />
                 </button>
@@ -2189,12 +2192,11 @@ const VideoMain: React.ForwardRefRenderFunction<
                                       item.transcript
                                     ).transcriptResult.map(
                                       (word, wordIndex) => (
-                                        <span
-                                          key={wordIndex}
-                                          className={`${GRADE_HIGHLIGHT[word.status]} px-1 py-0.5 rounded`}
-                                        >
-                                          {word.word}{" "}
-                                        </span>
+                                        <React.Fragment key={wordIndex}>
+                                          <span className={`${GRADE_HIGHLIGHT[word.status]} px-1 py-0.5 rounded`}>
+                                            {word.word}
+                                          </span>{" "}
+                                        </React.Fragment>
                                       )
                                     )}
                                   </p>
@@ -2206,12 +2208,9 @@ const VideoMain: React.ForwardRefRenderFunction<
                                         item.transcript
                                       ).originalInputResult.map(
                                         (word, wordIndex) => (
-                                          <span
-                                            key={wordIndex}
-                                            className={GRADE_TEXT[word.status]}
-                                          >
-                                            {word.word}{" "}
-                                          </span>
+                                          <React.Fragment key={wordIndex}>
+                                            <span className={GRADE_TEXT[word.status]}>{word.word}</span>{" "}
+                                          </React.Fragment>
                                         )
                                       )}
                                   </p>
@@ -2224,6 +2223,19 @@ const VideoMain: React.ForwardRefRenderFunction<
                             </div>
                             {revealedSentences.includes(index) && (
                               <div className="flex-shrink-0 flex flex-col items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    lastActivityRef.current = Date.now();
+                                    stopCurrentSentence();
+                                    setCurrentSentenceIndex(index);
+                                    playSentence(transcript[index]);
+                                  }}
+                                  title={t("playThisSentence")}
+                                  className="w-7 h-7 rounded-full flex items-center justify-center text-blue-600 bg-blue-500/10 hover:bg-blue-500/20 dark:text-blue-300 dark:bg-blue-400/15 dark:hover:bg-blue-400/25 transition-colors"
+                                >
+                                  <PlayCircleOutlined />
+                                </button>
                                 {sentenceInsightButton(index)}
                                 <ProgressCircle
                                   percentage={

@@ -63,7 +63,7 @@ const UserProgress: React.FC = () => {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-full">
-        <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 md:h-20 md:w-20 border-2 border-blue-500/20 border-t-blue-500"></div>
       </div>
     );
   }
@@ -84,7 +84,7 @@ const UserProgress: React.FC = () => {
       ) : (
         <>
           <Sider
-            className="modern-sider shadow-xl border-r border-slate-300 dark:border-slate-600"
+            className="modern-sider"
             width={200}
             style={{
               overflow: "hidden",
@@ -92,26 +92,6 @@ const UserProgress: React.FC = () => {
             }}
           >
             {/* Background Pattern */}
-            <div className="sider-pattern"></div>
-
-            {/* Floating Elements */}
-            <div className="absolute inset-0 pointer-events-none">
-              {[...Array(2)].map((_, i) => (
-                <div
-                  key={i}
-                  className="sider-floating-element"
-                  style={{
-                    width: `${8 + i * 3}px`,
-                    height: `${8 + i * 3}px`,
-                    left: `${20 + i * 50}%`,
-                    top: `${20 + i * 40}%`,
-                    animationDelay: `${i * 1.5}s`,
-                    animationDuration: `${5 + i * 0.5}s`,
-                  }}
-                />
-              ))}
-            </div>
-
             <div className="flex-1 overflow-y-auto custom-scrollbar relative z-10" style={{ height: 'calc(100% - 2rem)', padding: '1rem 0' }}>
               <Menu
                 mode="inline"
@@ -133,7 +113,7 @@ const UserProgress: React.FC = () => {
               </Menu>
             </div>
           </Sider>
-          <Content className="overflow-hidden bg-transparent bg-gradient-to-br from-gray-200 via-gray-100 to-white dark:bg-gradient-to-br dark:from-gray-900 dark:via-gray-800 dark:to-gray-700">
+          <Content className="overflow-hidden bg-transparent">
             <ScrollableContainer className="h-full overflow-y-auto custom-scrollbar">
               <VideoCardGrid>
                 {filteredVideos.map((video) => (

@@ -1,5 +1,5 @@
 import React from "react";
-import { Slider, Select, Card, Typography, Tag, Tooltip } from "antd";
+import { Slider, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
 import { ShortcutKeys } from "@/utils/type";
 import {
@@ -9,8 +9,6 @@ import {
   KeyOutlined,
   InfoCircleOutlined,
 } from "@ant-design/icons";
-
-const { Text } = Typography;
 
 interface SettingsProps {
   playbackSpeed: number;
@@ -105,137 +103,94 @@ const Settings: React.FC<SettingsProps> = ({
   // Remove handleKeyCapture - let parent component handle all keyboard events
 
   return (
-    <div className="space-y-4 p-3 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg shadow-md">
-      {/* Playback Speed */}
+    <div className="space-y-6">
+      {/* Playback speed */}
       <div>
-        <h6 className="text-sm font-semibold mb-2 text-gray-800 dark:text-gray-200">
-          {t("playbackSpeed")}
-        </h6>
-        <div className="px-2">
-          <Slider
-            min={0.5}
-            max={2}
-            step={0.1}
-            value={playbackSpeed}
-            onChange={handleSpeedChange}
-            className="custom-slider"
-            tooltip={{ formatter: (value) => `${value}x` }}
-          />
-          <div className="flex justify-between text-xs text-gray-500 mt-1">
-            <span>0.5x</span>
-            <span className="font-medium">{playbackSpeed}x</span>
-            <span>2.0x</span>
-          </div>
+        <div className="flex items-baseline justify-between mb-1">
+          <h6 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t("playbackSpeed")}</h6>
+          <span className="text-sm font-semibold tabular-nums text-indigo-600 dark:text-indigo-300">
+            {playbackSpeed}x
+          </span>
+        </div>
+        <Slider
+          min={0.5}
+          max={2}
+          step={0.1}
+          value={playbackSpeed}
+          onChange={handleSpeedChange}
+          tooltip={{ formatter: (value) => `${value}x` }}
+        />
+        <div className="flex justify-between text-xs text-gray-400 dark:text-gray-500 -mt-1">
+          <span>0.5x</span>
+          <span>2.0x</span>
         </div>
       </div>
 
-      {/* Auto Repeat */}
+      {/* Auto repeat */}
       <div>
-        <h6 className="text-sm font-semibold mb-2 text-gray-800 dark:text-gray-200">
-          {t("autoRepeat")}
-        </h6>
-        <Select
-          value={autoRepeat}
-          onChange={handleAutoRepeatChange}
-          className="w-full"
-          size="middle"
-        >
-          <Select.Option value={0}>{t("off") || "Off"}</Select.Option>
-          <Select.Option value={1}>{t("onceTime") || "1 time"}</Select.Option>
-          <Select.Option value={2}>
-            {t("twiceTimes") || "2 times"}
-          </Select.Option>
-          <Select.Option value={3}>
-            {t("threeTimes") || "3 times"}
-          </Select.Option>
-        </Select>
+        <h6 className="text-sm font-semibold mb-2 text-gray-800 dark:text-gray-200">{t("autoRepeat")}</h6>
+        <div className="glass-segmented w-full !flex">
+          {[0, 1, 2, 3].map((times) => (
+            <button
+              key={times}
+              type="button"
+              onClick={() => handleAutoRepeatChange(times)}
+              className="glass-segmented-item flex-1"
+              data-active={autoRepeat === times}
+            >
+              {times === 0 ? t("off") : t(["onceTime", "twiceTimes", "threeTimes"][times - 1])}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Shortcut Keys */}
+      {/* Shortcuts */}
       <div>
-        <div className="flex items-center gap-2 mb-3">
-          <h6 className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-            {t("shortcutKeys")}
-          </h6>
-          <Tooltip
-            title={
-              t("shortcutKeysHelp") ||
-              "Click a button below, then press any key to set the shortcut"
-            }
-          >
+        <div className="flex items-center gap-2 mb-2">
+          <h6 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t("shortcutKeys")}</h6>
+          <Tooltip title={t("shortcutKeysHelp")}>
             <InfoCircleOutlined className="text-gray-400 text-xs" />
           </Tooltip>
         </div>
 
-        {/* 设置提示 */}
-        {settingShortcut && (
-          <div className="mb-2 px-2 py-1.5 bg-blue-100 dark:bg-blue-900/30 border border-blue-300 dark:border-blue-700 rounded text-center">
-            <div className="flex items-center justify-center gap-1.5">
-              <KeyOutlined className="text-blue-600 dark:text-blue-400 text-xs" />
-              <Text className="text-blue-800 dark:text-blue-200 text-xs font-medium">
-                {t("pressAnyKeyToSet") || "Press any key to set shortcut for"}{" "}
-                <strong>{t(settingShortcut)}</strong>
-              </Text>
-            </div>
-          </div>
-        )}
-
         <div className="space-y-2">
-          {Object.entries(shortcuts).map(([key, value]) => (
-            <Card
-              key={key}
-              size="small"
-              className={`cursor-pointer transition-all duration-200 hover:shadow-sm border ${
-                settingShortcut === key
-                  ? "border-blue-400 bg-blue-50 dark:bg-blue-900/30 shadow-sm"
-                  : "border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 bg-white dark:bg-gray-800"
-              }`}
-              onClick={() => handleShortcutClick(key)}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="text-lg text-gray-600 dark:text-gray-400">
-                    {getShortcutIcon(key)}
-                  </div>
-                  <div>
-                    <div className="font-medium text-gray-800 dark:text-gray-200">
-                      {t(key)}
-                    </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">
-                      {getShortcutDescription(key, t)}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {settingShortcut === key ? (
-                    <Tag color="blue" className="animate-pulse">
-                      {t("pressKey") || "Press key..."}
-                    </Tag>
-                  ) : (
-                    <Tag
-                      color="default"
-                      className="font-mono text-sm px-3 py-1"
-                      style={{ minWidth: "60px", textAlign: "center" }}
-                    >
-                      {value
-                        ? keyCodeToDisplayName(value)
-                        : t("notSet") || "Not set"}
-                    </Tag>
-                  )}
-                </div>
-              </div>
-            </Card>
-          ))}
+          {Object.entries(shortcuts).map(([key, value]) => {
+            const setting = settingShortcut === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => handleShortcutClick(key)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-300 border ${
+                  setting
+                    ? "border-indigo-400 bg-indigo-500/10 dark:border-indigo-500 dark:bg-indigo-400/10"
+                    : "border-transparent bg-gray-900/[0.04] hover:bg-gray-900/[0.07] dark:bg-white/5 dark:hover:bg-white/10"
+                }`}
+              >
+                <span className="text-base text-gray-400 dark:text-gray-500">{getShortcutIcon(key)}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-medium text-gray-800 dark:text-gray-100">{t(key)}</span>
+                  <span className="block text-xs text-gray-500 dark:text-gray-400">
+                    {getShortcutDescription(key, t)}
+                  </span>
+                </span>
+                {setting ? (
+                  <span className="flex-shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium text-indigo-600 bg-indigo-500/15 dark:text-indigo-200 animate-pulse">
+                    {t("pressKey")}
+                  </span>
+                ) : (
+                  <kbd className="flex-shrink-0 min-w-[56px] text-center px-2.5 py-1 rounded-lg border border-gray-300 border-b-2 bg-white text-xs font-sans font-medium text-gray-600 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200">
+                    {value ? keyCodeToDisplayName(value) : t("notSet")}
+                  </kbd>
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        {/* 快捷键说明 */}
-        <div className="mt-2 px-2 py-1.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded">
-          <Text className="text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
-            <strong>{t("tip") || "Tip"}:</strong>{" "}
-            {t("shortcutKeysTip") ||
-              "These shortcuts work when the video player is active. You can use any key combination including Ctrl, Alt, Shift, function keys, or single keys."}
-          </Text>
-        </div>
+        <p className="mt-3 text-xs leading-relaxed text-amber-700 dark:text-amber-300/90">
+          <strong>{t("tip")}:</strong> {t("shortcutKeysTip")}
+        </p>
       </div>
     </div>
   );

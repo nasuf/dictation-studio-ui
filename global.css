@@ -3769,3 +3769,287 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 .dark .modern-sider .custom-scrollbar:hover::-webkit-scrollbar-thumb {
   background-color: rgb(148 163 184 / 0.4);
 }
+
+/* Segmented filter in glass: a recessed track with a floating pill */
+.glass-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgb(15 23 42 / 0.05);
+  border: 1px solid rgb(var(--glass-border) / 0.4);
+}
+
+.dark .glass-segmented {
+  background: rgb(0 0 0 / 0.25);
+  border-color: rgb(255 255 255 / 0.08);
+}
+
+.glass-segmented-item {
+  position: relative;
+  padding: 5px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #6b7280;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.dark .glass-segmented-item {
+  color: #9ca3af;
+}
+
+.glass-segmented-item:hover:not(:disabled):not([data-active="true"]) {
+  color: #374151;
+}
+
+.dark .glass-segmented-item:hover:not(:disabled):not([data-active="true"]) {
+  color: #e5e7eb;
+}
+
+.glass-segmented-item[data-active="true"] {
+  color: #4338ca;
+}
+
+.dark .glass-segmented-item[data-active="true"] {
+  color: #c7d2fe;
+}
+
+.glass-segmented-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.glass-segmented-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 1px 2px rgb(var(--glass-shadow) / 0.08), 0 4px 10px -6px rgb(var(--glass-shadow) / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.7);
+}
+
+.dark .glass-segmented-pill {
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+
+/* ---------------------------------------------------------------------------
+   Sidebar, final pass. In dark mode the old grey text on a blue-tinted page
+   read as blurred, so labels are brighter, the selected row is a clear raised
+   surface, and the search field has a defined edge instead of a faint wash.
+   Used by every sidebar: dictation, profile, admin and the progress page.
+   --------------------------------------------------------------------------- */
+.dark .modern-sider .ant-menu-item.modern-menu-item-sider,
+.dark .modern-menu-item-sider {
+  color: #cbd5e1 !important;
+}
+
+.dark .modern-menu-item-sider .anticon {
+  color: #94a3b8;
+}
+
+.dark .modern-menu-item-sider:hover {
+  background: rgb(148 163 184 / 0.14) !important;
+  color: #ffffff !important;
+}
+
+.dark .modern-menu-item-sider.ant-menu-item-selected {
+  background: rgb(99 102 241 / 0.22) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 1px rgb(129 140 248 / 0.35);
+}
+
+.dark .modern-menu-item-sider.ant-menu-item-selected .anticon {
+  color: #a5b4fc;
+}
+
+/* Search field */
+.sider-search {
+  background: rgb(15 23 42 / 0.05);
+  border-color: rgb(15 23 42 / 0.08);
+}
+
+.dark .sider-search {
+  background: rgb(148 163 184 / 0.1);
+  border-color: rgb(148 163 184 / 0.18);
+}
+
+.dark .sider-search:hover {
+  background: rgb(148 163 184 / 0.16);
+}
+
+.dark .sider-search:focus-within {
+  background: rgb(15 23 42 / 0.6);
+  border-color: rgb(129 140 248 / 0.7);
+}
+
+.sider-search-icon,
+.dark .sider-search-icon {
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.dark .sider-search:focus-within .sider-search-icon {
+  color: #a5b4fc;
+}
+
+.dark .sider-search input::placeholder {
+  color: #94a3b8;
+}
+
+/* Channel and video thumbnails in the list */
+.modern-menu-item-sider img {
+  box-shadow: 0 0 0 1px rgb(var(--glass-border) / 0.3);
+}
+
+.dark .sider-progress {
+  background: rgb(148 163 184 / 0.3);
+}
+
+/* The progress page builds its own sider: give it the same treatment */
+.sider-pattern,
+.sider-floating-element {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Header controls must not move on hover: the language and avatar buttons sit
+   in a row, and lifting one shifted the eye away from the label being read.
+   --------------------------------------------------------------------------- */
+.modern-button:hover,
+.dark .modern-button:hover,
+.modern-button:active {
+  transform: none;
+}
+
+.modern-button-transparent:hover,
+.dark .modern-button-transparent:hover {
+  background: rgb(99 102 241 / 0.12) !important;
+  color: #4338ca !important;
+}
+
+.dark .modern-button-transparent:hover {
+  color: #c7d2fe !important;
+}
+
+/* Select fields and their dropdowns (dictation language, and any other) */
+.ant-select-single .ant-select-selector {
+  height: 38px !important;
+}
+
+.ant-select-single .ant-select-selector .ant-select-selection-item,
+.ant-select-single .ant-select-selector .ant-select-selection-placeholder {
+  line-height: 36px !important;
+}
+
+.dark .ant-select:not(.ant-select-disabled) .ant-select-selector {
+  background: rgb(148 163 184 / 0.12) !important;
+  border-color: rgb(148 163 184 / 0.22) !important;
+  color: #e5e7eb;
+}
+
+.dark .ant-select .ant-select-selection-item {
+  color: #f3f4f6;
+}
+
+.dark .ant-select .ant-select-arrow {
+  color: #94a3b8;
+}
+
+.ant-select:not(.ant-select-disabled):hover .ant-select-selector {
+  border-color: rgb(99 102 241 / 0.6) !important;
+}
+
+.ant-select-focused:not(.ant-select-disabled) .ant-select-selector {
+  box-shadow: 0 0 0 3px rgb(99 102 241 / 0.15) !important;
+}
+
+.ant-select-dropdown {
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: 0 24px 48px -20px rgb(var(--glass-shadow) / 0.45), inset 0 1px 0 rgb(var(--glass-highlight) / 0.25);
+  padding: 4px;
+}
+
+.ant-select-dropdown .ant-select-item {
+  border-radius: 10px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dark .ant-select-dropdown .ant-select-item {
+  color: #e5e7eb;
+}
+
+.ant-select-dropdown .ant-select-item-option-active:not(.ant-select-item-option-selected) {
+  background: rgb(99 102 241 / 0.1) !important;
+}
+
+.ant-select-dropdown .ant-select-item-option-selected {
+  background: rgb(99 102 241 / 0.16) !important;
+  color: #4338ca !important;
+  font-weight: 600;
+}
+
+.dark .ant-select-dropdown .ant-select-item-option-selected {
+  color: #c7d2fe !important;
+}
+
+/* The settings modal: plain sections on the modal's own glass, no inner boxes */
+.settings-modal .ant-modal-body {
+  padding-top: 4px;
+}
+
+.settings-modal .ant-slider-track {
+  background: linear-gradient(90deg, #6366f1, #3b82f6);
+}
+
+.settings-modal .ant-slider-handle::after {
+  box-shadow: 0 0 0 2px #6366f1 !important;
+}
+
+/* Round playback buttons under the player */
+.glass-round-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  color: #374151;
+  background: rgb(var(--glass-tint) / 0.7);
+  backdrop-filter: blur(14px) saturate(170%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: inset 0 1px 0 rgb(var(--glass-highlight) / 0.35), 0 4px 12px -6px rgb(var(--glass-shadow) / 0.25);
+  transition: background-color 0.25s ease, box-shadow 0.3s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.2s ease;
+}
+
+.dark .glass-round-btn {
+  color: #e5e7eb;
+  background: rgb(148 163 184 / 0.14);
+  border-color: rgb(148 163 184 / 0.22);
+}
+
+.glass-round-btn:not(:disabled):hover {
+  color: #4338ca;
+  background: rgb(var(--glass-tint) / 0.95);
+  box-shadow: inset 0 1px 0 rgb(var(--glass-highlight) / 0.5), 0 10px 22px -10px rgb(99 102 241 / 0.45);
+}
+
+.dark .glass-round-btn:not(:disabled):hover {
+  color: #c7d2fe;
+  background: rgb(148 163 184 / 0.22);
+}
+
+.glass-round-btn:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.glass-round-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

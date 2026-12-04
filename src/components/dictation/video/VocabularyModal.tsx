@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from "react";
-import { Button, Checkbox, Empty, Modal, Segmented, Tag, message } from "antd";
+import React, { useEffect, useMemo, useState } from "react";
+import { Button, Checkbox, Empty, Modal, Tag, message } from "antd";
 import { BookOutlined, LockOutlined, PlayCircleOutlined, RobotOutlined } from "@ant-design/icons";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import { setMissedWords } from "@/redux/userSlice";
+import { GlossaryEntry } from "@/utils/type";
 import { VocabularyContext } from "./VideoMain";
 import { UpgradeLink } from "./InsightsPanel";
 
@@ -37,10 +38,11 @@ interface Entry {
 
 type Filter = "all" | "key" | "missed";
 
-// Collect the video's vocabulary: the AI's key words for the whole video first, then the words
-// from each sentence's analysis, deduplicated, each tagged with where it appears and whether
-// the user's answer for that sentence missed it.
+// Collect the video's vocabulary from the sentences the user has already dictated: jumping to a
+// sentence that is still blurred would tell them nothing, and a word from a sentence they have
+// not reached would give the answer away.
 const collect = ({ insights, sentences }: VocabularyContext): Entry[] => {
+  const answered = (index: number | undefined) => index !== undefined && !!sentences[index]?.answered;
   const missed = new Set<string>();
   sentences.forEach((sentence) => sentence.missed.forEach((word) => missed.add(bare(word))));
   const entries = new Map<string, Entry>();
@@ -59,21 +61,25 @@ const collect = ({ insights, sentences }: VocabularyContext): Entry[] => {
     }
     entries.set(id, { ...entry, missed: missed.has(id) });
   };
+  // A key word for the whole video belongs to the first dictated sentence that contains it
   const sentenceOf = (word: string) => {
     const id = bare(word);
-    const index = sentences.findIndex((sentence) =>
-      sentence.transcript.toLowerCase().split(/\s+/).some((token) => bare(token) === id)
+    const index = sentences.findIndex(
+      (sentence) =>
+        sentence.answered && sentence.transcript.toLowerCase().split(/\s+/).some((token) => bare(token) === id)
     );
     return index === -1 ? undefined : index;
   };
-  insights?.overview?.key_vocabulary?.forEach((v) =>
-    add({ word: v.word, meaning_zh: v.meaning_zh, key: true, sentence: sentenceOf(v.word) })
-  );
-  insights?.sentences?.forEach((sentence, index) =>
+  insights?.overview?.key_vocabulary?.forEach((v) => {
+    const sentence = sentenceOf(v.word);
+    if (sentence !== undefined) add({ word: v.word, meaning_zh: v.meaning_zh, key: true, sentence });
+  });
+  insights?.sentences?.forEach((sentence, index) => {
+    if (!answered(index)) return;
     sentence?.words.forEach((w) =>
       add({ word: w.word, meaning_zh: w.meaning_zh, ipa: w.ipa, reading: w.reading, pos: w.pos, key: false, sentence: index })
-    )
-  );
+    );
+  });
   // Words the user missed that the AI didn't explain still belong in the list
   sentences.forEach((sentence, index) =>
     sentence.missed.forEach((word) => {
@@ -108,13 +114,41 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
     [visible]
   );
   const entries = useMemo(() => (context ? collect(context) : []), [context]);
+
+  // Words the user missed that the AI never explained here: look them up in the glossary, which
+  // covers every word explained anywhere in the library.
+  const [glossary, setGlossary] = useState<Record<string, GlossaryEntry>>({});
+  const [lockedWords, setLockedWords] = useState<string[]>([]);
+  const unexplained = entries.filter((entry) => !entry.meaning_zh).map((entry) => entry.word);
+  const missingKey = unexplained.join(" ");
+  useEffect(() => {
+    if (!visible || !missingKey) return;
+    let cancelled = false;
+    api
+      .getWordGlossary(missingKey.split(" "))
+      .then((response) => {
+        if (cancelled) return;
+        setGlossary(response.data.entries ?? {});
+        setLockedWords(response.data.locked ?? []);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, missingKey]);
+  const explain = (entry: Entry) => {
+    if (entry.meaning_zh) return entry;
+    const found = glossary[entry.word];
+    if (!found) return entry;
+    return { ...entry, meaning_zh: found.meaning_zh, ipa: entry.ipa ?? found.ipa, pos: entry.pos ?? found.pos };
+  };
   const answered = context?.sentences.some((sentence) => sentence.answered) ?? false;
   const locked = !!context?.insights && !context.insights.access?.full;
   const missedCount = entries.filter((e) => e.missed).length;
 
-  const shown = entries.filter((entry) =>
-    filter === "key" ? entry.key : filter === "missed" ? entry.missed : true
-  );
+  const shown = entries
+    .filter((entry) => (filter === "key" ? entry.key : filter === "missed" ? entry.missed : true))
+    .map(explain);
   const allSelected = shown.length > 0 && shown.every((entry) => selected.includes(entry.word));
 
   const save = async () => {
@@ -166,16 +200,34 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
       ) : (
         <>
           <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-            <Segmented
-              size="small"
-              value={filter}
-              onChange={(value) => setFilter(value as Filter)}
-              options={[
-                { label: t("vocabularyAll", { count: entries.length }), value: "all" },
-                { label: t("vocabularyKey"), value: "key" },
-                { label: t("vocabularyMissed", { count: missedCount }), value: "missed", disabled: !answered },
-              ]}
-            />
+            {/* Glass segmented control: the selected pill slides between the options */}
+            <div className="glass-segmented">
+              {(
+                [
+                  { value: "all", label: t("vocabularyAll", { count: entries.length }), disabled: false },
+                  { value: "key", label: t("vocabularyKey"), disabled: false },
+                  { value: "missed", label: t("vocabularyMissed", { count: missedCount }), disabled: !answered },
+                ] as { value: Filter; label: string; disabled: boolean }[]
+              ).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  disabled={option.disabled}
+                  onClick={() => setFilter(option.value)}
+                  className="glass-segmented-item"
+                  data-active={filter === option.value}
+                >
+                  {filter === option.value && (
+                    <motion.span
+                      layoutId="vocabulary-filter"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="glass-segmented-pill"
+                    />
+                  )}
+                  <span className="relative">{option.label}</span>
+                </button>
+              ))}
+            </div>
             <Checkbox
               checked={allSelected}
               onChange={(event) =>
@@ -233,6 +285,11 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
                     </div>
                     {entry.meaning_zh ? (
                       <p className="mt-0.5 text-sm text-gray-700 dark:text-gray-300">{entry.meaning_zh}</p>
+                    ) : lockedWords.includes(entry.word) ? (
+                      <p className="mt-0.5 text-sm text-gray-400 dark:text-gray-500">
+                        <LockOutlined className="mr-1" />
+                        {t("vocabularyMeaningLocked")} <UpgradeLink />
+                      </p>
                     ) : (
                       <p className="mt-0.5 text-sm text-gray-400 dark:text-gray-500">{t("vocabularyNoMeaning")}</p>
                     )}

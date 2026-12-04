@@ -30,39 +30,44 @@ interface ScrollingTextProps {
   text: string;
   className?: string;
   title?: string;
+  // The selected item reveals its full title once without the user having to hover
+  autoScroll?: boolean;
 }
 
-const ScrollingText: React.FC<ScrollingTextProps> = ({ text, className = "", title }) => {
-  const [isHovered, setIsHovered] = useState(false);
-  const [shouldScroll, setShouldScroll] = useState(false);
+// A title too long for the sidebar. The selected one scrolls to its end once, so the user can
+// read the video they are on; the rest scroll on hover. Neither loops.
+const ScrollingText: React.FC<ScrollingTextProps> = ({ text, className = "", title, autoScroll = false }) => {
+  const [shift, setShift] = useState(0);
   const textRef = React.useRef<HTMLDivElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
+  const overflow = () => {
+    const overflowBy = (textRef.current?.scrollWidth ?? 0) - (containerRef.current?.clientWidth ?? 0);
+    return overflowBy > 2 ? overflowBy : 0;
+  };
+
+  // The selected item scrolls once, shortly after it becomes selected, then stays put
   useEffect(() => {
-    if (textRef.current && containerRef.current) {
-      const isOverflowing = textRef.current.scrollWidth > containerRef.current.clientWidth;
-      setShouldScroll(isOverflowing);
+    if (!autoScroll) {
+      setShift(0);
+      return;
     }
-  }, [text]);
+    const start = window.setTimeout(() => setShift(overflow()), 700);
+    return () => window.clearTimeout(start);
+  }, [autoScroll, text]);
 
   return (
-    <div 
+    <div
       ref={containerRef}
       className={`relative overflow-hidden ${className}`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseEnter={() => !autoScroll && setShift(overflow())}
+      onMouseLeave={() => !autoScroll && setShift(0)}
       title={title || text}
     >
       <div
         ref={textRef}
-        className={`whitespace-nowrap transition-transform duration-[2000ms] ease-linear ${
-          !isHovered ? 'truncate' : ''
-        }`}
-        style={{
-          transform: isHovered && shouldScroll 
-            ? `translateX(calc(${containerRef.current?.clientWidth || 0}px - 100%))` 
-            : 'translateX(0)'
-        }}
+        className="whitespace-nowrap transition-transform ease-linear"
+        style={{ transform: `translateX(-${shift}px)`, transitionDuration: shift ? "2000ms" : "400ms" }}
       >
         {text}
       </div>
@@ -636,7 +641,11 @@ const AppSider: React.FC<AppSiderProps> = ({
               </svg>
             </div>
             <span className="flex-1 min-w-0">
-              <ScrollingText text={video.title} title={video.title} />
+              <ScrollingText
+                text={video.title}
+                title={video.title}
+                autoScroll={selectedKeys[0] === video.video_id}
+              />
               {progressPercentage > 0 && (
                 <span className="sider-progress">
                   <span

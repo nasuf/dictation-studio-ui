@@ -221,7 +221,7 @@ const AnswerComposer: React.FC<Props> = ({
     <div>
       <div className={`glass rounded-2xl transition-all duration-300 ${cardState}`}>
         {voice.live ? (
-          <div className="min-h-[96px] max-h-[160px] overflow-y-auto hide-scrollbar px-6 py-4 text-base leading-relaxed text-center break-words">
+          <div className="min-h-[72px] max-h-[140px] overflow-y-auto hide-scrollbar px-6 py-3 text-base leading-relaxed text-center break-words">
             {value ? (
               <span className="text-gray-900 dark:text-gray-100">{value}</span>
             ) : (
@@ -237,7 +237,7 @@ const AnswerComposer: React.FC<Props> = ({
             onCompositionStart={onCompositionStart}
             onCompositionEnd={onCompositionEnd}
             placeholder={t("inputPlaceHolder")}
-            className={`dictation-textarea block w-full min-h-[96px] bg-transparent text-base leading-relaxed text-center px-6 py-4 rounded-t-xl border-0 focus:ring-0 focus:outline-none dark:text-white resize-none whitespace-pre-wrap break-words overflow-auto ${
+            className={`dictation-textarea block w-full min-h-[72px] bg-transparent text-base leading-relaxed text-center px-6 py-3 rounded-t-xl border-0 focus:ring-0 focus:outline-none dark:text-white resize-none whitespace-pre-wrap break-words overflow-auto ${
               showScrollbar ? "" : "hide-scrollbar"
             }`}
           />
