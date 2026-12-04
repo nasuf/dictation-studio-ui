@@ -48,6 +48,8 @@ import UserVideoErrorReports from "@/components/profile/VideoErrorReports";
 import Reward from "@/components/profile/Reward";
 import RandomVideoModal from "@/components/RandomVideoModal";
 
+const DEFAULT_SHORTCUTS = { repeat: "Tab", prev: "ControlLeft", next: "Enter" };
+
 const { Content } = Layout;
 
 interface AppContentProps {
@@ -140,6 +142,9 @@ const AppContent: React.FC<AppContentProps> = ({
 
   // 从Redux中获取用户信息
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  // The settings modal reads these straight from the store: values read through the video's
+  // ref during this render are one change behind
+  const dictationConfig = userInfo?.dictation_config;
 
   const isChannelListPage =
     location.pathname === "/" ||
@@ -754,23 +759,11 @@ const AppContent: React.FC<AppContentProps> = ({
         <SettingsModal
           visible={isSettingsModalVisible}
           onClose={() => setIsSettingsModalVisible(false)}
-          playbackSpeed={videoMainRef.current.getSettings().playbackSpeed}
-          autoRepeat={videoMainRef.current.getSettings().autoRepeat}
-          shortcuts={videoMainRef.current.getSettings().shortcuts}
-          settingShortcut={videoMainRef.current.getSettings().settingShortcut}
+          playbackSpeed={dictationConfig?.playback_speed || 1}
+          autoRepeat={dictationConfig?.auto_repeat || 0}
+          shortcuts={dictationConfig?.shortcuts || DEFAULT_SHORTCUTS}
           handleSpeedChange={(speed) => videoMainRef.current?.updateSpeedSetting(speed)}
           handleAutoRepeatChange={(repeat) => videoMainRef.current?.updateAutoRepeatSetting(repeat)}
-          handleShortcutSet={(key) => videoMainRef.current?.updateShortcutSetting(key)}
-          handleShortcutKeyPress={(e) => videoMainRef.current?.handleShortcutKeyPress(e)}
-          getCurrent={() => {
-            const { playbackSpeed, autoRepeat, shortcuts } = videoMainRef.current!.getSettings();
-            return { playbackSpeed, autoRepeat, shortcuts };
-          }}
-          onSave={async () => {
-            if (videoMainRef.current) {
-              await videoMainRef.current.saveSettings();
-            }
-          }}
         />
       )}
       <RandomVideoModal

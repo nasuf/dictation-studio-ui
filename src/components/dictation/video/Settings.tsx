@@ -1,7 +1,9 @@
 import React from "react";
-import { Slider, Tooltip } from "antd";
+import { Select, Slider, Tooltip } from "antd";
+import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { ShortcutKeys } from "@/utils/type";
+import { SHORTCUT_OPTIONS, keyCodeToDisplayName, sameKey } from "@/utils/shortcutKeys";
 import {
   PlayCircleOutlined,
   StepBackwardOutlined,
@@ -16,54 +18,9 @@ interface SettingsProps {
   shortcuts: ShortcutKeys;
   handleSpeedChange: (newSpeed: number) => void;
   handleAutoRepeatChange: (value: number) => void;
-  handleShortcutSet: (key: string) => void;
-  settingShortcut: string | null;
+  // Picking a key changes only this draft; the modal applies it when it closes
+  onShortcutsChange: (shortcuts: ShortcutKeys) => void;
 }
-
-// 键码到用户友好名称的映射
-export const keyCodeToDisplayName = (keyCode: string): string => {
-  const keyMap: { [key: string]: string } = {
-    Enter: "Enter",
-    Tab: "Tab",
-    Space: "Space",
-    ControlLeft: "Ctrl",
-    ControlRight: "Ctrl",
-    ShiftLeft: "Shift",
-    ShiftRight: "Shift",
-    AltLeft: "Alt",
-    AltRight: "Alt",
-    MetaLeft: "Cmd",
-    MetaRight: "Cmd",
-    ArrowUp: "↑",
-    ArrowDown: "↓",
-    ArrowLeft: "←",
-    ArrowRight: "→",
-    Escape: "Esc",
-    Backspace: "Backspace",
-    Delete: "Delete",
-    Home: "Home",
-    End: "End",
-    PageUp: "Page Up",
-    PageDown: "Page Down",
-  };
-
-  // 处理字母键
-  if (keyCode.startsWith("Key")) {
-    return keyCode.replace("Key", "");
-  }
-
-  // 处理数字键
-  if (keyCode.startsWith("Digit")) {
-    return keyCode.replace("Digit", "");
-  }
-
-  // 处理F键
-  if (keyCode.startsWith("F") && keyCode.length <= 3) {
-    return keyCode;
-  }
-
-  return keyMap[keyCode] || keyCode;
-};
 
 // 获取快捷键功能的图标
 const getShortcutIcon = (key: string) => {
@@ -91,16 +48,19 @@ const Settings: React.FC<SettingsProps> = ({
   shortcuts,
   handleSpeedChange,
   handleAutoRepeatChange,
-  handleShortcutSet,
-  settingShortcut,
+  onShortcutsChange,
 }) => {
   const { t } = useTranslation();
 
-  const handleShortcutClick = (key: string) => {
-    handleShortcutSet(key);
+  // A key already used by another action trades places with it, so no two actions share a key
+  const pickKey = (action: keyof ShortcutKeys, code: string) => {
+    const next = { ...shortcuts, [action]: code };
+    const other = (Object.keys(shortcuts) as (keyof ShortcutKeys)[]).find(
+      (key) => key !== action && sameKey(shortcuts[key], code)
+    );
+    if (other) next[other] = shortcuts[action];
+    onShortcutsChange(next);
   };
-
-  // Remove handleKeyCapture - let parent component handle all keyboard events
 
   return (
     <div className="space-y-6">
@@ -138,7 +98,16 @@ const Settings: React.FC<SettingsProps> = ({
               className="glass-segmented-item flex-1"
               data-active={autoRepeat === times}
             >
-              {times === 0 ? t("off") : t(["onceTime", "twiceTimes", "threeTimes"][times - 1])}
+              {autoRepeat === times && (
+                <motion.span
+                  layoutId="auto-repeat"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  className="glass-segmented-pill"
+                />
+              )}
+              <span className="relative">
+                {times === 0 ? t("off") : t(["onceTime", "twiceTimes", "threeTimes"][times - 1])}
+              </span>
             </button>
           ))}
         </div>
@@ -148,48 +117,59 @@ const Settings: React.FC<SettingsProps> = ({
       <div>
         <div className="flex items-center gap-2 mb-2">
           <h6 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t("shortcutKeys")}</h6>
-          <Tooltip title={t("shortcutKeysHelp")}>
+          <Tooltip title={t("shortcutKeysPickHelp")}>
             <InfoCircleOutlined className="text-gray-400 text-xs" />
           </Tooltip>
         </div>
 
         <div className="space-y-2">
-          {Object.entries(shortcuts).map(([key, value]) => {
-            const setting = settingShortcut === key;
+          {(Object.keys(shortcuts) as (keyof ShortcutKeys)[]).map((action) => {
+            const value = shortcuts[action];
+            // Keys saved before the list existed stay selectable
+            const codes = SHORTCUT_OPTIONS.some((code) => sameKey(code, value))
+              ? SHORTCUT_OPTIONS
+              : [value, ...SHORTCUT_OPTIONS];
             return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => handleShortcutClick(key)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-300 border ${
-                  setting
-                    ? "border-indigo-400 bg-indigo-500/10 dark:border-indigo-500 dark:bg-indigo-400/10"
-                    : "border-transparent bg-gray-900/[0.04] hover:bg-gray-900/[0.07] dark:bg-white/[0.04] dark:hover:bg-white/[0.08]"
-                }`}
+              <div
+                key={action}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-gray-900/[0.04] dark:bg-white/[0.04]"
               >
-                <span className="text-base text-gray-400 dark:text-gray-500">{getShortcutIcon(key)}</span>
+                <span className="text-base text-gray-400 dark:text-gray-500">{getShortcutIcon(action)}</span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-medium text-gray-800 dark:text-gray-100">{t(key)}</span>
+                  <span className="block text-sm font-medium text-gray-800 dark:text-gray-100">{t(action)}</span>
                   <span className="block text-xs text-gray-500 dark:text-gray-400">
-                    {getShortcutDescription(key, t)}
+                    {getShortcutDescription(action, t)}
                   </span>
                 </span>
-                {setting ? (
-                  <span className="flex-shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium text-indigo-600 bg-indigo-500/15 dark:text-indigo-200 animate-pulse">
-                    {t("pressKey")}
-                  </span>
-                ) : (
-                  <kbd className="flex-shrink-0 min-w-[56px] text-center px-2.5 py-1 rounded-lg border border-gray-300 border-b-2 bg-white text-xs font-sans font-medium text-gray-600 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200">
-                    {value ? keyCodeToDisplayName(value) : t("notSet")}
-                  </kbd>
-                )}
-              </button>
+                <Select
+                  value={codes.find((code) => sameKey(code, value)) ?? value}
+                  onChange={(code) => pickKey(action, code)}
+                  popupMatchSelectWidth={false}
+                  className="w-[132px] flex-shrink-0"
+                  aria-label={t(action)}
+                  options={codes.map((code) => {
+                    const owner = (Object.keys(shortcuts) as (keyof ShortcutKeys)[]).find(
+                      (key) => key !== action && sameKey(shortcuts[key], code)
+                    );
+                    return {
+                      value: code,
+                      label: (
+                        <span className="flex items-center justify-between gap-4">
+                          <span>{keyCodeToDisplayName(code)}</span>
+                          {owner && <span className="text-xs text-gray-400">{t(owner)}</span>}
+                        </span>
+                      ),
+                    };
+                  })}
+                  labelRender={({ value: code }) => keyCodeToDisplayName(String(code))}
+                />
+              </div>
             );
           })}
         </div>
 
         <p className="mt-3 text-xs leading-relaxed text-amber-700 dark:text-amber-300/90">
-          <strong>{t("tip")}:</strong> {t("shortcutKeysTip")}
+          <strong>{t("tip")}:</strong> {t("shortcutKeysApplyOnClose")}
         </p>
       </div>
     </div>

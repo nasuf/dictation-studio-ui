@@ -4,7 +4,7 @@ import { AudioOutlined, InfoCircleOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { ShortcutKeys } from "@/utils/type";
 import { AUTO_SILENCE_MS, VoiceInputQuota, VoiceInputStatus } from "@/hooks/useVoiceInput";
-import { keyCodeToDisplayName } from "./Settings";
+import { keyCodeToDisplayName } from "@/utils/shortcutKeys";
 import { UpgradeLink } from "./InsightsPanel";
 
 const AUTO_INTRO_KEY = "voiceInputAutoIntroSeen";

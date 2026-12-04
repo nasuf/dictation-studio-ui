@@ -19,6 +19,7 @@ import YouTube, { YouTubePlayer } from "react-youtube";
 import { useParams, useNavigate } from "react-router-dom";
 import { DifficultyMeter } from "./VideoCard";
 import ScrollingText from "@/components/ScrollingText";
+import { sameKey } from "@/utils/shortcutKeys";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import {
@@ -26,7 +27,6 @@ import {
   DualProgressBar,
 } from "@/components/dictation/video/Widget";
 import {
-  DictationConfig,
   ProgressData,
   ShortcutKeys,
   TranscriptItem,
@@ -106,17 +106,8 @@ export interface VideoMainRef {
   getVocabulary: () => VocabularyContext;
   removeMissedWord: (word: string) => void;
   resetProgress: (transcriptData?: TranscriptItem[]) => void;
-  getSettings: () => {
-    playbackSpeed: number;
-    autoRepeat: number;
-    shortcuts: ShortcutKeys;
-    settingShortcut: string | null;
-  };
   updateSpeedSetting: (speed: number) => void;
   updateAutoRepeatSetting: (repeat: number) => void;
-  updateShortcutSetting: (key: string) => void;
-  handleShortcutKeyPress: (e: KeyboardEvent) => void;
-  saveSettings: () => Promise<void>;
 }
 
 // Add new interface for video dictation quota
@@ -168,7 +159,6 @@ const VideoMain: React.ForwardRefRenderFunction<
   const lastActivityRef = useRef<number>(Date.now());
   const [isUserTyping, setIsUserTyping] = useState(false);
   const userTypingTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const [settingShortcut, setSettingShortcut] = useState<string | null>(null);
   const activeRepeatTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const playbackSessionIdRef = useRef<number>(0);
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
@@ -1075,17 +1065,8 @@ const VideoMain: React.ForwardRefRenderFunction<
     }),
     removeMissedWord,
     resetProgress,
-    getSettings: () => ({
-      playbackSpeed,
-      autoRepeat,
-      shortcuts,
-      settingShortcut,
-    }),
     updateSpeedSetting: handleSpeedChange,
     updateAutoRepeatSetting: handleAutoRepeatChange,
-    updateShortcutSetting: handleShortcutSet,
-    handleShortcutKeyPress,
-    saveSettings: handleSaveSettings,
   }));
 
   const handleUserInput = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
@@ -1198,26 +1179,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     };
   }, [stopTimer]);
 
-  const handleSaveSettings = async () => {
-    const config: DictationConfig = {
-      playback_speed: playbackSpeed,
-      auto_repeat: autoRepeat,
-      shortcuts: {
-        repeat: shortcuts.repeat,
-        prev: shortcuts.prev,
-        next: shortcuts.next,
-      },
-    };
-
-    try {
-      await api.saveUserConfig({ dictation_config: config });
-      message.success(t("dictationConfigUpdated"));
-    } catch (e) {
-      message.error(t("dictationConfigUpdateFailed"));
-    }
-  };
-
-
   const handleSpeedChange = useCallback(
     (newSpeed: number) => {
       dispatch(setDictationPlaybackSpeed(newSpeed));
@@ -1238,32 +1199,11 @@ const VideoMain: React.ForwardRefRenderFunction<
     [autoRepeat]
   );
 
-  const handleShortcutSet = useCallback(
-    (key: string) => {
-      setSettingShortcut(key);
-    },
-    [shortcuts]
-  );
-
-  const handleShortcutKeyPress = useCallback(
-    (e: KeyboardEvent) => {
-      if (settingShortcut) {
-        e.preventDefault();
-        dispatch(
-          setDictationShortcutKeys({
-            ...userInfo?.dictation_config.shortcuts,
-            [settingShortcut]: e.code || "",
-          })
-        );
-        setSettingShortcut(null);
-      }
-    },
-    [settingShortcut, userInfo?.dictation_config.shortcuts, dispatch]
-  );
-
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!playerRef.current || transcript.length === 0) return;
+      // Keys pressed in a popup (settings, vocabulary) belong to it
+      if ((e.target as Element | null)?.closest?.(".ant-modal-wrap")) return;
 
       // Check if the current focus is on the input field and whether IME is composing
       const activeElement = document.activeElement;
@@ -1271,9 +1211,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         activeElement?.tagName === "INPUT" ||
         activeElement?.tagName === "TEXTAREA";
 
-      if (settingShortcut) {
-        handleShortcutKeyPress(e);
-      } else {
+      {
         // Only trigger shortcuts in the following cases:
         // 1. Not focused in input field, or
         // 2. In input field but not in IME composition state, or
@@ -1281,21 +1219,22 @@ const VideoMain: React.ForwardRefRenderFunction<
         if (
           !isInputFocused ||
           (!isImeComposing && isInputFocused) ||
-          e.code === shortcuts?.next
+          sameKey(e.code, shortcuts?.next)
         ) {
           // 更新活跃时间
           lastActivityRef.current = Date.now();
 
-          switch (e.code) {
-            case shortcuts?.repeat:
+          const action = (["repeat", "prev", "next"] as const).find((key) => sameKey(e.code, shortcuts?.[key]));
+          switch (action) {
+            case "repeat":
               e.preventDefault();
               playCurrentSentence();
               break;
-            case shortcuts?.prev:
+            case "prev":
               e.preventDefault();
               playPreviousSentence();
               break;
-            case shortcuts?.next:
+            case "next":
               e.preventDefault();
               if (voiceActiveRef.current) {
                 sendVoiceRef.current();

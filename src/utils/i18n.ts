@@ -701,6 +701,8 @@ const enTranslations = {
   interfaceLanguage: "Interface language",
   collapseSidebar: "Collapse sidebar",
   expandSidebar: "Expand sidebar",
+  shortcutKeysPickHelp: "Pick a key for each action. A key already in use swaps with it.",
+  shortcutKeysApplyOnClose: "Changes apply when you close this window. Only keys that type nothing are offered, so typing an answer never triggers a shortcut.",
   toggleSidebar: "Toggle Sidebar",
 };
 
@@ -1372,6 +1374,8 @@ const zhTranslations = {
   interfaceLanguage: "界面语言",
   collapseSidebar: "收起侧边栏",
   expandSidebar: "展开侧边栏",
+  shortcutKeysPickHelp: "为每个操作选择一个按键。选择已被占用的按键时，两个操作会互换按键。",
+  shortcutKeysApplyOnClose: "关闭窗口后生效。可选的都是不会输入文字的按键，输入答案时不会误触。",
   toggleSidebar: "切换侧边栏",
 };
 
@@ -2038,6 +2042,8 @@ const zhTraditionalTranslations = {
   interfaceLanguage: "介面語言",
   collapseSidebar: "收合側邊欄",
   expandSidebar: "展開側邊欄",
+  shortcutKeysPickHelp: "為每個操作選擇一個按鍵。選擇已被佔用的按鍵時，兩個操作會互換按鍵。",
+  shortcutKeysApplyOnClose: "關閉視窗後生效。可選的都是不會輸入文字的按鍵，輸入答案時不會誤觸。",
   toggleSidebar: "切換側邊欄",
 };
 
@@ -2594,6 +2600,8 @@ const jaTranslations = {
   interfaceLanguage: "表示言語",
   collapseSidebar: "サイドバーを折りたたむ",
   expandSidebar: "サイドバーを展開",
+  shortcutKeysPickHelp: "操作ごとにキーを選びます。使用中のキーを選ぶと、2つの操作のキーが入れ替わります。",
+  shortcutKeysApplyOnClose: "ウィンドウを閉じると反映されます。文字を入力しないキーだけを選べるので、回答の入力中に誤って作動しません。",
   toggleSidebar: "サイドバーの切り替え",
   progressAlreadySaved: "すべての進捗が既に保存されています",
   settings: "設定",
@@ -3184,6 +3192,8 @@ const koTranslations = {
   interfaceLanguage: "인터페이스 언어",
   collapseSidebar: "사이드바 접기",
   expandSidebar: "사이드바 펼치기",
+  shortcutKeysPickHelp: "각 동작에 사용할 키를 선택하세요. 이미 사용 중인 키를 고르면 두 동작의 키가 서로 바뀝니다.",
+  shortcutKeysApplyOnClose: "창을 닫으면 적용됩니다. 글자를 입력하지 않는 키만 선택할 수 있어 답을 입력하는 중에 잘못 작동하지 않습니다.",
   toggleSidebar: "사이드바 전환",
   progressAlreadySaved: "모든 진행 상황이 이미 저장되었습니다",
   settings: "설정",

@@ -1,6 +1,9 @@
-import React, { useEffect, useRef } from "react";
-import { Modal } from "antd";
+import React, { useEffect, useRef, useState } from "react";
+import { Modal, message } from "antd";
+import { useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
+import { api } from "@/api/api";
+import { setDictationShortcutKeys } from "@/redux/userSlice";
 import { ShortcutKeys } from "@/utils/type";
 import Settings from "./Settings";
 
@@ -12,12 +15,6 @@ interface SettingsModalProps {
   shortcuts: ShortcutKeys;
   handleSpeedChange: (newSpeed: number) => void;
   handleAutoRepeatChange: (value: number) => void;
-  handleShortcutSet: (key: string) => void;
-  handleShortcutKeyPress: (e: KeyboardEvent) => void;
-  settingShortcut: string | null;
-  onSave: () => Promise<void>;
-  // The settings as they are now, read fresh when the modal closes
-  getCurrent: () => unknown;
 }
 
 const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -28,38 +25,34 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   shortcuts,
   handleSpeedChange,
   handleAutoRepeatChange,
-  handleShortcutSet,
-  handleShortcutKeyPress,
-  settingShortcut,
-  onSave,
-  getCurrent,
 }) => {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
+  // Speed and repeat apply at once, so they can be heard. Shortcuts are a draft until the
+  // modal closes, so a key picked here does nothing in the player until then.
+  const [draftShortcuts, setDraftShortcuts] = useState(shortcuts);
   // What the settings were when the modal opened; closing saves only if something changed
   const openedWith = useRef<string | null>(null);
   useEffect(() => {
-    if (visible) openedWith.current = JSON.stringify(getCurrent());
+    if (!visible) return;
+    setDraftShortcuts(shortcuts);
+    openedWith.current = JSON.stringify({ playbackSpeed, autoRepeat, shortcuts });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
   const handleModalClose = async () => {
     onClose();
-    if (openedWith.current !== JSON.stringify(getCurrent())) await onSave();
-  };
-
-  // Handle keyboard events for shortcut setting
-  useEffect(() => {
-    if (visible) {
-      const handleKeyDown = (e: KeyboardEvent) => {
-        handleShortcutKeyPress(e);
-      };
-
-      document.addEventListener("keydown", handleKeyDown);
-      return () => {
-        document.removeEventListener("keydown", handleKeyDown);
-      };
+    if (openedWith.current === JSON.stringify({ playbackSpeed, autoRepeat, shortcuts: draftShortcuts })) return;
+    dispatch(setDictationShortcutKeys(draftShortcuts));
+    try {
+      await api.saveUserConfig({
+        dictation_config: { playback_speed: playbackSpeed, auto_repeat: autoRepeat, shortcuts: draftShortcuts },
+      });
+      message.success(t("dictationConfigUpdated"));
+    } catch {
+      message.error(t("dictationConfigUpdateFailed"));
     }
-  }, [visible, handleShortcutKeyPress]);
+  };
 
   return (
     <Modal
@@ -82,11 +75,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
       <Settings
         playbackSpeed={playbackSpeed}
         autoRepeat={autoRepeat}
-        shortcuts={shortcuts}
+        shortcuts={draftShortcuts}
         handleSpeedChange={handleSpeedChange}
         handleAutoRepeatChange={handleAutoRepeatChange}
-        handleShortcutSet={handleShortcutSet}
-        settingShortcut={settingShortcut}
+        onShortcutsChange={setDraftShortcuts}
       />
     </Modal>
   );
