@@ -104,7 +104,7 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const reduceMotion = useReducedMotion();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>("key");
   const [selected, setSelected] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 

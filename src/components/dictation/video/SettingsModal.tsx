@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Modal } from "antd";
 import { useTranslation } from "react-i18next";
 import { ShortcutKeys } from "@/utils/type";
@@ -16,6 +16,8 @@ interface SettingsModalProps {
   handleShortcutKeyPress: (e: KeyboardEvent) => void;
   settingShortcut: string | null;
   onSave: () => Promise<void>;
+  // The settings as they are now, read fresh when the modal closes
+  getCurrent: () => unknown;
 }
 
 const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -30,12 +32,19 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   handleShortcutKeyPress,
   settingShortcut,
   onSave,
+  getCurrent,
 }) => {
   const { t } = useTranslation();
+  // What the settings were when the modal opened; closing saves only if something changed
+  const openedWith = useRef<string | null>(null);
+  useEffect(() => {
+    if (visible) openedWith.current = JSON.stringify(getCurrent());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   const handleModalClose = async () => {
-    await onSave();
     onClose();
+    if (openedWith.current !== JSON.stringify(getCurrent())) await onSave();
   };
 
   // Handle keyboard events for shortcut setting
@@ -67,7 +76,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
       onCancel={handleModalClose}
       footer={null}
       width={480}
-      destroyOnClose={true}
+      destroyOnHidden
       className="settings-modal"
     >
       <Settings

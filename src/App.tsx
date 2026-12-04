@@ -9,9 +9,7 @@ import {
   setIsLoginModalVisible,
 } from "./redux/userSlice";
 import i18n from "./utils/i18n";
-import AppHeader from "@/components/Header";
 import AppContent from "@/components/Content";
-import AppFooter from "@/components/Footer";
 import LoginModal from "@/components/LoginModal";
 import { api } from "@/api/api";
 import "../global.css";
@@ -23,7 +21,7 @@ import PaymentSuccess from "@/components/PaymentSuccess";
 import MobileBottomNavigation from "@/components/MobileBottomNavigation";
 import MobileLoginPage from "@/components/MobileLoginPage";
 
-const { Header, Content, Footer } = Layout;
+const { Content } = Layout;
 
 const App: React.FC = () => {
   const isLoginModalVisible = useSelector(
@@ -153,26 +151,16 @@ const App: React.FC = () => {
                   style={{ animationDelay: "-14s", animationDuration: "30s" }}
                 />
               </div>
-              <Header className="relative z-10 flex-shrink-0 p-0 h-auto leading-normal bg-transparent md:block hidden">
-                <AppHeader
-                  showLoginModal={() => dispatch(setIsLoginModalVisible(true))}
-                  isDarkMode={isDarkMode}
-                  toggleDarkMode={toggleDarkMode}
-                  language={language}
-                  onSiderToggle={() => setSiderCollapsed(!siderCollapsed)}
-                />
-              </Header>
               <Content className="relative z-[1] flex-grow overflow-hidden bg-transparent">
-                <AppContent 
+                <AppContent
                   siderCollapsed={siderCollapsed}
                   setSiderCollapsed={setSiderCollapsed}
                   isMobile={isMobile}
+                  isDarkMode={isDarkMode}
+                  toggleDarkMode={toggleDarkMode}
+                  language={language}
                 />
               </Content>
-              {/* 大屏幕显示Footer */}
-              <Footer className="relative z-[1] flex-shrink-0 p-0 bg-transparent md:block hidden">
-                <AppFooter />
-              </Footer>
               {/* 小屏幕底部导航 - 始终显示 */}
               <div className="relative z-10 md:hidden flex-shrink-0">
                 <MobileBottomNavigation />

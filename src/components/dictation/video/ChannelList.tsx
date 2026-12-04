@@ -1,11 +1,14 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { motion } from "framer-motion";
 import { Channel } from "@/utils/type";
 import {
   ChannelGrid,
   ScrollableContainer,
 } from "@/components/dictation/video/Widget";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/redux/store";
+import AllVideos from "./AllVideos";
 import { setChannelName } from "@/redux/navigationSlice";
 import { useTranslation } from "react-i18next";
 import { Empty } from "antd";
@@ -25,6 +28,11 @@ const ChannelList: React.FC<ChannelListProps> = ({
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const [searchValue, setSearchValue] = useState("");
+  const selectedLanguage = useSelector((state: RootState) => state.navigation.selectedLanguage);
+  // Channels, or every channel's videos in one list; kept in the URL so Back returns to it
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = searchParams.get("view") === "videos" ? "videos" : "channels";
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   // Filter channels based on search
   const filteredChannels = channels.filter((channel) =>
@@ -69,8 +77,30 @@ const ChannelList: React.FC<ChannelListProps> = ({
       </div>
 
       {/* Channel List Content */}
-      <ScrollableContainer>
-        {filteredChannels.length === 0 ? (
+      <ScrollableContainer ref={scrollRef}>
+        <div className="glass-segmented mb-4">
+          {(["channels", "videos"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => setSearchParams(option === "videos" ? { view: "videos" } : {}, { replace: true })}
+              className="glass-segmented-item"
+              data-active={view === option}
+            >
+              {view === option && (
+                <motion.span
+                  layoutId="channel-list-view"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  className="glass-segmented-pill"
+                />
+              )}
+              <span className="relative">{t(option === "channels" ? "viewChannels" : "viewAllVideos")}</span>
+            </button>
+          ))}
+        </div>
+        {view === "videos" ? (
+          <AllVideos language={selectedLanguage} scrollRoot={scrollRef} />
+        ) : filteredChannels.length === 0 ? (
           <div className="flex justify-center items-center h-full w-full">
             <Empty
               description={

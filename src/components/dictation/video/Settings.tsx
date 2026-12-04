@@ -164,7 +164,7 @@ const Settings: React.FC<SettingsProps> = ({
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-300 border ${
                   setting
                     ? "border-indigo-400 bg-indigo-500/10 dark:border-indigo-500 dark:bg-indigo-400/10"
-                    : "border-transparent bg-gray-900/[0.04] hover:bg-gray-900/[0.07] dark:bg-white/5 dark:hover:bg-white/10"
+                    : "border-transparent bg-gray-900/[0.04] hover:bg-gray-900/[0.07] dark:bg-white/[0.04] dark:hover:bg-white/[0.08]"
                 }`}
               >
                 <span className="text-base text-gray-400 dark:text-gray-500">{getShortcutIcon(key)}</span>

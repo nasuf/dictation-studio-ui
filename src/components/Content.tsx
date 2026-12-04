@@ -14,6 +14,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { resetNavigation, setSelectedLanguage } from "@/redux/navigationSlice";
 import AppSider from "@/components/Sider";
+import AppRail from "@/components/AppRail";
 import { Word } from "@/components/dictation/word/WordMain";
 import VideoMain, {
   VideoMainRef,
@@ -34,9 +35,9 @@ import VocabularyModal from "@/components/dictation/video/VocabularyModal";
 import VideoErrorReportModal from "@/components/dictation/video/VideoErrorReportModal";
 import SettingsModal from "@/components/dictation/video/SettingsModal";
 import { api } from "@/api/api";
-import { setMissedWords } from "@/redux/userSlice";
+import { setIsLoginModalVisible, setMissedWords } from "@/redux/userSlice";
 import { setChannels } from "@/redux/videoProgressSlice";
-import { LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
+import { DEFAULT_LANGUAGE, LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
 import { Select } from "antd";
 import { Channel } from "@/utils/type";
 import ChannelRecommendation from "@/components/profile/ChannelRecommendation";
@@ -53,12 +54,19 @@ interface AppContentProps {
   siderCollapsed?: boolean;
   setSiderCollapsed?: (collapsed: boolean) => void;
   isMobile?: boolean;
+  isDarkMode?: boolean;
+  toggleDarkMode?: () => void;
+  // The user's saved interface language
+  language?: string;
 }
 
 const AppContent: React.FC<AppContentProps> = ({
   siderCollapsed: propSiderCollapsed,
   setSiderCollapsed: propSetSiderCollapsed,
   isMobile: propIsMobile,
+  isDarkMode = false,
+  toggleDarkMode = () => {},
+  language = DEFAULT_LANGUAGE,
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -413,7 +421,18 @@ const AppContent: React.FC<AppContentProps> = ({
   }, [propIsMobile]);
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
+    <div className="h-full flex overflow-hidden">
+      <div className="hidden md:flex relative z-10 h-full">
+        <AppRail
+          isDarkMode={isDarkMode}
+          toggleDarkMode={toggleDarkMode}
+          language={language}
+          showLoginModal={() => dispatch(setIsLoginModalVisible(true))}
+          // Collapsing the rail also hides the list beside it, for a wider dictation page
+          onCollapsedChange={setSiderCollapsed}
+        />
+      </div>
+      <div className="app-main flex-1 min-w-0 h-full flex flex-col overflow-hidden">
       {/* Hide Content header on mobile for channel list, video list and profile pages */}
       <div className={`flex-shrink-0 p-4 sm:p-6 ${isMobile && (isChannelListPage || isVideoListPage || isProfilePage) ? 'hidden' : ''}`}>
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -710,6 +729,7 @@ const AppContent: React.FC<AppContentProps> = ({
           </Content>
         </Layout>
       </div>
+      </div>
       <VocabularyModal
         visible={isVocabularyModalVisible}
         onClose={() => setIsVocabularyModalVisible(false)}
@@ -737,6 +757,10 @@ const AppContent: React.FC<AppContentProps> = ({
           handleAutoRepeatChange={(repeat) => videoMainRef.current?.updateAutoRepeatSetting(repeat)}
           handleShortcutSet={(key) => videoMainRef.current?.updateShortcutSetting(key)}
           handleShortcutKeyPress={(e) => videoMainRef.current?.handleShortcutKeyPress(e)}
+          getCurrent={() => {
+            const { playbackSpeed, autoRepeat, shortcuts } = videoMainRef.current!.getSettings();
+            return { playbackSpeed, autoRepeat, shortcuts };
+          }}
           onSave={async () => {
             if (videoMainRef.current) {
               await videoMainRef.current.saveSettings();

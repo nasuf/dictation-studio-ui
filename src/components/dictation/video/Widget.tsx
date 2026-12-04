@@ -206,48 +206,36 @@ export const ButtonContainer = styled.div`
   margin-top: 20px;
 `;
 
-export const ProgressCircle: React.FC<{ percentage: number }> = ({
-  percentage,
-}) => {
-  const radius = 18;
+// A sentence's score as a small ring with the number inside, coloured by how well it went
+export const ScoreChip: React.FC<{ percentage: number }> = ({ percentage }) => {
+  const radius = 12;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (percentage / 100) * circumference;
-
+  const value = Math.round(percentage);
+  const tone =
+    value >= 90
+      ? "text-emerald-500 dark:text-emerald-400"
+      : value >= 60
+      ? "text-amber-500 dark:text-amber-400"
+      : "text-rose-500 dark:text-rose-400";
   return (
-    <svg width="48" height="48" viewBox="0 0 48 48">
-      <circle
-        cx="24"
-        cy="24"
-        r={radius}
-        fill="transparent"
-        stroke="#e6e6e6"
-        strokeWidth="4"
-        className="dark:stroke-gray-700"
-      />
-      <circle
-        cx="24"
-        cy="24"
-        r={radius}
-        fill="transparent"
-        stroke="#1890ff"
-        strokeWidth="4"
-        strokeDasharray={circumference}
-        strokeDashoffset={strokeDashoffset}
-        transform="rotate(-90 24 24)"
-        className="dark:stroke-blue-400"
-      />
-      <text
-        x="24"
-        y="24"
-        textAnchor="middle"
-        dy=".3em"
-        fontSize="12"
-        fill="#1890ff"
-        className="dark:fill-blue-400"
-      >
-        {`${Math.round(percentage)}%`}
-      </text>
-    </svg>
+    <span className={`relative w-7 h-7 flex items-center justify-center ${tone}`} title={`${value}%`}>
+      <svg width="28" height="28" viewBox="0 0 28 28" className="absolute inset-0">
+        <circle cx="14" cy="14" r={radius} fill="none" strokeWidth="2.5" className="stroke-gray-900/10 dark:stroke-white/15" />
+        <circle
+          cx="14"
+          cy="14"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference - (percentage / 100) * circumference}
+          transform="rotate(-90 14 14)"
+        />
+      </svg>
+      <span className="relative text-[9px] font-semibold tabular-nums">{value}</span>
+    </span>
   );
 };
 

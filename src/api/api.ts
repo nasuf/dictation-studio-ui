@@ -109,6 +109,8 @@ export const api = {
     axiosInstance.get(`/service/video-list/${channelId}`, {
       params: { visibility, language },
     }),
+  getLibraryVideos: (params: { language: string; sort: string; offset: number; limit: number }) =>
+    axiosInstance.get("/service/videos", { params }),
   getVideoTranscript: (channelId: string, videoId: string) =>
     axiosInstance.get(`/service/video-transcript/${channelId}/${videoId}`),
   uploadVideos: async (formData: FormData) => {

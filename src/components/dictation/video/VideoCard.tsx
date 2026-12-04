@@ -17,6 +17,9 @@ interface VideoCardProps {
   linkPath?: string | undefined;
   showPlayButton?: boolean;
   difficultyLevel?: number;
+  // Shown when cards from several channels share one grid
+  channelName?: string;
+  channelImageUrl?: string;
 }
 
 const VideoCard: React.FC<VideoCardProps> = ({
@@ -29,6 +32,8 @@ const VideoCard: React.FC<VideoCardProps> = ({
   linkPath,
   showPlayButton = true,
   difficultyLevel,
+  channelName,
+  channelImageUrl,
 }) => {
   const { t } = useTranslation();
   const getVideoStatus = (progressValue: number) => {
@@ -138,7 +143,15 @@ const VideoCard: React.FC<VideoCardProps> = ({
         </div>
         
         {/* Content section with fixed height */}
-        <div className="relative h-24 p-3 sm:p-4">
+        <div className={`relative p-3 sm:p-4 ${channelName ? "h-[7.5rem]" : "h-24"}`}>
+          {channelName && (
+            <div className="flex items-center gap-1.5 mb-1.5 min-w-0">
+              {channelImageUrl && (
+                <img src={channelImageUrl} alt="" className="w-4 h-4 rounded-full object-cover flex-shrink-0" />
+              )}
+              <span className="truncate text-[11px] md:text-xs text-gray-500 dark:text-gray-400">{channelName}</span>
+            </div>
+          )}
           {/* Title with fixed height for exactly 2 lines */}
           <div className="h-10 mb-1">
             <h3 className="text-xs md:text-sm font-semibold text-gray-900 dark:text-white line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-300 leading-5">

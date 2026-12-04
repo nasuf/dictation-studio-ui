@@ -70,6 +70,14 @@ export interface Video {
   difficulty?: VideoDifficulty | null;
 }
 
+// A video in the all-videos view, with its channel and the user's progress
+export interface LibraryVideo extends Video {
+  channel_id: string;
+  channel_name: string;
+  channel_image_url: string;
+  progress: number;
+}
+
 export interface VideoDifficulty {
   level: number;
   wpm: number;

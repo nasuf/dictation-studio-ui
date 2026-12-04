@@ -20,7 +20,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import {
-  ProgressCircle,
+  ScoreChip,
   DualProgressBar,
 } from "@/components/dictation/video/Widget";
 import {
@@ -2222,7 +2222,16 @@ const VideoMain: React.ForwardRefRenderFunction<
                               )}
                             </div>
                             {revealedSentences.includes(index) && (
-                              <div className="flex-shrink-0 flex flex-col items-center gap-2">
+                              // One compact row: the sentence's score, replay, and the AI analysis
+                              <div className="flex-shrink-0 flex items-center gap-1 p-1 rounded-full bg-gray-900/[0.04] dark:bg-white/[0.06]">
+                                <ScoreChip
+                                  percentage={
+                                    compareInputWithTranscript(
+                                      item.userInput || "",
+                                      item.transcript
+                                    ).completionPercentage
+                                  }
+                                />
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -2232,19 +2241,11 @@ const VideoMain: React.ForwardRefRenderFunction<
                                     playSentence(transcript[index]);
                                   }}
                                   title={t("playThisSentence")}
-                                  className="w-7 h-7 rounded-full flex items-center justify-center text-blue-600 bg-blue-500/10 hover:bg-blue-500/20 dark:text-blue-300 dark:bg-blue-400/15 dark:hover:bg-blue-400/25 transition-colors"
+                                  className="w-7 h-7 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-400/20 transition-colors"
                                 >
                                   <PlayCircleOutlined />
                                 </button>
                                 {sentenceInsightButton(index)}
-                                <ProgressCircle
-                                  percentage={
-                                    compareInputWithTranscript(
-                                      item.userInput || "",
-                                      item.transcript
-                                    ).completionPercentage
-                                  }
-                                />
                               </div>
                             )}
                           </div>

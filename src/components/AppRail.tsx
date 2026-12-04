@@ -1,0 +1,283 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { Dropdown, Tooltip, message } from "antd";
+import type { MenuProps } from "antd";
+import {
+  BarChartOutlined,
+  BookOutlined,
+  CheckOutlined,
+  GlobalOutlined,
+  LoadingOutlined,
+  MoonOutlined,
+  PlaySquareOutlined,
+  SunOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
+import { motion, useReducedMotion } from "framer-motion";
+import { useDispatch, useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router-dom";
+import { api } from "@/api/api";
+import { useLanguageToggle } from "@/hooks/useLanguageToggle";
+import { RootState } from "@/redux/store";
+import { clearUser, setLanguage, setUser } from "@/redux/userSlice";
+import { USER_ROLE } from "@/utils/const";
+import { supabase } from "@/utils/supabaseClient";
+import { localStorageCleanup } from "@/utils/util";
+
+const COLLAPSED_KEY = "railCollapsed";
+
+const LANGUAGES = [
+  { key: "en", label: "English", short: "EN" },
+  { key: "zh", label: "简体中文", short: "简" },
+  { key: "zhTraditional", label: "繁體中文", short: "繁" },
+  { key: "ja", label: "日本語", short: "日" },
+  { key: "ko", label: "한국어", short: "한" },
+];
+
+interface Props {
+  isDarkMode: boolean;
+  toggleDarkMode: () => void;
+  // The user's saved interface language
+  language: string;
+  showLoginModal: () => void;
+  // Called with the new state when the user collapses or expands the rail
+  onCollapsedChange?: (collapsed: boolean) => void;
+}
+
+// One row of the rail: an icon, and its label when the rail is expanded. Collapsed rows show the
+// label as a tooltip.
+const RailRow = React.forwardRef<
+  HTMLButtonElement,
+  {
+    icon: React.ReactNode;
+    label: string;
+    collapsed: boolean;
+    active?: boolean;
+    trailing?: React.ReactNode;
+    onClick?: () => void;
+  } & React.ButtonHTMLAttributes<HTMLButtonElement>
+>(({ icon, label, collapsed, active = false, trailing, onClick, className, ...rest }, ref) => {
+  const row = (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      data-active={active}
+      {...rest}
+      // Dropdown and Tooltip pass their own class names; keep ours alongside
+      className={`rail-row ${className ?? ""}`}
+    >
+      <span className="rail-row-icon">{icon}</span>
+      {!collapsed && <span className="rail-row-label">{label}</span>}
+      {!collapsed && trailing}
+    </button>
+  );
+  return collapsed ? (
+    <Tooltip title={label} placement="right">
+      {row}
+    </Tooltip>
+  ) : (
+    row
+  );
+});
+
+// The desktop navigation: the app's sections at the top, the theme, interface language and
+// account at the bottom. Collapses to a rail of icons.
+const AppRail: React.FC<Props> = ({ isDarkMode, toggleDarkMode, language, showLoginModal, onCollapsedChange }) => {
+  const { t } = useTranslation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const reduceMotion = useReducedMotion();
+  const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  const authStatus = useSelector((state: RootState) => state.user.authStatus);
+  const { toggleLanguage, currentLanguage } = useLanguageToggle();
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
+
+  useEffect(() => {
+    localStorage.setItem(COLLAPSED_KEY, collapsed ? "1" : "0");
+  }, [collapsed]);
+
+  // Follow the language saved on the user's account
+  useEffect(() => {
+    toggleLanguage(language);
+  }, [language, toggleLanguage]);
+
+  const changeLanguage = useCallback(
+    (lang: string) => {
+      toggleLanguage(lang);
+      dispatch(setLanguage(lang));
+      if (userInfo) {
+        dispatch(setUser({ ...userInfo, language: lang }));
+        api.saveUserConfig({ language: lang });
+      }
+    },
+    [toggleLanguage, userInfo, dispatch]
+  );
+
+  const logout = async () => {
+    try {
+      const response = await api.logout();
+      if (response.status === 200) message.success(t("logoutSuccessful"));
+      else message.error(t("logoutFailed"));
+    } catch {
+      message.error(t("logoutFailed"));
+    } finally {
+      dispatch(clearUser());
+      localStorageCleanup();
+      navigate("/");
+      await supabase.auth.signOut();
+    }
+  };
+
+  const path = location.pathname;
+  const sections = [
+    {
+      key: "video",
+      icon: <PlaySquareOutlined />,
+      label: t("videoDictation"),
+      to: "/dictation/video",
+      active: path === "/" || path === "/dictation" || path.startsWith("/dictation/video"),
+    },
+    {
+      key: "word",
+      icon: <BookOutlined />,
+      label: t("wordCollection"),
+      to: "/dictation/word",
+      active: path.startsWith("/dictation/word"),
+    },
+    {
+      key: "progress",
+      icon: <BarChartOutlined />,
+      label: t("progress"),
+      to: "/dictation/progress",
+      active: path.startsWith("/dictation/progress"),
+    },
+  ];
+
+  const languageMenu: MenuProps = {
+    selectedKeys: [currentLanguage],
+    onClick: ({ key }) => changeLanguage(key),
+    items: LANGUAGES.map((lang) => ({
+      key: lang.key,
+      label: (
+        <span className="flex items-center justify-between gap-6">
+          {lang.label}
+          {currentLanguage === lang.key && <CheckOutlined className="text-indigo-500" />}
+        </span>
+      ),
+    })),
+  };
+
+  const userMenu: MenuProps = {
+    items: [
+      { key: "profile", label: t("userProfile"), onClick: () => navigate("/profile/information") },
+      { key: "upgrade", label: t("upgradePlan"), onClick: () => navigate("/profile/upgrade-plan") },
+      ...(userInfo?.role === USER_ROLE.ADMIN
+        ? [{ key: "admin", label: t("adminPanel"), onClick: () => navigate("/admin/user") }]
+        : []),
+      {
+        key: "recommend",
+        label: t("channelRecommendation"),
+        onClick: () => navigate("/profile/channel-recommendation"),
+      },
+      { key: "feedback", label: t("feedback"), onClick: () => navigate("/profile/feedback") },
+      { key: "reward", label: t("supportDeveloper"), onClick: () => navigate("/profile/reward-developer") },
+      { type: "divider" as const },
+      { key: "logout", label: t("logout"), danger: true, onClick: logout },
+    ],
+  };
+
+  const currentLanguageInfo = LANGUAGES.find((lang) => lang.key === currentLanguage) ?? LANGUAGES[0];
+
+  return (
+    <motion.nav
+      initial={false}
+      animate={{ width: collapsed ? 68 : 232 }}
+      transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 38 }}
+      className="app-rail"
+      data-collapsed={collapsed}
+    >
+      <div className="flex items-center gap-2 h-12 px-2 mb-4">
+        <Tooltip title={t(collapsed ? "expandSidebar" : "collapseSidebar")} placement="right">
+          <button
+            type="button"
+            onClick={() => {
+              setCollapsed(!collapsed);
+              onCollapsedChange?.(!collapsed);
+            }}
+            aria-label={t(collapsed ? "expandSidebar" : "collapseSidebar")}
+            className="rail-icon-btn"
+          >
+            <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+              <path d="M9.5 4.5v15" />
+            </svg>
+          </button>
+        </Tooltip>
+        {!collapsed && (
+          <button
+            type="button"
+            onClick={() => navigate("/dictation/video")}
+            className="rail-brand truncate"
+          >
+            Dictation Studio
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1">
+        {sections.map((section) => (
+          <RailRow
+            key={section.key}
+            icon={section.icon}
+            label={section.label}
+            collapsed={collapsed}
+            active={section.active}
+            onClick={() => navigate(section.to)}
+          />
+        ))}
+      </div>
+
+      <div className="mt-auto flex flex-col gap-1 pt-4">
+        <RailRow
+          icon={isDarkMode ? <MoonOutlined /> : <SunOutlined />}
+          label={t("darkModeLabel")}
+          collapsed={collapsed}
+          onClick={toggleDarkMode}
+          role="switch"
+          aria-checked={isDarkMode}
+          trailing={<span className="rail-switch" data-on={isDarkMode} aria-hidden />}
+        />
+        <Dropdown menu={languageMenu} trigger={["click"]} placement="topLeft">
+          <RailRow
+            icon={<GlobalOutlined />}
+            label={collapsed ? currentLanguageInfo.short : currentLanguageInfo.label}
+            collapsed={collapsed}
+          />
+        </Dropdown>
+        {authStatus === "restoring" ? (
+          <RailRow
+            icon={<LoadingOutlined className="text-indigo-500" />}
+            label={t("loading")}
+            collapsed={collapsed}
+            disabled
+          />
+        ) : userInfo ? (
+          <Dropdown menu={userMenu} trigger={["click"]} placement="topLeft">
+            <RailRow
+              icon={<img src={userInfo.avatar} alt="" className="w-7 h-7 rounded-full object-cover" />}
+              label={userInfo.username || userInfo.email}
+              collapsed={collapsed}
+            />
+          </Dropdown>
+        ) : (
+          <RailRow icon={<UserOutlined />} label={t("login")} collapsed={collapsed} onClick={showLoginModal} />
+        )}
+      </div>
+    </motion.nav>
+  );
+};
+
+export default AppRail;

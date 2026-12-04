@@ -35,7 +35,7 @@ interface ScrollingTextProps {
 }
 
 // A title too long for the sidebar. The selected one scrolls to its end once, so the user can
-// read the video they are on; the rest scroll on hover. Neither loops.
+// read the video they are on; any title scrolls while hovered. Nothing loops.
 const ScrollingText: React.FC<ScrollingTextProps> = ({ text, className = "", title, autoScroll = false }) => {
   const [shift, setShift] = useState(0);
   const textRef = React.useRef<HTMLDivElement>(null);
@@ -60,8 +60,8 @@ const ScrollingText: React.FC<ScrollingTextProps> = ({ text, className = "", tit
     <div
       ref={containerRef}
       className={`relative overflow-hidden ${className}`}
-      onMouseEnter={() => !autoScroll && setShift(overflow())}
-      onMouseLeave={() => !autoScroll && setShift(0)}
+      onMouseEnter={() => setShift(overflow())}
+      onMouseLeave={() => setShift(0)}
       title={title || text}
     >
       <div
@@ -623,7 +623,12 @@ const AppSider: React.FC<AppSiderProps> = ({
           key={video.video_id}
           className="modern-menu-item-sider relative overflow-hidden"
         >
-          <Link to={`/dictation/video/${currentChannelId}/${video.video_id}`} className="flex items-center gap-3">
+          {/* Progress: the item fills with green as the video is dictated */}
+          <div
+            className="absolute inset-y-0 left-0 bg-green-200/50 dark:bg-green-600/25 transition-all duration-300 pointer-events-none"
+            style={{ width: `${progressPercentage}%` }}
+          />
+          <Link to={`/dictation/video/${currentChannelId}/${video.video_id}`} className="relative z-10 flex items-center gap-3">
             <img 
               src={`https://img.youtube.com/vi/${video.video_id}/mqdefault.jpg`}
               alt={video.title}
@@ -646,14 +651,6 @@ const AppSider: React.FC<AppSiderProps> = ({
                 title={video.title}
                 autoScroll={selectedKeys[0] === video.video_id}
               />
-              {progressPercentage > 0 && (
-                <span className="sider-progress">
-                  <span
-                    className={progressPercentage >= 100 ? "bg-emerald-500" : "bg-blue-500"}
-                    style={{ width: `${progressPercentage}%` }}
-                  />
-                </span>
-              )}
             </span>
           </Link>
         </Menu.Item>
@@ -662,6 +659,11 @@ const AppSider: React.FC<AppSiderProps> = ({
   };
 
   const defaultOpenKeys = [location.pathname.split("/")[1] || "Dictation"];
+
+  // The app rail holds the main sections, so on those pages the sider has nothing to show
+  const isMainMenuMode = !isChannelListMode && !isVideoListMode;
+  const hasSubNav = location.pathname.includes("/profile") || location.pathname.includes("/admin");
+  if (isMainMenuMode && !hasSubNav) return null;
 
   return (
     <Sider
