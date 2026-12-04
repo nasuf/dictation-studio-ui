@@ -456,7 +456,6 @@ const AppContent: React.FC<AppContentProps> = ({
                   onChange={handleLanguageChange}
                   style={{ minWidth: 100 }}
                   options={languageOptions}
-                  className="dark:bg-gray-700"
                   size="small"
                 />
                 {/* 移动端随机视频按钮 - 只显示图标 */}
@@ -504,12 +503,11 @@ const AppContent: React.FC<AppContentProps> = ({
                   onChange={handleLanguageChange}
                   style={{ minWidth: 150 }}
                   options={languageOptions}
-                  className="dark:bg-gray-700"
                 />
                 {/* 随机视频按钮 */}
                 <button
                   onClick={() => setIsRandomVideoModalVisible(true)}
-                  className="group glass-btn glass-btn-accent"
+                  className="group glass-btn glass-btn-accent !h-[38px] !py-0"
                   title={t("randomDictation")}
                 >
                   <RedoOutlined className="mr-2 transition-transform duration-500 group-hover:rotate-180" />

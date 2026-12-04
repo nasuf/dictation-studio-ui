@@ -4344,3 +4344,9 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 .modern-sider .sider-video-item.ant-menu-item-selected {
   border-radius: 10px !important;
 }
+
+/* The progress fill stays inside the row's rounded shape; an older rule set the rows to
+   overflow: visible, so the fill stuck out past the selected pill as a second layer */
+.modern-sider .ant-menu-item.sider-video-item {
+  overflow: hidden !important;
+}

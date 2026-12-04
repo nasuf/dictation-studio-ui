@@ -67,7 +67,12 @@ const ScrollingText: React.FC<ScrollingTextProps> = ({ text, className = "", tit
       <div
         ref={textRef}
         className="whitespace-nowrap transition-transform ease-linear"
-        style={{ transform: `translateX(-${shift}px)`, transitionDuration: shift ? "2000ms" : "400ms" }}
+        // A steady reading pace (about 45px a second) however long the title is
+        style={{
+          transform: `translateX(-${shift}px)`,
+          transitionDuration: shift ? `${Math.max(1500, (shift / 45) * 1000)}ms` : "400ms",
+          transitionDelay: shift ? "250ms" : "0ms",
+        }}
       >
         {text}
       </div>
@@ -625,7 +630,7 @@ const AppSider: React.FC<AppSiderProps> = ({
         >
           {/* Progress: the item fills with green as the video is dictated */}
           <div
-            className="absolute inset-y-0 left-0 bg-green-200/50 dark:bg-green-600/25 transition-all duration-300 pointer-events-none"
+            className="absolute inset-y-0 left-0 rounded-[inherit] bg-green-200/50 dark:bg-green-600/25 transition-all duration-300 pointer-events-none"
             style={{ width: `${progressPercentage}%` }}
           />
           <Link to={`/dictation/video/${currentChannelId}/${video.video_id}`} className="relative z-10 flex items-center gap-3 min-w-0">
