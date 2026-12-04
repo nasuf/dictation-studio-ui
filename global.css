@@ -4275,3 +4275,72 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
     border-color: rgb(255 255 255 / 0.07);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Video rows in the dictation sidebar. They carry no icon, so the rule that
+   constrains a row's label never matched them: the title grew wider than the
+   row and the row clipped it, which left nothing for the title to scroll.
+   --------------------------------------------------------------------------- */
+.modern-sider .modern-menu-item-sider .ant-menu-title-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.modern-sider .sider-video-item {
+  height: 52px !important;
+  min-height: 52px;
+  line-height: 52px !important;
+  border-radius: 10px !important;
+}
+
+.modern-sider .sider-video-item a {
+  height: 52px;
+  min-height: 52px;
+  padding: 0 10px;
+}
+
+/* A hairline between rows so the list reads as separate items */
+.modern-sider .sider-video-item + .sider-video-item::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  top: 0;
+  left: 10px;
+  right: 10px;
+  height: 1px;
+  background: rgb(18 18 18 / 0.07);
+  pointer-events: none;
+}
+
+.dark .modern-sider .sider-video-item + .sider-video-item::before {
+  background: rgb(255 255 255 / 0.07);
+}
+
+/* The row the pointer is on: a clear tint, and the divider above it disappears */
+.modern-sider .sider-video-item:hover {
+  background: rgb(18 18 18 / 0.075) !important;
+}
+
+.dark .modern-sider .sider-video-item:hover {
+  background: rgb(255 255 255 / 0.1) !important;
+}
+
+.modern-sider .sider-video-item:hover::before,
+.modern-sider .sider-video-item.ant-menu-item-selected::before,
+.modern-sider .sider-video-item:hover + .sider-video-item::before,
+.modern-sider .sider-video-item.ant-menu-item-selected + .sider-video-item::before {
+  opacity: 0;
+}
+
+.modern-sider .sider-video-item img {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modern-sider .sider-video-item:hover img {
+  transform: scale(1.06);
+}
+
+/* The progress fill sits under the row's own tint, so hover still shows through */
+.modern-sider .sider-video-item.ant-menu-item-selected {
+  border-radius: 10px !important;
+}

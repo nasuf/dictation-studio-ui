@@ -621,14 +621,14 @@ const AppSider: React.FC<AppSiderProps> = ({
       return (
         <Menu.Item
           key={video.video_id}
-          className="modern-menu-item-sider relative overflow-hidden"
+          className="modern-menu-item-sider sider-video-item relative overflow-hidden"
         >
           {/* Progress: the item fills with green as the video is dictated */}
           <div
             className="absolute inset-y-0 left-0 bg-green-200/50 dark:bg-green-600/25 transition-all duration-300 pointer-events-none"
             style={{ width: `${progressPercentage}%` }}
           />
-          <Link to={`/dictation/video/${currentChannelId}/${video.video_id}`} className="relative z-10 flex items-center gap-3">
+          <Link to={`/dictation/video/${currentChannelId}/${video.video_id}`} className="relative z-10 flex items-center gap-3 min-w-0">
             <img 
               src={`https://img.youtube.com/vi/${video.video_id}/mqdefault.jpg`}
               alt={video.title}
