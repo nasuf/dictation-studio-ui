@@ -828,21 +828,14 @@ html, body {
 }
 
 /* Dark mode - antd popover */
-.dark .ant-popover {
-  @apply bg-gray-700 border-gray-700;
-  border-radius: 0.5rem !important;
-}
-
+/* Only the panel is painted: the wrapper also spans the arrow's gap, so painting it drew a
+   second box around the panel */
 .dark .ant-popover-inner {
-  @apply bg-gray-700 border-gray-600;
+  @apply border-gray-600;
 }
 
-.dark .ant-popover-arrow {
-  @apply border-gray-700;
-}
-
-.dark .ant-popover-arrow::after {
-  @apply bg-gray-700 border-gray-700;
+.dark .ant-popover .ant-popover-title {
+  @apply text-gray-100;
 }
 
 .dark .ant-popover-inner-content {
@@ -3211,6 +3204,12 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 
 .ant-popover .ant-popover-arrow::before {
   background: rgb(var(--glass-tint) / 0.85);
+}
+
+/* The arrow is a separate shape under the panel's blur, so a translucent fill reads lighter
+   than the panel; in dark mode it is painted the panel's apparent colour instead */
+.dark .ant-popover .ant-popover-arrow::before {
+  background: rgb(var(--glass-tint));
 }
 
 /* Sign in / sign up popup */
