@@ -711,6 +711,8 @@ const enTranslations = {
   aiSentenceLockedTip: "Locked: the trial analyzes the first {{limit}} sentences of each video",
   aiSentenceTrialCount: "All {{limit}} trial sentences of this video used",
   aiSentenceTrialNote: "Trial sentence {{number}} of {{limit}} in this video",
+  voiceQuotaShortDay: "Today {{used}}/{{limit}}",
+  voiceQuotaShortMonth: "This month {{used}}/{{limit}}",
   toggleSidebar: "Toggle Sidebar",
 };
 
@@ -1392,6 +1394,8 @@ const zhTranslations = {
   aiSentenceLockedTip: "已锁定：试用只解析每个视频的前 {{limit}} 句",
   aiSentenceTrialCount: "本视频 {{limit}} 句试用已用完",
   aiSentenceTrialNote: "本视频试用第 {{number}}/{{limit}} 句",
+  voiceQuotaShortDay: "今日 {{used}}/{{limit}}",
+  voiceQuotaShortMonth: "本月 {{used}}/{{limit}}",
   toggleSidebar: "切换侧边栏",
 };
 
@@ -2068,6 +2072,8 @@ const zhTraditionalTranslations = {
   aiSentenceLockedTip: "已鎖定：試用只解析每個視頻的前 {{limit}} 句",
   aiSentenceTrialCount: "本視頻 {{limit}} 句試用已用完",
   aiSentenceTrialNote: "本視頻試用第 {{number}}/{{limit}} 句",
+  voiceQuotaShortDay: "今日 {{used}}/{{limit}}",
+  voiceQuotaShortMonth: "本月 {{used}}/{{limit}}",
   toggleSidebar: "切換側邊欄",
 };
 
@@ -2634,6 +2640,8 @@ const jaTranslations = {
   aiSentenceLockedTip: "ロック中：お試しでは各動画の最初の {{limit}} 文を解説します",
   aiSentenceTrialCount: "この動画のお試し {{limit}} 文を使い切りました",
   aiSentenceTrialNote: "この動画のお試し {{number}}/{{limit}} 文目",
+  voiceQuotaShortDay: "本日 {{used}}/{{limit}}",
+  voiceQuotaShortMonth: "今月 {{used}}/{{limit}}",
   toggleSidebar: "サイドバーの切り替え",
   progressAlreadySaved: "すべての進捗が既に保存されています",
   settings: "設定",
@@ -3234,6 +3242,8 @@ const koTranslations = {
   aiSentenceLockedTip: "잠김: 체험은 영상마다 처음 {{limit}}문장을 해설합니다",
   aiSentenceTrialCount: "이 영상의 체험 {{limit}}문장을 모두 사용했습니다",
   aiSentenceTrialNote: "이 영상 체험 {{number}}/{{limit}}번째 문장",
+  voiceQuotaShortDay: "오늘 {{used}}/{{limit}}",
+  voiceQuotaShortMonth: "이번 달 {{used}}/{{limit}}",
   toggleSidebar: "사이드바 전환",
   progressAlreadySaved: "모든 진행 상황이 이미 저장되었습니다",
   settings: "설정",

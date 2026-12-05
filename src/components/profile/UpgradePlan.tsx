@@ -683,7 +683,7 @@ export const UpgradePlan: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyForm] = Form.useForm();
-  const [activeTab, setActiveTab] = useState("code");
+  const [activeTab, setActiveTab] = useState("plans");
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [zpayPaymentUrl, setZPayPaymentUrl] = useState<string | null>(null);
   const [paymentPopupBlocked, setPaymentPopupBlocked] = useState(false);
@@ -1069,19 +1069,6 @@ export const UpgradePlan: React.FC = () => {
       <div className="flex-shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
         <div className="flex">
           <button
-            onClick={() => setActiveTab("code")}
-            className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === "code"
-                ? "border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20"
-                : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-            }`}
-          >
-            <div className="flex items-center justify-center space-x-2">
-              <KeyOutlined className="text-base" />
-              <span>{t("activateWithCode")}</span>
-            </div>
-          </button>
-          <button
             onClick={() => setActiveTab("plans")}
             className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
               activeTab === "plans"
@@ -1092,6 +1079,19 @@ export const UpgradePlan: React.FC = () => {
             <div className="flex items-center justify-center space-x-2">
               <CreditCardOutlined className="text-base" />
               <span>{t("purchasePlans")}</span>
+            </div>
+          </button>
+          <button
+            onClick={() => setActiveTab("code")}
+            className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === "code"
+                ? "border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20"
+                : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+            }`}
+          >
+            <div className="flex items-center justify-center space-x-2">
+              <KeyOutlined className="text-base" />
+              <span>{t("activateWithCode")}</span>
             </div>
           </button>
           <button
@@ -1349,27 +1349,6 @@ export const UpgradePlan: React.FC = () => {
         {/* Custom tab component with better dark mode support */}
         <div className="flex justify-center mb-6">
           <div className="relative flex rounded-lg bg-gray-100 dark:bg-gray-800 p-1 shadow-md">
-            {/* Activate with Code Tab */}
-            <button
-              onClick={() => setActiveTab("code")}
-              className={`relative flex items-center gap-2 px-4 py-2 rounded-md transition-colors duration-200 ${
-                activeTab === "code"
-                  ? "text-blue-600 dark:text-blue-400"
-                  : "text-gray-600 dark:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-gray-700/50"
-              }`}
-            >
-              {activeTab === "code" && (
-                <motion.div
-                  layoutId="active-tab-marker"
-                  className="absolute inset-0 rounded-md bg-white dark:bg-gray-700 shadow-sm z-0"
-                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                />
-              )}
-              <span className="relative z-10 flex items-center gap-2">
-                <KeyOutlined />
-                <span>{t("activateWithCode")}</span>
-              </span>
-            </button>
             {/* Purchase Plans Tab */}
             <button
               onClick={() => setActiveTab("plans")}
@@ -1389,6 +1368,27 @@ export const UpgradePlan: React.FC = () => {
               <span className="relative z-10 flex items-center gap-2">
                 <CreditCardOutlined />
                 <span>{t("purchasePlans")}</span>
+              </span>
+            </button>
+            {/* Activate with Code Tab */}
+            <button
+              onClick={() => setActiveTab("code")}
+              className={`relative flex items-center gap-2 px-4 py-2 rounded-md transition-colors duration-200 ${
+                activeTab === "code"
+                  ? "text-blue-600 dark:text-blue-400"
+                  : "text-gray-600 dark:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-gray-700/50"
+              }`}
+            >
+              {activeTab === "code" && (
+                <motion.div
+                  layoutId="active-tab-marker"
+                  className="absolute inset-0 rounded-md bg-white dark:bg-gray-700 shadow-sm z-0"
+                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-2">
+                <KeyOutlined />
+                <span>{t("activateWithCode")}</span>
               </span>
             </button>
             {/* Payment History Tab */}

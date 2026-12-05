@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Popover, Switch } from "antd";
+import { Popover, Switch, Tooltip } from "antd";
 import { AudioOutlined, InfoCircleOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { ShortcutKeys } from "@/utils/type";
@@ -324,6 +324,37 @@ const AnswerComposer: React.FC<Props> = ({
             )}
           </div>
 
+          {/* What the microphone has left, beside it. Hidden while answering, when the bar
+              shows the waveform. */}
+          {voice.quota && !active && (
+            <span className="flex-shrink-0 flex items-center gap-2">
+              <Tooltip
+                title={t(voice.quota.period === "day" ? "voiceInputQuotaToday" : "voiceInputQuotaMonth", {
+                  used: voice.quota.used,
+                  limit: voice.quota.limit,
+                })}
+              >
+                <span
+                  className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs tabular-nums transition-colors duration-500 ${
+                    quotaUsedUp
+                      ? "text-rose-600 bg-rose-500/10 dark:text-rose-300"
+                      : quotaLow
+                      ? "text-amber-700 bg-amber-500/10 dark:text-amber-300"
+                      : "text-gray-500 bg-gray-900/[0.04] dark:text-gray-400 dark:bg-white/[0.06]"
+                  }`}
+                >
+                  <AudioOutlined className="text-[11px]" />
+                  <QuotaDots used={voice.quota.used} limit={voice.quota.limit} />
+                  {t(voice.quota.period === "day" ? "voiceQuotaShortDay" : "voiceQuotaShortMonth", {
+                    used: voice.quota.used,
+                    limit: voice.quota.limit,
+                  })}
+                </span>
+              </Tooltip>
+              {(quotaLow || quotaUsedUp) && <UpgradeLink label={t("upgradeShort")} />}
+            </span>
+          )}
+
           {active && (
             <span className="flex-shrink-0 hidden lg:inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500">
               <Kbd>Esc</Kbd>
@@ -370,20 +401,6 @@ const AnswerComposer: React.FC<Props> = ({
             {t("composerPrev")}
           </span>
         </span>
-        {voice.quota && (
-          <span
-            className={`inline-flex items-center gap-2 transition-colors duration-500 ${
-              quotaUsedUp ? "text-rose-500" : quotaLow ? "text-amber-600 dark:text-amber-400" : ""
-            }`}
-          >
-            <QuotaDots used={voice.quota.used} limit={voice.quota.limit} />
-            {t(voice.quota.period === "day" ? "voiceInputQuotaToday" : "voiceInputQuotaMonth", {
-              used: voice.quota.used,
-              limit: voice.quota.limit,
-            })}
-            {(quotaLow || quotaUsedUp) && <UpgradeLink />}
-          </span>
-        )}
       </div>
     </div>
   );
