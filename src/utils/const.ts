@@ -42,10 +42,20 @@ export const PRODUCT_CARDS: Record<string, { title: string; duration: string; fe
     duration: "oneMonth",
     features: ["unlimitedDictations", "unlimitedRedictations", "aiAllFeatures", "allowYoutubeChannelRecommendation"],
   },
+  "Basic:90": {
+    title: "quarterlyMembership",
+    duration: "oneQuarter",
+    features: ["unlimitedDictations", "unlimitedRedictations", "aiAllFeatures", "allowYoutubeChannelRecommendation"],
+  },
   "Premium:365": {
     title: "yearlyMembership",
     duration: "oneYear",
     features: ["unlimitedDictations", "unlimitedRedictations", "aiAllFeatures", "allowYoutubeChannelRecommendation"],
+  },
+  "Premium:36500": {
+    title: "lifetimeMembership",
+    duration: "lifetimeDuration",
+    features: ["unlimitedDictationsForever", "unlimitedRedictations", "lifetimeAiNotIncluded", "allowYoutubeChannelRecommendation"],
   },
   "AI:30": {
     title: "aiPackMonthly",

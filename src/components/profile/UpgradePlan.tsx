@@ -64,6 +64,28 @@ const LoadingIcon: React.FC = () => {
   );
 };
 
+const PromoBadge: React.FC<{ className?: string }> = ({ className = "" }) => {
+  const { t } = useTranslation();
+  return (
+    <span
+      className={`${className} px-3 py-1 rounded-full text-xs font-medium text-white shadow-sm
+                  bg-gradient-to-r from-rose-500 to-orange-500`}
+    >
+      {t("limitedTimeOffer")}
+    </span>
+  );
+};
+
+// endsAt is the first moment it's no longer sold, so the last day is the one before
+const PromoEnds: React.FC<{ endsAt: number; className?: string }> = ({ endsAt, className = "" }) => {
+  const { t } = useTranslation();
+  return (
+    <div className={`${className} text-sm text-rose-600 dark:text-rose-400`}>
+      {t("promoEndsOn", { date: formatTimestamp(endsAt - 1, "date") })}
+    </div>
+  );
+};
+
 const PlanCard: React.FC<PlanProps> = ({
   id,
   title,
@@ -71,6 +93,7 @@ const PlanCard: React.FC<PlanProps> = ({
   duration,
   features,
   regularPrice,
+  promoEndsAt,
   purchasable,
   isCurrent,
   toBeCanceled,
@@ -127,6 +150,8 @@ const PlanCard: React.FC<PlanProps> = ({
         </span>
       )}
 
+      {promoEndsAt !== undefined && <PromoBadge className="absolute -top-3 left-4" />}
+
       <h3 className="text-2xl font-bold text-center mb-4 dark:text-white">
         {t(title)}
       </h3>
@@ -147,6 +172,7 @@ const PlanCard: React.FC<PlanProps> = ({
             {t("firstYearOffer")}
           </div>
         )}
+        {promoEndsAt !== undefined && <PromoEnds endsAt={promoEndsAt} className="mt-1" />}
 
         {isCurrent &&
           (currentPlan?.nextPaymentTime || currentPlan?.expireTime) && (
@@ -721,6 +747,7 @@ export const UpgradePlan: React.FC = () => {
       title: card.title,
       price: Number(product.price),
       regularPrice: product.regularPrice ? Number(product.regularPrice) : undefined,
+      promoEndsAt: product.lifetime ? product.endsAt : undefined,
       duration: card.duration,
       features: card.features.map((feature) => ({ feature, included: true })),
       purchasable: true,
@@ -1174,6 +1201,7 @@ export const UpgradePlan: React.FC = () => {
                       currentPlan?.name === plan.id ? 'border-blue-500 dark:border-blue-400' : ''
                     }`}
                   >
+                    {plan.promoEndsAt !== undefined && <PromoBadge className="absolute -top-2 left-4" />}
                     {currentPlan?.name === plan.id && (
                       <div className="absolute -top-2 right-4 bg-blue-500 text-white px-3 py-1 rounded-full text-xs font-medium">
                         {t("current")}
@@ -1189,6 +1217,7 @@ export const UpgradePlan: React.FC = () => {
                           <span className="text-2xl font-bold text-gray-900 dark:text-white">¥{plan.price}</span>
                           <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">/{t(plan.duration)}</span>
                         </div>
+                        {plan.promoEndsAt !== undefined && <PromoEnds endsAt={plan.promoEndsAt} />}
                       </div>
                       <div className="flex-shrink-0">
                         {plan.id !== USER_PLAN.FREE && (plan.purchasable || currentPlan?.name !== plan.id) && (

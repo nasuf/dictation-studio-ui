@@ -145,6 +145,8 @@ export interface PlanProps {
   features: PlanFeature[];
   // Price before the first-year discount
   regularPrice?: number;
+  // A limited-time offer: when it stops being sold (ms)
+  promoEndsAt?: number;
   // Sold to this user (from /payment/zpay/products), so it can always be bought or renewed
   purchasable?: boolean;
   isCurrent?: boolean;
@@ -285,6 +287,9 @@ export interface ZPayProduct {
   price: string;
   kind: "membership" | "ai_pack";
   regularPrice?: string;
+  // The limited-time lifetime membership, sold until endsAt (ms)
+  lifetime?: boolean;
+  endsAt?: number;
 }
 
 export interface GlossaryEntry {
