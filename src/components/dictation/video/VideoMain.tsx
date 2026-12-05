@@ -389,7 +389,12 @@ const VideoMain: React.ForwardRefRenderFunction<
           setOverallAccuracy(0);
           dispatch(setIsDictationStarted(false));
         }
-      } catch (error) {
+      } catch (error: any) {
+        // The server checks the quota too, e.g. when it ran out in another tab
+        if (error?.response?.status === 403 && error.response.data?.quota) {
+          handleQuotaExceeded(error.response.data.quota);
+          return;
+        }
         console.error("Error fetching progress:", error);
       } finally {
         setIsLoadingTranscript(false);

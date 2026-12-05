@@ -88,6 +88,18 @@ export function useVoiceInput({ language, onText, onError }: Options) {
   const callbacks = useRef({ onText, onError, language });
   callbacks.current = { onText, onError, language };
 
+  // The quota is known before the first answer, so a reload keeps the usage line and its hint
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getVoiceQuota()
+      .then(({ data }) => !cancelled && setQuota((current) => current ?? data))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const stopMicrophone = () => {
     micRef.current?.stop();
     micRef.current = null;

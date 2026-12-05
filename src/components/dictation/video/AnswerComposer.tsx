@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ShortcutKeys } from "@/utils/type";
 import { AUTO_SILENCE_MS, VoiceInputQuota, VoiceInputStatus } from "@/hooks/useVoiceInput";
 import { keyCodeToDisplayName } from "@/utils/shortcutKeys";
-import { UpgradeLink } from "./InsightsPanel";
+import { QuotaDots, UpgradeLink } from "./InsightsPanel";
 
 const AUTO_INTRO_KEY = "voiceInputAutoIntroSeen";
 const MAX_ANSWER_S = 30;
@@ -371,12 +371,17 @@ const AnswerComposer: React.FC<Props> = ({
           </span>
         </span>
         {voice.quota && (
-          <span className={`inline-flex items-center gap-1 ${quotaLow ? "text-orange-500" : ""}`}>
+          <span
+            className={`inline-flex items-center gap-2 transition-colors duration-500 ${
+              quotaUsedUp ? "text-rose-500" : quotaLow ? "text-amber-600 dark:text-amber-400" : ""
+            }`}
+          >
+            <QuotaDots used={voice.quota.used} limit={voice.quota.limit} />
             {t(voice.quota.period === "day" ? "voiceInputQuotaToday" : "voiceInputQuotaMonth", {
               used: voice.quota.used,
               limit: voice.quota.limit,
             })}
-            {quotaLow && <UpgradeLink />}
+            {(quotaLow || quotaUsedUp) && <UpgradeLink />}
           </span>
         )}
       </div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, Tag } from "antd";
-import { CloseOutlined, LockOutlined, RobotOutlined } from "@ant-design/icons";
+import { CloseOutlined, CrownOutlined, LockOutlined, RobotOutlined } from "@ant-design/icons";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -33,13 +33,39 @@ export const AiGlow: React.FC = () => {
 export const AI_CARD_CLASS =
   "relative text-sm text-gray-800 dark:text-gray-100 bg-white/90 dark:bg-gray-900/85 backdrop-blur-xl border border-purple-200 dark:border-purple-700/80 shadow-2xl shadow-purple-500/25 overflow-hidden rounded-2xl";
 
-export const UpgradeLink: React.FC = () => {
+// The way to the plans page wherever a trial or quota runs low: a small gradient pill
+export const UpgradeLink: React.FC<{ label?: string }> = ({ label }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
-    <Button type="link" size="small" className="px-0" onClick={() => navigate("/profile/upgrade-plan")}>
-      {t("aiUpgrade")}
-    </Button>
+    <button
+      type="button"
+      onClick={() => navigate("/profile/upgrade-plan")}
+      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-white bg-gradient-to-r from-purple-500 to-indigo-500 shadow-sm shadow-purple-500/30 hover:brightness-110 active:scale-95 transition"
+    >
+      <CrownOutlined />
+      {label ?? t("aiUpgrade")}
+    </button>
+  );
+};
+
+// What is left of a small allowance, one dot per use: purple while there is room, amber when
+// nearly used up, rose when gone. Large allowances (members) show no dots.
+export const QuotaDots: React.FC<{ used: number; limit: number }> = ({ used, limit }) => {
+  if (limit <= 0 || limit > 10) return null;
+  const left = Math.max(0, limit - used);
+  const tone = left === 0 ? "bg-rose-500" : left <= Math.ceil(limit * 0.2) ? "bg-amber-500" : "bg-purple-500";
+  return (
+    <span className="inline-flex items-center gap-[3px]" aria-hidden>
+      {Array.from({ length: limit }, (_, i) => (
+        <span
+          key={i}
+          className={`w-1.5 h-1.5 rounded-full transition-colors duration-500 ${
+            i < left ? tone : "bg-gray-300 dark:bg-gray-600"
+          }`}
+        />
+      ))}
+    </span>
   );
 };
 
@@ -119,15 +145,43 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insig
         </motion.div>
       )}
     </motion.div>
-  ) : access.overview.allowed ? null : access.overview.used < access.overview.limit ? (
-    <Button size="small" icon={<LockOutlined />} loading={unlocking} onClick={unlockOverview}>
-      {t("aiUnlockOverview", { left: access.overview.limit - access.overview.used, limit: access.overview.limit })}
-    </Button>
-  ) : (
-    <p className="text-gray-600 dark:text-gray-400">
-      <LockOutlined className="mr-1" />
-      {t("aiOverviewTrialUsed", { limit: access.overview.limit })} <UpgradeLink />
-    </p>
+  ) : access.overview.allowed ? null : (
+    <div className="space-y-3">
+      <p className="leading-relaxed text-gray-600 dark:text-gray-400">
+        {access.overview.used < access.overview.limit
+          ? t("aiOverviewTrialHint", { limit: access.overview.limit })
+          : t("aiOverviewTrialUsed", { limit: access.overview.limit })}
+      </p>
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+          <QuotaDots used={access.overview.used} limit={access.overview.limit} />
+          {t("aiTrialLeft", {
+            left: Math.max(0, access.overview.limit - access.overview.used),
+            limit: access.overview.limit,
+          })}
+        </span>
+        {access.overview.used < access.overview.limit ? (
+          <Button
+            type="primary"
+            size="small"
+            icon={<LockOutlined />}
+            loading={unlocking}
+            onClick={unlockOverview}
+            className="!bg-purple-600 hover:!bg-purple-500 !border-0 !shadow-md !shadow-purple-500/30"
+          >
+            {t("aiUnlockThisOverview")}
+          </Button>
+        ) : (
+          <UpgradeLink />
+        )}
+      </div>
+      {access.overview.used < access.overview.limit && (
+        <p className="flex items-center justify-between gap-2 pt-2 border-t border-purple-100 dark:border-purple-800/60 text-xs text-gray-500 dark:text-gray-400">
+          {t("aiUnlimitedWithPlan")}
+          <UpgradeLink label={t("upgradeShort")} />
+        </p>
+      )}
+    </div>
   );
 
   return (
