@@ -1482,18 +1482,20 @@ export const UpgradePlan: React.FC = () => {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
-                  className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mt-6"
+                  // However many plans there are, the row stays centred
+                  className="flex flex-wrap justify-center gap-8 mt-6"
                 >
                   {planCards.map((plan) => (
-                    <PlanCard
-                      key={plan.id}
-                      {...plan}
-                      isCurrent={currentPlan?.name === plan.id}
-                      currentPlan={currentPlan}
-                      onSelect={() => handleSelectPlan(plan.id)}
-                      onCancel={() => setSelectedPlan(null)}
-                      onCancelSubscription={() => cancelSubscription()}
-                    />
+                    <div key={plan.id} className="w-full sm:w-[340px]">
+                      <PlanCard
+                        {...plan}
+                        isCurrent={currentPlan?.name === plan.id}
+                        currentPlan={currentPlan}
+                        onSelect={() => handleSelectPlan(plan.id)}
+                        onCancel={() => setSelectedPlan(null)}
+                        onCancelSubscription={() => cancelSubscription()}
+                      />
+                    </div>
                   ))}
                 </motion.div>
               ) : (
