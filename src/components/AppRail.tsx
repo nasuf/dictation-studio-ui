@@ -44,7 +44,7 @@ interface Props {
   // Called with the new state when the user collapses or expands the rail
   onCollapsedChange?: (collapsed: boolean) => void;
   // On pages that need the width (dictation), the rail collapses itself on arrival; leaving
-  // restores the user's own choice
+  // keeps it as it is
   compact?: boolean;
 }
 
@@ -106,8 +106,15 @@ const AppRail: React.FC<Props> = ({
   const sectionsRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
 
+  // Leaving a compact page keeps the rail as it is there (collapsed, unless the user opened it),
+  // and remembers that, so a reload looks the same
+  const collapsedRef = useRef(collapsed);
+  collapsedRef.current = collapsed;
+  const wasCompactRef = useRef(compact);
   useEffect(() => {
-    setCollapsed(compact || localStorage.getItem(COLLAPSED_KEY) === "1");
+    if (compact) setCollapsed(true);
+    else if (wasCompactRef.current) localStorage.setItem(COLLAPSED_KEY, collapsedRef.current ? "1" : "0");
+    wasCompactRef.current = compact;
   }, [compact]);
 
   // Follow the language saved on the user's account
