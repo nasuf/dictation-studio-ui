@@ -5099,9 +5099,3 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   .glass-progress-done,
   .glass-timer-dot { animation: none; }
 }
-
-/* Progress page: channel rows without links sit like the dictation sider's linked rows */
-.modern-sider .ant-menu-item.modern-menu-item-sider.sider-video-item.no-link {
-  padding: 0 10px !important;
-  min-height: 52px !important;
-}

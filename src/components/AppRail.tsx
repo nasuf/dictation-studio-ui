@@ -283,7 +283,7 @@ const AppRail: React.FC<Props> = ({
         <GlideHighlight containerRef={settingsRef} itemSelector=".rail-row" activeSelector='.rail-row[data-active="true"]' />
         <RailRow
           icon={THEME_ICONS[theme.mode]}
-          label={`${t("theme")}: ${t(THEME_LABELS[theme.mode])}`}
+          label={t(THEME_LABELS[theme.mode])}
           collapsed={collapsed}
           onClick={nextTheme}
           title={theme.mode === "auto" ? t("themeAutoHint") : undefined}

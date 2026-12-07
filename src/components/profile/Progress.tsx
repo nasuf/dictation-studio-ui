@@ -6,12 +6,31 @@ import {
   VideoCardGrid,
 } from "@/components/dictation/video/Widget";
 import VideoCard from "@/components/dictation/video/VideoCard";
-import { ProgressData } from "@/utils/type";
+import { Channel, ProgressData } from "@/utils/type";
+import { useSelector } from "react-redux";
+import { RootState } from "@/redux/store";
+import { LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
 import { useTranslation } from "react-i18next";
 import GlideHighlight from "@/components/GlideHighlight";
 import ScrollingText from "@/components/ScrollingText";
 
 const { Content, Sider } = Layout;
+
+// The channel's icon, or its first letter when there is none or it fails to load: as in the
+// dictation sider's channel list
+const ChannelIcon: React.FC<{ name: string; src?: string }> = ({ name, src }) => {
+  const [failed, setFailed] = useState(false);
+  if (src && !failed) {
+    return (
+      <img src={src} alt={name} className="w-6 h-6 rounded-full object-cover flex-shrink-0" onError={() => setFailed(true)} />
+    );
+  }
+  return (
+    <div className="w-6 h-6 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center flex-shrink-0">
+      <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">{name.charAt(0).toUpperCase()}</span>
+    </div>
+  );
+};
 
 const UserProgress: React.FC = () => {
   const [allProgress, setAllProgress] = useState<ProgressData[]>([]);
@@ -22,6 +41,18 @@ const UserProgress: React.FC = () => {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const menuRef = useRef<HTMLDivElement>(null);
+  // Progress records carry no channel icons; the channel list does
+  const storedChannels = useSelector((state: RootState) => state.videoProgress.channels);
+  const [fetchedChannels, setFetchedChannels] = useState<Channel[]>([]);
+  const channelInfo = storedChannels.length ? storedChannels : fetchedChannels;
+
+  useEffect(() => {
+    if (storedChannels.length) return;
+    api
+      .getChannels(VISIBILITY_OPTIONS.Public, LANGUAGES.All)
+      .then((response) => Array.isArray(response.data) && setFetchedChannels(response.data))
+      .catch(() => undefined);
+  }, [storedChannels.length]);
 
   useEffect(() => {
     const fetchAllProgress = async () => {
@@ -119,14 +150,20 @@ const UserProgress: React.FC = () => {
                 theme="light"
                 onSelect={({ key }) => setSelectedChannel(key)}
               >
-                {channels.map((channelId) => (
-                  <Menu.Item key={channelId} className="modern-menu-item-sider sider-video-item no-link">
-                    <ScrollingText
-                      text={allProgress.find((item) => item.channelId === channelId)?.channelName || channelId}
-                      className="flex-1 min-w-0"
-                    />
-                  </Menu.Item>
-                ))}
+                {channels.map((channelId) => {
+                  const channel = channelInfo.find((item) => item.id === channelId);
+                  const name =
+                    allProgress.find((item) => item.channelId === channelId)?.channelName || channel?.name || channelId;
+                  return (
+                    <Menu.Item key={channelId} className="modern-menu-item-sider sider-video-item">
+                      {/* The same row as the dictation sider's channel links; this one only selects */}
+                      <a className="flex items-center gap-3 min-w-0">
+                        <ChannelIcon name={name} src={channel?.image_url} />
+                        <ScrollingText text={name} className="flex-1 min-w-0" />
+                      </a>
+                    </Menu.Item>
+                  );
+                })}
               </Menu>
             </div>
           </Sider>
