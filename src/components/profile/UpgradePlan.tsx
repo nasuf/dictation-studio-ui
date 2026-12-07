@@ -65,15 +65,32 @@ const LoadingIcon: React.FC = () => {
   );
 };
 
-const PromoBadge: React.FC<{ className?: string }> = ({ className = "" }) => {
+// The tags on a card's top edge: the user's current plan, a limited-time offer. Same pill, own colour.
+const TAG_COLORS = {
+  current: "from-green-500 to-emerald-600 shadow-green-500/30",
+  promo: "from-rose-500 to-orange-500 shadow-rose-500/30",
+};
+
+const CardTags: React.FC<{ current?: boolean; promo?: boolean; className?: string }> = ({
+  current,
+  promo,
+  className = "",
+}) => {
   const { t } = useTranslation();
-  return (
+  if (!current && !promo) return null;
+  const tag = (kind: keyof typeof TAG_COLORS, label: string) => (
     <span
-      className={`${className} px-3 py-1 rounded-full text-xs font-medium text-white shadow-sm
-                  bg-gradient-to-r from-rose-500 to-orange-500`}
+      className={`px-3 py-1 rounded-full text-xs font-medium leading-none text-white shadow-md
+                  bg-gradient-to-r ${TAG_COLORS[kind]}`}
     >
-      {t("limitedTimeOffer")}
+      {label}
     </span>
+  );
+  return (
+    <div className={`absolute right-4 flex gap-1.5 ${className}`}>
+      {current && tag("current", t("current"))}
+      {promo && tag("promo", t("limitedTimeOffer"))}
+    </div>
   );
 };
 
@@ -148,17 +165,7 @@ const PlanCard: React.FC<PlanProps> = ({
         hover:shadow-xl
       `}
     >
-      {isCurrent && (
-        <span
-          className="absolute -top-3 right-4 text-white px-3 py-1 rounded-full text-sm
-                      bg-gradient-to-r from-green-500 to-green-600 hover:bg-gradient-to-r
-                  dark:bg-gradient-to-r dark:from-orange-600 dark:to-gray-800 dark:text-orange-300"
-        >
-          {t("current")}
-        </span>
-      )}
-
-      {promoEndsAt !== undefined && <PromoBadge className="absolute -top-3 left-4" />}
+      <CardTags current={isCurrent} promo={promoEndsAt !== undefined} className="-top-2.5" />
 
       <h3 className="text-xl font-bold text-center mb-3 dark:text-white">
         {t(title)}
@@ -1242,12 +1249,11 @@ export const UpgradePlan: React.FC = () => {
                       currentPlan?.name === plan.id ? 'border-blue-500 dark:border-blue-400' : ''
                     }`}
                   >
-                    {plan.promoEndsAt !== undefined && <PromoBadge className="absolute -top-2 left-4" />}
-                    {currentPlan?.name === plan.id && (
-                      <div className="absolute -top-2 right-4 bg-blue-500 text-white px-3 py-1 rounded-full text-xs font-medium">
-                        {t("current")}
-                      </div>
-                    )}
+                    <CardTags
+                      current={currentPlan?.name === plan.id}
+                      promo={plan.promoEndsAt !== undefined}
+                      className="-top-2.5"
+                    />
                     
                     <div className="flex items-center justify-between mb-4">
                       <div>
