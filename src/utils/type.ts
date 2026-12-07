@@ -147,6 +147,8 @@ export interface PlanProps {
   regularPrice?: number;
   // A limited-time offer: when it stops being sold (ms)
   promoEndsAt?: number;
+  // What a quarterly or yearly plan comes to per month
+  perMonth?: number;
   // Sold to this user (from /payment/zpay/products), so it can always be bought or renewed
   purchasable?: boolean;
   isCurrent?: boolean;

@@ -21,6 +21,17 @@ export const JWT_REFRESH_TOKEN_KEY = "ds_r_token";
 export const USER_KEY = "user";
 export const EMAIL_VERIFIED_KEY = "emailVerified";
 
+// Every membership card lists the same rows in the same order, so the plans compare line by line
+const MEMBERSHIP_FEATURES = [
+  "unlimitedDictations",
+  "unlimitedRedictations",
+  "planAiOverviewAll",
+  "planAiSentenceAll",
+  "planVoiceFull",
+  "allowYoutubeChannelRecommendation",
+];
+const AI_PACK_FEATURES = ["planAiOverviewAll", "planAiSentenceAll", "planVoiceFull"];
+
 // The Free plan card; paid plans and prices come from GET /payment/zpay/products
 export const FREE_PLAN_CARD = {
   id: USER_PLAN.FREE,
@@ -28,44 +39,39 @@ export const FREE_PLAN_CARD = {
   price: 0,
   duration: "unlimitedTime",
   features: [
-    { feature: "fourFreeDictationsPerMonth", included: true },
-    { feature: "unlimitedRedictations", included: true },
-    { feature: "aiTrialFeature", included: true },
-    { feature: "allowYoutubeChannelRecommendation", included: true },
-  ],
+    "planDictationFree",
+    "unlimitedRedictations",
+    "planAiOverviewTrial",
+    "planAiSentenceTrial",
+    "planVoiceTrial",
+    "allowYoutubeChannelRecommendation",
+  ].map((feature) => ({ feature, included: true })),
 };
 
 // Card text and features per product, keyed by `${plan}:${duration}`
 export const PRODUCT_CARDS: Record<string, { title: string; duration: string; features: string[] }> = {
-  "Basic:30": {
-    title: "monthlyMembership",
-    duration: "oneMonth",
-    features: ["unlimitedDictations", "unlimitedRedictations", "aiAllFeatures", "allowYoutubeChannelRecommendation"],
-  },
-  "Basic:90": {
-    title: "quarterlyMembership",
-    duration: "oneQuarter",
-    features: ["unlimitedDictations", "unlimitedRedictations", "aiAllFeatures", "allowYoutubeChannelRecommendation"],
-  },
-  "Premium:365": {
-    title: "yearlyMembership",
-    duration: "oneYear",
-    features: ["unlimitedDictations", "unlimitedRedictations", "aiAllFeatures", "allowYoutubeChannelRecommendation"],
-  },
+  "Basic:30": { title: "monthlyMembership", duration: "oneMonth", features: MEMBERSHIP_FEATURES },
+  "Basic:90": { title: "quarterlyMembership", duration: "oneQuarter", features: MEMBERSHIP_FEATURES },
+  "Premium:365": { title: "yearlyMembership", duration: "oneYear", features: MEMBERSHIP_FEATURES },
   "Premium:36500": {
     title: "lifetimeMembership",
     duration: "lifetimeDuration",
-    features: ["unlimitedDictationsForever", "unlimitedRedictations", "lifetimeAiNotIncluded", "allowYoutubeChannelRecommendation"],
+    features: [
+      "unlimitedDictationsForever",
+      "unlimitedRedictations",
+      "planAiOverviewAll",
+      "planAiSentenceAll",
+      "planVoiceFull",
+      "planNoRenewal",
+    ],
   },
-  "AI:30": {
-    title: "aiPackMonthly",
-    duration: "oneMonth",
-    features: ["aiAllFeatures", "aiPackKeepsLifetime"],
-  },
-  "AI:365": {
-    title: "aiPackYearly",
-    duration: "oneYear",
-    features: ["aiAllFeatures", "aiPackKeepsLifetime"],
+  // Sold only to lifetime members
+  "AI:30": { title: "aiPackMonthly", duration: "oneMonth", features: AI_PACK_FEATURES },
+  "AI:365": { title: "aiPackYearly", duration: "oneYear", features: AI_PACK_FEATURES },
+  "AI:36500": {
+    title: "aiPackLifetime",
+    duration: "lifetimeDuration",
+    features: [...AI_PACK_FEATURES, "planNoRenewal"],
   },
 };
 

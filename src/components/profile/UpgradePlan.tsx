@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import {
   CheckIcon,
   CreditCardIcon,
@@ -27,6 +27,7 @@ import {
   KeyOutlined,
   AlipayOutlined,
   WechatOutlined,
+  CrownOutlined,
 } from "@ant-design/icons";
 import { ScrollableContainer } from "@/components/dictation/video/Widget";
 import { formatTimestamp } from "../../utils/util";
@@ -76,15 +77,21 @@ const PromoBadge: React.FC<{ className?: string }> = ({ className = "" }) => {
   );
 };
 
+// Lifetime plans and lifetime AI end a century out (see entitlements.is_lifetime on the server)
+const LIFETIME_AFTER_MS = 365 * 50 * 86400000;
+const formatExpiry = (time: number, t: (key: string) => string, format: "date" | "datetime" = "date") =>
+  time > Date.now() + LIFETIME_AFTER_MS ? t("permanentValid") : formatTimestamp(time, format);
+
 // endsAt is the first moment it's no longer sold, so the last day is the one before
-const PromoEnds: React.FC<{ endsAt: number; className?: string }> = ({ endsAt, className = "" }) => {
-  const { t } = useTranslation();
-  return (
+const PromoEnds: React.FC<{ endsAt: number; className?: string }> = ({ endsAt, className = "" }) => (
     <div className={`${className} text-sm text-rose-600 dark:text-rose-400`}>
-      {t("promoEndsOn", { date: formatTimestamp(endsAt - 1, "date") })}
+      <Trans
+        i18nKey="promoEndsOn"
+        values={{ date: formatTimestamp(endsAt - 1, "date") }}
+        components={{ d: <span className="whitespace-nowrap" /> }}
+      />
     </div>
-  );
-};
+);
 
 const PlanCard: React.FC<PlanProps> = ({
   id,
@@ -94,6 +101,7 @@ const PlanCard: React.FC<PlanProps> = ({
   features,
   regularPrice,
   promoEndsAt,
+  perMonth,
   purchasable,
   isCurrent,
   toBeCanceled,
@@ -132,12 +140,12 @@ const PlanCard: React.FC<PlanProps> = ({
   return (
     <div
       className={`
-        relative rounded-lg p-4 sm:p-6 md:p-10
+        relative h-full flex flex-col rounded-2xl p-3.5 xl:p-5
         dark:bg-gray-800 bg-white
+        border-2 border-transparent
         transition-all duration-300
-        hover:border-2 hover:border-green-500
-        dark:hover:border-orange-500
-        hover:shadow-xl md:hover:scale-105
+        hover:border-green-500 dark:hover:border-orange-500
+        hover:shadow-xl
       `}
     >
       {isCurrent && (
@@ -152,17 +160,17 @@ const PlanCard: React.FC<PlanProps> = ({
 
       {promoEndsAt !== undefined && <PromoBadge className="absolute -top-3 left-4" />}
 
-      <h3 className="text-2xl font-bold text-center mb-4 dark:text-white">
+      <h3 className="text-xl font-bold text-center mb-3 dark:text-white">
         {t(title)}
       </h3>
 
-      <div className="text-center h-[90px] mb-6">
+      <div className="text-center min-h-[84px] mb-4">
         <div className="flex items-baseline justify-center">
-          <span className="text-2xl font-semibold dark:text-white">¥</span>
-          <span className="text-5xl font-bold mx-1 dark:text-white">
+          <span className="text-xl font-semibold dark:text-white">¥</span>
+          <span className="text-3xl xl:text-4xl font-bold mx-1 dark:text-white">
             {price}
           </span>
-          <span className="text-gray-500 dark:text-gray-400">
+          <span className="text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
             {t(duration)}
           </span>
         </div>
@@ -173,6 +181,11 @@ const PlanCard: React.FC<PlanProps> = ({
           </div>
         )}
         {promoEndsAt !== undefined && <PromoEnds endsAt={promoEndsAt} className="mt-1" />}
+        {perMonth !== undefined && (
+          <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            {t("perMonthPrice", { price: perMonth })}
+          </div>
+        )}
 
         {isCurrent &&
           (currentPlan?.nextPaymentTime || currentPlan?.expireTime) && (
@@ -201,19 +214,16 @@ const PlanCard: React.FC<PlanProps> = ({
                   :
                 </span>
                 <span className="font-medium text-xs">
-                  {formatTimestamp(
-                    currentPlan.nextPaymentTime || currentPlan.expireTime!,
-                    "date"
-                  )}
+                  {formatExpiry(currentPlan.nextPaymentTime || currentPlan.expireTime!, t)}
                 </span>
               </div>
             </div>
           )}
       </div>
 
-      <div className="flex-grow space-y-4 mb-8">
+      <div className="flex-grow space-y-3 mb-6">
         {features.map((feature, index) => (
-          <div key={index} className="flex items-start space-x-3">
+          <div key={index} className="flex items-start space-x-2.5">
             {feature.included ? (
               <CheckIcon className="h-5 w-5 text-green-500 dark:text-orange-500 flex-shrink-0 mt-0.5" />
             ) : (
@@ -251,7 +261,7 @@ const PlanCard: React.FC<PlanProps> = ({
               currentPlan?.name !== USER_PLAN.FREE
             }
             className={`
-              w-full py-4 px-6 rounded-xl font-semibold text-center
+              w-full py-3 px-4 rounded-xl font-semibold text-center
               transition-all duration-300
               ${
                 !purchasable &&
@@ -262,7 +272,7 @@ const PlanCard: React.FC<PlanProps> = ({
                   ? "bg-gray-200 text-gray-500 cursor-not-allowed dark:bg-gray-700 dark:text-gray-500"
                   : "text-white bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 shadow-md hover:shadow-lg dark:from-orange-500 dark:to-orange-600 dark:hover:from-orange-600 dark:hover:to-orange-700"
               }
-              min-w-[200px] mx-auto block
+              mx-auto block
             `}
           >
             {t("selectPlan")}
@@ -725,13 +735,21 @@ export const UpgradePlan: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [products, setProducts] = useState<ZPayProduct[]>([]);
+  // Lifetime members are sold AI only; null until the products load
+  const [isLifetime, setIsLifetime] = useState<boolean | null>(null);
   const [aiPackExpireTime, setAiPackExpireTime] = useState<number | null>(null);
 
   useEffect(() => {
     api
       .getZPayProducts()
-      .then((response) => setProducts(response.data.products))
-      .catch((error) => console.error("Error loading plans:", error));
+      .then((response) => {
+        setProducts(response.data.products);
+        setIsLifetime(Boolean(response.data.lifetime));
+      })
+      .catch((error) => {
+        console.error("Error loading plans:", error);
+        setIsLifetime(false);
+      });
     api
       .getAiAccess()
       .then((response) => setAiPackExpireTime(response.data.aiPackExpireTime || null))
@@ -748,6 +766,9 @@ export const UpgradePlan: React.FC = () => {
       price: Number(product.price),
       regularPrice: product.regularPrice ? Number(product.regularPrice) : undefined,
       promoEndsAt: product.lifetime ? product.endsAt : undefined,
+      perMonth: product.duration === 90 || product.duration === 365
+        ? Math.round(Number(product.price) / (product.duration / 30))
+        : undefined,
       duration: card.duration,
       features: card.features.map((feature) => ({ feature, included: true })),
       purchasable: true,
@@ -757,9 +778,29 @@ export const UpgradePlan: React.FC = () => {
     };
   });
   const planCards: Omit<PlanProps, "onSelect" | "onCancel" | "onCancelSubscription">[] =
-    products.length > 0 && products.every((product) => product.kind === "ai_pack")
-      ? productCards
-      : [FREE_PLAN_CARD, ...productCards];
+    isLifetime === null ? [] : isLifetime ? productCards : [FREE_PLAN_CARD, ...productCards];
+
+  // For lifetime members: dictation is theirs for good, the cards below are AI only
+  const lifetimeBanner = isLifetime && (
+    <div className="max-w-3xl mx-auto mt-4 mb-2 rounded-2xl px-5 py-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/70 dark:from-amber-900/20 dark:to-orange-900/20 dark:border-amber-700/40">
+      <div className="flex items-start gap-3">
+        <CrownOutlined className="text-xl text-amber-500 mt-0.5" />
+        <div className="text-sm leading-relaxed">
+          <div className="font-semibold text-gray-900 dark:text-gray-100">{t("lifetimeMemberTitle")}</div>
+          <div className="text-gray-600 dark:text-gray-300">
+            {products.length === 0 ? t("lifetimeAllUnlocked") : t("lifetimeMemberDesc")}
+          </div>
+          {products.length > 0 && (
+            <div className="mt-1 text-gray-500 dark:text-gray-400">
+              {aiPackExpireTime && aiPackExpireTime > Date.now()
+                ? t("lifetimeAiUntil", { date: formatExpiry(aiPackExpireTime, t) })
+                : t("lifetimeAiNone")}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
   const selectedCard = planCards.find((card) => card.id === selectedPlan);
 
   const verifyPayment = async (sessionId: string) => {
@@ -1131,8 +1172,7 @@ export const UpgradePlan: React.FC = () => {
           >
             <div className="flex items-center justify-center space-x-2">
               <CreditCardOutlined className="text-base" />
-              <span className="hidden xs:inline">{t("paymentHistory")}</span>
-              <span className="xs:hidden">{t("history")}</span>
+              <span>{t("paymentHistory")}</span>
             </div>
           </button>
         </div>
@@ -1194,6 +1234,7 @@ export const UpgradePlan: React.FC = () => {
           <div>
             {!selectedPlan ? (
               <div className="space-y-4">
+                {lifetimeBanner}
                 {planCards.map((plan) => (
                   <div
                     key={plan.id}
@@ -1218,6 +1259,11 @@ export const UpgradePlan: React.FC = () => {
                           <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">/{t(plan.duration)}</span>
                         </div>
                         {plan.promoEndsAt !== undefined && <PromoEnds endsAt={plan.promoEndsAt} />}
+                        {plan.perMonth !== undefined && (
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            {t("perMonthPrice", { price: plan.perMonth })}
+                          </div>
+                        )}
                       </div>
                       <div className="flex-shrink-0">
                         {plan.id !== USER_PLAN.FREE && (plan.purchasable || currentPlan?.name !== plan.id) && (
@@ -1239,7 +1285,7 @@ export const UpgradePlan: React.FC = () => {
                           </svg>
                           <span>
                             {currentPlan?.nextPaymentTime ? t("nextPayment") : t("expireTime")}: {" "}
-                            {formatTimestamp(currentPlan.nextPaymentTime || currentPlan.expireTime!, "date")}
+                            {formatExpiry(currentPlan.nextPaymentTime || currentPlan.expireTime!, t)}
                           </span>
                         </div>
                       </div>
@@ -1511,11 +1557,16 @@ export const UpgradePlan: React.FC = () => {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
-                  // However many plans there are, the row stays centred
-                  className="flex flex-wrap justify-center gap-8 mt-6"
+                  // All plans in one row, centred; scrolls sideways when the window is too narrow
+                  className="mt-2 -mx-2 px-2 pt-4 pb-6 overflow-x-auto custom-scrollbar"
                 >
+                  {lifetimeBanner}
+                  <div
+                    className="grid gap-3 [justify-content:safe_center] mt-4"
+                    style={{ gridTemplateColumns: `repeat(${planCards.length}, minmax(152px, 270px))` }}
+                  >
                   {planCards.map((plan) => (
-                    <div key={plan.id} className="w-full sm:w-[340px]">
+                    <div key={plan.id}>
                       <PlanCard
                         {...plan}
                         isCurrent={currentPlan?.name === plan.id}
@@ -1526,6 +1577,7 @@ export const UpgradePlan: React.FC = () => {
                       />
                     </div>
                   ))}
+                  </div>
                 </motion.div>
               ) : (
                 <motion.div
@@ -1676,7 +1728,7 @@ export const UpgradePlan: React.FC = () => {
                     </span>
                     <span className="font-medium dark:text-white">
                       {currentPlan.expireTime
-                        ? formatTimestamp(currentPlan.expireTime)
+                        ? formatExpiry(currentPlan.expireTime, t, "datetime")
                         : t("notAvailable")}
                     </span>
                   </div>
@@ -1688,7 +1740,7 @@ export const UpgradePlan: React.FC = () => {
                       </span>
                       <span className="font-medium dark:text-white">
                         {aiPackExpireTime > Date.now()
-                          ? formatTimestamp(aiPackExpireTime)
+                          ? formatExpiry(aiPackExpireTime, t, "datetime")
                           : t("aiPackExpired")}
                       </span>
                     </div>
