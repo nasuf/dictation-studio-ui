@@ -8,6 +8,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/api/api";
+import { VideoDifficulty } from "@/utils/type";
+import { DifficultyMeter } from "@/components/dictation/video/VideoCard";
 
 const { Title, Text } = Typography;
 
@@ -19,6 +21,7 @@ interface RandomVideo {
   channel_name: string;
   channel_image_url: string;
   language: string;
+  difficulty?: VideoDifficulty | null;
 }
 
 interface RandomVideoModalProps {
@@ -161,6 +164,19 @@ const RandomVideoModal: React.FC<RandomVideoModalProps> = ({
                       e.currentTarget.src = "/404.jpg";
                     }}
                   />
+
+                  {/* Difficulty, as on the video cards */}
+                  {randomVideo.difficulty?.level && (
+                    <div className="absolute top-2 left-2">
+                      <div
+                        className="inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-black/45 backdrop-blur-md saturate-150 border border-white/15 text-white text-[11px] font-semibold shadow-lg"
+                        title={t("difficultyHint")}
+                      >
+                        <DifficultyMeter level={randomVideo.difficulty.level} />
+                        {t("difficultyLevel", { level: randomVideo.difficulty.level })}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Language tag */}
                   <div className="absolute top-2 right-2">

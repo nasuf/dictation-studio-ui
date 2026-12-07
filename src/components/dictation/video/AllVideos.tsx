@@ -7,7 +7,7 @@ import { api } from "@/api/api";
 import { setChannelName, setVideoName } from "@/redux/navigationSlice";
 import { LibraryVideo } from "@/utils/type";
 import { VideoCardGrid } from "./Widget";
-import VideoCard from "./VideoCard";
+import VideoCard, { DifficultyMeter } from "./VideoCard";
 
 export type LibrarySort = "recent" | "channel" | "difficulty" | "progress";
 const SORTS: LibrarySort[] = ["recent", "channel", "difficulty", "progress"];
@@ -19,11 +19,87 @@ const SORT_LABELS: Record<LibrarySort, string> = {
 };
 const PAGE_SIZE = 24;
 
+interface Section {
+  key: string;
+  videos: LibraryVideo[];
+}
+
+// The heading a video falls under in the chosen order; recent has none. The server sorts by the
+// same key, so a section's videos are always next to each other.
+const sectionKey = (sort: LibrarySort, video: LibraryVideo): string | null => {
+  if (sort === "channel") return `channel:${(video.channel_name || video.channel_id).toLowerCase()}`;
+  if (sort === "difficulty") return `level:${video.difficulty?.level ?? "none"}`;
+  if (sort === "progress") {
+    return video.progress >= 100 ? "progress:completed" : video.progress > 0 ? "progress:inProgress" : "progress:notStarted";
+  }
+  return null;
+};
+
+const toSections = (sort: LibrarySort, videos: LibraryVideo[]): Section[] => {
+  const sections: Section[] = [];
+  for (const video of videos) {
+    const key = sectionKey(sort, video) ?? "all";
+    const last = sections[sections.length - 1];
+    if (last?.key === key) last.videos.push(video);
+    else sections.push({ key, videos: [video] });
+  }
+  return sections;
+};
+
+const PROGRESS_DOTS: Record<string, string> = {
+  completed: "bg-green-500",
+  inProgress: "bg-blue-500",
+  notStarted: "bg-gray-400",
+};
+
 interface Props {
   language: string;
   // The scrolling element; the next page loads when the end of the grid comes into it
   scrollRoot: React.RefObject<HTMLElement>;
 }
+
+// A section's label with a hairline running to the edge
+const SectionHeading: React.FC<{ section: Section }> = ({ section }) => {
+  const { t } = useTranslation();
+  const [kind, value] = section.key.split(":");
+  const first = section.videos[0];
+  let label: React.ReactNode;
+  if (kind === "channel") {
+    label = (
+      <>
+        {first.channel_image_url && (
+          <img src={first.channel_image_url} alt="" className="w-5 h-5 rounded-full object-cover" />
+        )}
+        {first.channel_name}
+      </>
+    );
+  } else if (kind === "level") {
+    label =
+      value === "none" ? (
+        t("difficultyUngraded")
+      ) : (
+        <>
+          <DifficultyMeter level={Number(value)} size="md" />
+          {t("difficultyLevel", { level: value })}
+        </>
+      );
+  } else {
+    label = (
+      <>
+        <span className={`w-2 h-2 rounded-full ${PROGRESS_DOTS[value]}`} />
+        {t(value)}
+      </>
+    );
+  }
+  return (
+    <div className="flex items-center gap-3 mb-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100 whitespace-nowrap">
+        {label}
+      </h3>
+      <span className="flex-1 h-px bg-gradient-to-r from-gray-300/80 to-transparent dark:from-white/15" />
+    </div>
+  );
+};
 
 // Every public video of every channel in the selected language, loaded page by page as the user
 // scrolls
@@ -120,26 +196,33 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
           <Empty description={failed ? t("libraryLoadFailed") : t("noVideosFound")} />
         </div>
       ) : (
-        <VideoCardGrid>
-          {videos.map((video) => (
-            <VideoCard
-              key={`${video.channel_id}:${video.video_id}`}
-              videoId={video.video_id}
-              videoTitle={video.title}
-              progress={video.progress}
-              isImageLoaded={loadedImages[video.video_id] || false}
-              onImageLoad={(id) => setLoadedImages((current) => ({ ...current, [id]: true }))}
-              onVideoClick={(_, title) => {
-                dispatch(setChannelName(video.channel_name));
-                dispatch(setVideoName(title));
-              }}
-              linkPath={`/dictation/video/${video.channel_id}/${video.video_id}`}
-              difficultyLevel={video.difficulty?.level}
-              channelName={video.channel_name}
-              channelImageUrl={video.channel_image_url}
-            />
+        <div className="space-y-8">
+          {toSections(sort, videos).map((section) => (
+            <section key={section.key}>
+              {sort !== "recent" && <SectionHeading section={section} />}
+              <VideoCardGrid>
+                {section.videos.map((video) => (
+                  <VideoCard
+                    key={`${video.channel_id}:${video.video_id}`}
+                    videoId={video.video_id}
+                    videoTitle={video.title}
+                    progress={video.progress}
+                    isImageLoaded={loadedImages[video.video_id] || false}
+                    onImageLoad={(id) => setLoadedImages((current) => ({ ...current, [id]: true }))}
+                    onVideoClick={(_, title) => {
+                      dispatch(setChannelName(video.channel_name));
+                      dispatch(setVideoName(title));
+                    }}
+                    linkPath={`/dictation/video/${video.channel_id}/${video.video_id}`}
+                    difficultyLevel={video.difficulty?.level}
+                    channelName={video.channel_name}
+                    channelImageUrl={video.channel_image_url}
+                  />
+                ))}
+              </VideoCardGrid>
+            </section>
           ))}
-        </VideoCardGrid>
+        </div>
       )}
 
       <div ref={sentinelRef} className="h-px" />
