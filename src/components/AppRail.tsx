@@ -5,7 +5,6 @@ import {
   BarChartOutlined,
   BookOutlined,
   CheckOutlined,
-  DesktopOutlined,
   GlobalOutlined,
   LoadingOutlined,
   MoonOutlined,
@@ -84,14 +83,25 @@ const RailRow = React.forwardRef<
   );
 });
 
-// The desktop navigation: the app's sections at the top, the theme, interface language and
-// account at the bottom. Collapses to a rail of icons.
+// Auto: a circle half light, half dark, as system appearance settings show it
+const AutoThemeIcon: React.FC = () => (
+  <span role="img" className="anticon">
+    <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
+    </svg>
+  </span>
+);
+
 const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
-  auto: <DesktopOutlined />,
+  auto: <AutoThemeIcon />,
   light: <SunOutlined />,
   dark: <MoonOutlined />,
 };
 const THEME_LABELS: Record<ThemeMode, string> = { auto: "themeAuto", light: "themeLight", dark: "themeDark" };
+
+// The desktop navigation: the app's sections at the top, the theme, interface language and
+// account at the bottom. Collapses to a rail of icons.
 
 const AppRail: React.FC<Props> = ({
   language,
@@ -194,25 +204,8 @@ const AppRail: React.FC<Props> = ({
     })),
   };
 
-  const themeMenu: MenuProps = {
-    selectedKeys: [theme.mode],
-    onClick: ({ key }) => theme.setMode(key as ThemeMode),
-    items: THEME_MODES.map((mode) => ({
-      key: mode,
-      icon: THEME_ICONS[mode],
-      label: (
-        <span className="flex items-center justify-between gap-6">
-          <span>
-            {t(THEME_LABELS[mode])}
-            {mode === "auto" && (
-              <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{t("themeAutoHint")}</span>
-            )}
-          </span>
-          {theme.mode === mode && <CheckOutlined className="text-indigo-500" />}
-        </span>
-      ),
-    })),
-  };
+  // One click moves to the next mode: auto, light, dark, and round again
+  const nextTheme = () => theme.setMode(THEME_MODES[(THEME_MODES.indexOf(theme.mode) + 1) % THEME_MODES.length]);
 
   const userMenu: MenuProps = {
     items: [
@@ -288,13 +281,22 @@ const AppRail: React.FC<Props> = ({
 
       <div ref={settingsRef} className="glide-list relative mt-auto flex flex-col gap-1 pt-4">
         <GlideHighlight containerRef={settingsRef} itemSelector=".rail-row" activeSelector='.rail-row[data-active="true"]' />
-        <Dropdown menu={themeMenu} trigger={["click"]} placement="topLeft" rootClassName="rail-dropdown">
-          <RailRow
-            icon={THEME_ICONS[theme.mode]}
-            label={`${t("theme")}: ${t(THEME_LABELS[theme.mode])}`}
-            collapsed={collapsed}
-          />
-        </Dropdown>
+        <RailRow
+          icon={THEME_ICONS[theme.mode]}
+          label={`${t("theme")}: ${t(THEME_LABELS[theme.mode])}`}
+          collapsed={collapsed}
+          onClick={nextTheme}
+          title={theme.mode === "auto" ? t("themeAutoHint") : undefined}
+          trailing={
+            <span className="rail-theme-steps" aria-hidden>
+              {THEME_MODES.map((mode) => (
+                <span key={mode} className="rail-theme-step" data-on={theme.mode === mode}>
+                  {THEME_ICONS[mode]}
+                </span>
+              ))}
+            </span>
+          }
+        />
         <Dropdown menu={languageMenu} trigger={["click"]} placement="topLeft" rootClassName="rail-dropdown">
           <RailRow
             icon={<GlobalOutlined />}

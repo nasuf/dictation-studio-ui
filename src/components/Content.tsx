@@ -163,6 +163,9 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const isWordPage = location.pathname === "/dictation/word";
 
+  // The progress page draws its own channel list, whose selected row glows past its left edge
+  const isProgressPage = location.pathname === "/dictation/progress";
+
   // The list beside the page (channels, videos, profile sub-nav) stays open on desktop
   // whatever the rail is doing; only small screens hide it
   useEffect(() => {
@@ -687,7 +690,7 @@ const AppContent: React.FC<AppContentProps> = ({
       <div className="flex-grow overflow-hidden mx-2 sm:mx-4 md:mx-0 md:px-6 mb-2 sm:mb-4 md:mb-6">
         <Layout className="h-full bg-transparent">
           <AppSider collapsed={siderCollapsed} onCollapse={setSiderCollapsed} />
-          <Content className="overflow-hidden bg-transparent custom-scrollbar">
+          <Content className={`${isProgressPage ? "overflow-visible" : "overflow-hidden"} bg-transparent custom-scrollbar`}>
             <Routes>
               <Route
                 path="/"

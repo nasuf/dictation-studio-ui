@@ -145,6 +145,8 @@ const Settings: React.FC<SettingsProps> = ({
                   value={codes.find((code) => sameKey(code, value)) ?? value}
                   onChange={(code) => pickKey(action, code)}
                   popupMatchSelectWidth={false}
+                  // Every key fits without scrolling
+                  listHeight={360}
                   className="w-[132px] flex-shrink-0"
                   aria-label={t(action)}
                   options={codes.map((code) => {

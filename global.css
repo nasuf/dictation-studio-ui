@@ -3398,12 +3398,6 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   border-color: rgb(var(--glass-border) / var(--glass-border-alpha)) !important;
 }
 
-.ant-select-dropdown {
-  background: rgb(var(--glass-tint) / 0.88) !important;
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border-radius: 14px !important;
-}
 
 /* The sider sits inside the glass content frame: keep it a lighter pane */
 .glass .modern-sider,
@@ -3937,33 +3931,83 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   box-shadow: 0 0 0 3px rgb(99 102 241 / 0.15) !important;
 }
 
+/* Select menus: the same frosted panel and glass rows as the rail's language menu */
 .ant-select-dropdown {
-  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
-  box-shadow: 0 24px 48px -20px rgb(var(--glass-shadow) / 0.45), inset 0 1px 0 rgb(var(--glass-highlight) / 0.25);
-  padding: 4px;
+  padding: 6px !important;
+  border-radius: 16px !important;
+  background: rgb(var(--glass-tint) / 0.72) !important;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgb(var(--glass-border) / 0.6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 18px 40px -16px rgb(0 0 0 / 0.3) !important;
+}
+
+.dark .ant-select-dropdown {
+  background: rgb(38 38 40 / 0.72) !important;
+  border-color: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 18px 40px -16px rgb(0 0 0 / 0.8) !important;
 }
 
 .ant-select-dropdown .ant-select-item {
-  border-radius: 10px;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  border-radius: 10px !important;
+  padding: 8px 12px !important;
+  color: #404040 !important;
+  background: transparent !important;
+  transition: background 0.4s ease, box-shadow 0.5s ease, color 0.3s ease !important;
 }
 
-.dark .ant-select-dropdown .ant-select-item {
-  color: #e5e5e5;
+.ant-select-dropdown .ant-select-item + .ant-select-item {
+  margin-top: 2px;
+}
+
+.dark .ant-select-dropdown .ant-select-item,
+.dark .ant-select-dropdown .ant-select-item-option-content {
+  color: #e5e5e5 !important;
 }
 
 .ant-select-dropdown .ant-select-item-option-active:not(.ant-select-item-option-selected) {
-  background: rgb(99 102 241 / 0.1) !important;
+  background: var(--lg-fill-hover) !important;
+  box-shadow: var(--lg-inner), var(--lg-drop);
 }
 
-.ant-select-dropdown .ant-select-item-option-selected {
-  background: rgb(99 102 241 / 0.16) !important;
-  color: #4338ca !important;
-  font-weight: 600;
-}
-
+.ant-select-dropdown .ant-select-item-option-selected,
 .dark .ant-select-dropdown .ant-select-item-option-selected {
-  color: #c7d2fe !important;
+  background: var(--lg-fill-active) !important;
+  color: var(--lg-text-active) !important;
+  font-weight: 600;
+  box-shadow: var(--lg-inner), var(--lg-drop);
+}
+
+/* Only the row is a glass drop; older dark rules also painted its content */
+.ant-select-dropdown .ant-select-item-option-content {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.dark .ant-select-dropdown .ant-select-item-option-selected .ant-select-item-option-content {
+  color: var(--lg-text-active) !important;
+}
+
+/* The tick of the language menu, on the chosen option */
+.ant-select-dropdown .ant-select-item-option-selected .ant-select-item-option-content::after {
+  content: "";
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin-left: 12px;
+  background: #6366f1;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.ant-select-dropdown .ant-select-item-option-content {
+  display: flex;
+  align-items: center;
+}
+
+.ant-select-dropdown .ant-select-item-option-content > * {
+  flex: 1;
+  min-width: 0;
 }
 
 /* The settings modal: plain sections on the modal's own glass, no inner boxes */
@@ -4272,40 +4316,43 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   color: #a3a3a3;
 }
 
-/* The theme row's own little switch; it only reflects state, the row toggles it */
-.rail-switch {
-  position: relative;
-  flex-shrink: 0;
-  width: 30px;
+/* The theme row's three steps (auto, light, dark); they only show the state, a click on the
+   row moves to the next one */
+.rail-theme-steps {
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 9999px;
+  background: rgb(163 163 163 / 0.18);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+.rail-theme-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
   height: 18px;
   border-radius: 9999px;
-  background: rgb(163 163 163 / 0.35);
-  transition: background-color 0.25s ease;
+  font-size: 11px;
+  color: #a3a3a3;
+  transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
 }
 
-.rail-switch[data-on="true"] {
-  background: #6366f1;
-}
-
-.rail-switch::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 9999px;
+.rail-theme-step[data-on="true"] {
+  color: #4f46e5;
   background: #fff;
-  box-shadow: 0 1px 2px rgb(18 18 18 / 0.25);
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 1px 2px rgb(18 18 18 / 0.2);
 }
 
-.rail-switch[data-on="true"]::after {
-  transform: translateX(12px);
+.dark .rail-theme-step[data-on="true"] {
+  color: #c7d2fe;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rail-switch::after {
+  .rail-theme-step {
     transition: none;
   }
 }
