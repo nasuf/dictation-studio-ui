@@ -14,6 +14,7 @@ import {
   RedoOutlined,
   PlayCircleOutlined,
   AudioOutlined,
+  CheckCircleOutlined,
 } from "@ant-design/icons";
 import YouTube, { YouTubePlayer } from "react-youtube";
 import { useParams, useNavigate } from "react-router-dom";
@@ -43,6 +44,8 @@ import {
 } from "@/redux/userSlice";
 import Timer from "./Timer";
 import InsightsPanel from "./InsightsPanel";
+import DictationSummaryModal from "./DictationSummaryModal";
+import { analyzeDictation, DictationAnalysis } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 
@@ -110,6 +113,9 @@ export interface VideoMainRef {
   updateAutoRepeatSetting: (repeat: number) => void;
 }
 
+// Completion (%) from which the dictation can be ended with a summary
+const SUMMARY_FROM_COMPLETION = 50;
+
 // Add new interface for video dictation quota
 interface QuotaResponse {
   used: number;
@@ -150,6 +156,10 @@ const VideoMain: React.ForwardRefRenderFunction<
   const [isCompleted, setIsCompleted] = useState(false);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [missedWords, setMissedWords] = useState<string[]>([]);
+  // The end-of-dictation summary, analysed when it opens. It stays mounted once shown so reopening it
+  // keeps the AI review of an unchanged attempt instead of asking for a new one.
+  const [summaryAnalysis, setSummaryAnalysis] = useState<DictationAnalysis | null>(null);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [playbackController, setPlaybackController] =
     useState<VideoPlaybackController | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
@@ -853,6 +863,16 @@ const VideoMain: React.ForwardRefRenderFunction<
     setMissedWords([...new Set(missedWords)]);
   };
 
+  // Only the sentences whose answer was checked count, as for the missed words
+  const openSummary = () => {
+    setSummaryAnalysis(
+      analyzeDictation(
+        transcript.map((item, index) => (revealedSentences.includes(index) ? item : { ...item, userInput: "" }))
+      )
+    );
+    setIsSummaryOpen(true);
+  };
+
   const updateOverallProgress = useCallback(() => {
     const totalWords = transcript.reduce(
       (sum, item) => sum + item.transcript.split(/\s+/).length,
@@ -906,10 +926,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       populateMissedWords();
       setIsCompleted(true);
       onComplete();
-      Modal.success({
-        title: t("dictationCompletedCongratulations"),
-        content: t("dictationCompletedCongratulationsContent"),
-      });
+      openSummary();
     }
   }, [
     transcript,
@@ -1583,6 +1600,10 @@ const VideoMain: React.ForwardRefRenderFunction<
   const [sentenceInsight, setSentenceInsight] = useState<SentenceInsightTarget | null>(null);
   const closeSentenceInsight = useCallback(() => setSentenceInsight(null), []);
   useEffect(() => setSentenceInsight(null), [channelId, videoId]);
+  useEffect(() => {
+    setSummaryAnalysis(null);
+    setIsSummaryOpen(false);
+  }, [channelId, videoId]);
   const sentenceInsightButton = (index: number) =>
     revealedSentences.includes(index) ? (
       <SentenceInsightButton
@@ -1595,8 +1616,30 @@ const VideoMain: React.ForwardRefRenderFunction<
       />
     ) : null;
 
+  // From half way through the user can stop and see the summary; at 100% it opens by itself
+  const summaryButton = (className = "") =>
+    overallCompletion >= SUMMARY_FROM_COMPLETION ? (
+      <button
+        type="button"
+        onClick={openSummary}
+        className={`glass-btn glass-btn-accent !px-3 !py-1.5 !text-xs gap-1.5 whitespace-nowrap ${className}`}
+      >
+        <CheckCircleOutlined />
+        {isCompleted ? t("viewSummary") : t("finishAndSummarize")}
+      </button>
+    ) : null;
+
   return (
     <>
+      {summaryAnalysis && channelId && videoId && (
+        <DictationSummaryModal
+          open={isSummaryOpen}
+          onClose={() => setIsSummaryOpen(false)}
+          channelId={channelId}
+          videoId={videoId}
+          analysis={summaryAnalysis}
+        />
+      )}
       <style>
         {`
           .dictation-textarea {
@@ -1787,6 +1830,9 @@ const VideoMain: React.ForwardRefRenderFunction<
                 </div>
               </div>
             </div>
+            {overallCompletion >= SUMMARY_FROM_COMPLETION && (
+              <div className="flex justify-center mt-3">{summaryButton()}</div>
+            )}
           </div>
         </div>
 
@@ -2131,6 +2177,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                     time={totalTime}
                     isRunning={isTimerRunning && isUserTyping}
                   />
+                  {summaryButton("ml-3")}
                 </div>
                 <div className="flex-grow mt-4 flex flex-col subtitle-container overflow-hidden">
                   <div

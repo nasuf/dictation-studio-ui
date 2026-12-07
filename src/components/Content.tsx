@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Layout, message } from "antd";
+import { Dropdown, Layout, message } from "antd";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
   CloudUploadOutlined,
@@ -9,6 +9,8 @@ import {
   ReloadOutlined,
   ExclamationCircleOutlined,
   RedoOutlined,
+  CheckOutlined,
+  DownOutlined,
 } from "@ant-design/icons";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
@@ -38,7 +40,6 @@ import { api } from "@/api/api";
 import { setIsLoginModalVisible, setMissedWords } from "@/redux/userSlice";
 import { setChannels } from "@/redux/videoProgressSlice";
 import { DEFAULT_LANGUAGE, LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
-import { Select } from "antd";
 import { Channel } from "@/utils/type";
 import ChannelRecommendation from "@/components/profile/ChannelRecommendation";
 import Feedback from "@/components/profile/Feedback";
@@ -418,6 +419,33 @@ const AppContent: React.FC<AppContentProps> = ({
     { label: "한국어", value: LANGUAGES.Korean },
   ];
 
+  // Same glass menu as the sidebar's interface-language dropdown
+  const languageDropdown = (triggerClassName: string) => (
+    <Dropdown
+      trigger={["click"]}
+      placement="bottomRight"
+      rootClassName="rail-dropdown"
+      menu={{
+        selectedKeys: [selectedLanguage],
+        onClick: ({ key }) => handleLanguageChange(key),
+        items: languageOptions.map((option) => ({
+          key: option.value,
+          label: (
+            <span className="flex items-center justify-between gap-6">
+              {option.label}
+              {selectedLanguage === option.value && <CheckOutlined className="text-indigo-500" />}
+            </span>
+          ),
+        })),
+      }}
+    >
+      <button type="button" className={triggerClassName}>
+        <span>{languageOptions.find((option) => option.value === selectedLanguage)?.label ?? t("allLanguages")}</span>
+        <DownOutlined className="text-[10px] opacity-60" />
+      </button>
+    </Dropdown>
+  );
+
   // Only run local mobile detection if not using props
   useEffect(() => {
     if (propIsMobile === undefined) {
@@ -463,13 +491,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 <span className="text-gray-600 dark:text-gray-300 text-xs whitespace-nowrap">
                   {t("dictationLanguage")}:
                 </span>
-                <Select
-                  value={selectedLanguage}
-                  onChange={handleLanguageChange}
-                  style={{ minWidth: 100 }}
-                  options={languageOptions}
-                  size="small"
-                />
+                {languageDropdown("glass-btn !px-3 !py-1 !text-xs gap-1.5")}
                 {/* 移动端随机视频按钮 - 只显示图标 */}
                 <button
                   onClick={() => setIsRandomVideoModalVisible(true)}
@@ -510,12 +532,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 <span className="text-gray-600 dark:text-gray-300 text-sm lg:text-base flex-shrink-0">
                   {t("dictationLanguage")}:
                 </span>
-                <Select
-                  value={selectedLanguage}
-                  onChange={handleLanguageChange}
-                  style={{ minWidth: 150 }}
-                  options={languageOptions}
-                />
+                {languageDropdown("glass-btn !h-[38px] !py-0 min-w-[150px] justify-between gap-3")}
                 {/* 随机视频按钮 */}
                 <button
                   onClick={() => setIsRandomVideoModalVisible(true)}

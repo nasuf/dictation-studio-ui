@@ -266,6 +266,16 @@ export const api = {
   // The voice-input quota as it stands (uses none)
   getVoiceQuota: () => axiosInstance.get("/ai/voice-quota"),
   getWordGlossary: (words: string[]) => axiosInstance.post("/ai/glossary", { words }),
+  // The AI-written review of one attempt, in the interface language (counts one use)
+  getDictationSummary: (
+    channelId: string,
+    videoId: string,
+    body: { wrong: { correct: string; typed: string }[]; weakPoints: Record<string, number>; language: string }
+  ) => axiosInstance.post(`/ai/dictation-summary/${channelId}/${videoId}`, body),
+  getDictationSummaryQuota: () => axiosInstance.get("/ai/dictation-summary-quota"),
+  // Videos to dictate next: easier, same and harder (or similar when the video isn't graded)
+  getVideoRecommendations: (channelId: string, videoId: string) =>
+    axiosInstance.get(`/service/recommendations/${channelId}/${videoId}`),
 
   // ZPAY payment APIs
   createZPayOrder: (plan: string, duration: number, payType: string) =>

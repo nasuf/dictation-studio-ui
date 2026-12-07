@@ -307,3 +307,35 @@ export interface WordGlossary {
   entries: Record<string, GlossaryEntry>;
   locked: string[];
 }
+
+// Usage of a metered AI feature over its period
+export interface AiQuota {
+  used: number;
+  limit: number;
+  canProceed: boolean;
+  period: "day" | "month";
+}
+
+export interface DictationSummary {
+  summary: string;
+  tips: string[];
+  encouragement: string;
+  quota: AiQuota;
+}
+
+export interface RecommendedVideo {
+  video_id: string;
+  title: string;
+  link: string;
+  channel_id: string;
+  channel_name: string;
+  channel_image_url: string;
+  difficulty: VideoDifficulty | null;
+  progress: number;
+}
+
+// From GET /service/recommendations: by difficulty when the video is graded, else similar ones
+export interface VideoRecommendations {
+  level: number | null;
+  groups: { easier?: RecommendedVideo[]; same?: RecommendedVideo[]; harder?: RecommendedVideo[]; similar?: RecommendedVideo[] };
+}

@@ -1,0 +1,56 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { analyzeDictation } from "./weakPoints.ts";
+
+const sentence = (transcript: string, userInput: string, seconds = 10) => ({ transcript, userInput, start: 0, end: seconds });
+
+const counts = (result: ReturnType<typeof analyzeDictation>) =>
+  Object.fromEntries(result.weakPoints.map((w) => [w.key, w.count]));
+
+test("wrong words are sorted into weak points with examples", () => {
+  const result = analyzeDictation([
+    sentence("They walked to the store yesterday.", "They walk store yesterday."),
+    sentence("It's twenty degrees outside.", "Is degrees outside."),
+    sentence("The photosynthesis experiment worked.", "The photosynthesis experimant worked."),
+  ]);
+  assert.equal(result.answered, 3);
+  const tally = counts(result);
+  assert.equal(tally.wordEndings, 1);
+  assert.equal(tally.functionWords, 2);
+  assert.equal(tally.contractions, 1);
+  assert.equal(tally.numbers, 1);
+  assert.equal(tally.nearMisses, 1);
+  assert.deepEqual(result.weakPoints.find((w) => w.key === "functionWords")!.examples, ["to", "the"]);
+  // Most frequent first
+  assert.equal(result.weakPoints[0].key, "functionWords");
+});
+
+test("wrong sentences come lowest score first; perfect and blank ones are left out", () => {
+  const result = analyzeDictation([
+    sentence("Hello there my friend.", "Hello there my friend."),
+    sentence("This one is mostly right.", "This one is right."),
+    sentence("Completely different words here.", "nothing"),
+    { transcript: "Not answered.", start: 0, end: 1 },
+  ]);
+  assert.equal(result.answered, 3);
+  assert.deepEqual(result.wrong.map((w) => w.index), [2, 1]);
+  assert.ok(result.wrong[0].score < result.wrong[1].score);
+  assert.ok(result.accuracy > 0 && result.accuracy < 100);
+});
+
+test("fast sentences count when the answer falls short", () => {
+  const fast = "We need to get going right now before it gets dark outside";
+  const result = analyzeDictation([sentence(fast, "We need to go", 2), sentence(fast, fast, 2)]);
+  assert.equal(counts(result).fastSentences, 1);
+});
+
+test("long missed words and Chinese near misses", () => {
+  assert.equal(counts(analyzeDictation([sentence("An extraordinary day.", "An day.")])).longWords, 1);
+  const chinese = analyzeDictation([sentence("我们今天去公园", "我们今天去")]);
+  assert.equal(chinese.wrong.length, 1);
+  assert.deepEqual(chinese.weakPoints, []);
+});
+
+test("nothing answered", () => {
+  assert.deepEqual(analyzeDictation([]), { answered: 0, accuracy: 0, weakPoints: [], wrong: [] });
+});
