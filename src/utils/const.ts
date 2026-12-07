@@ -28,7 +28,6 @@ const MEMBERSHIP_FEATURES = [
   "planAiOverviewAll",
   "planAiSentenceAll",
   "planVoiceFull",
-  "allowYoutubeChannelRecommendation",
 ];
 const AI_PACK_FEATURES = ["planAiOverviewAll", "planAiSentenceAll", "planVoiceFull"];
 
@@ -44,7 +43,6 @@ export const FREE_PLAN_CARD = {
     "planAiOverviewTrial",
     "planAiSentenceTrial",
     "planVoiceTrial",
-    "allowYoutubeChannelRecommendation",
   ].map((feature) => ({ feature, included: true })),
 };
 
