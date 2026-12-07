@@ -222,7 +222,7 @@ const VideoErrorReportManagement: React.FC = () => {
   return (
     <div className="h-full flex flex-col p-2 sm:p-4 md:p-6">
       <Card
-        className="flex-grow overflow-hidden shadow-sm dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
+        className="flex-grow overflow-hidden dark:text-gray-200 dark:border-white/10"
         title={
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
             <span className="text-base sm:text-lg font-semibold dark:text-white">
@@ -407,7 +407,7 @@ const VideoErrorReportManagement: React.FC = () => {
                 }
                 span={2}
               >
-                <div className="whitespace-pre-wrap bg-gray-50 p-3 rounded dark:bg-gray-700">
+                <div className="admin-panel whitespace-pre-wrap p-3 rounded">
                   <div className="text-xs dark:text-gray-400">
                     {selectedReport.description}
                   </div>
@@ -422,7 +422,7 @@ const VideoErrorReportManagement: React.FC = () => {
                   }
                   span={2}
                 >
-                  <div className="whitespace-pre-wrap bg-blue-50 p-3 rounded dark:bg-blue-900">
+                  <div className="whitespace-pre-wrap bg-blue-50 p-3 rounded dark:bg-blue-900/30">
                     <div className="text-xs dark:text-gray-400">
                       {selectedReport.adminResponse}
                     </div>
@@ -504,11 +504,11 @@ const VideoErrorReportManagement: React.FC = () => {
                 onChange={(e) => setAdminResponse(e.target.value)}
                 rows={4}
                 placeholder={t("enterAdminResponse")}
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400"
+                className="dark:border-white/10 dark:text-white dark:placeholder-gray-400"
               />
             </div>
 
-            <div className="bg-gray-50 p-3 rounded dark:bg-gray-700">
+            <div className="admin-panel p-3 rounded">
               <label className="text-xs dark:text-gray-400 font-bold">
                 {t("originalReport")}:
               </label>

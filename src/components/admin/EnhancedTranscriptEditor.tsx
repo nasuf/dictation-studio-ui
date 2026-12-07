@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   Button,
   Select,
@@ -165,11 +166,9 @@ const TranscriptItemCard: React.FC<{
 
   return (
     <div
-      className={`bg-white dark:bg-gray-800 rounded-lg border p-4 mb-4 transition-all duration-200 hover:shadow-md ${
-        isSelected
-          ? "border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-900/20"
-          : "border-gray-200 dark:border-gray-700"
-      } ${isPlaying ? "ring-2 ring-blue-500 ring-opacity-50" : ""}`}
+      data-selected={isSelected}
+      data-playing={isPlaying}
+      className="admin-segment p-4 mb-4"
     >
       {/* Header with selection checkbox and index */}
       <div className="flex items-center justify-between mb-3">
@@ -178,13 +177,13 @@ const TranscriptItemCard: React.FC<{
             type="checkbox"
             checked={isSelected}
             onChange={(e) => onSelect(e.target.checked)}
-            className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+            className="w-4 h-4 accent-indigo-500 rounded focus:ring-blue-500 dark:focus:ring-blue-600 focus:ring-2"
           />
           <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
             #{index + 1}
           </span>
           {isPlaying && (
-            <span className="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 text-xs rounded">
+            <span className="admin-count" data-tone="green">
               Playing
             </span>
           )}
@@ -236,7 +235,7 @@ const TranscriptItemCard: React.FC<{
       <div className="grid grid-cols-12 gap-2 mb-3">
         {/* Start time */}
         <div className="col-span-5">
-          <div className="p-2 bg-gray-50 dark:bg-gray-700 rounded border">
+          <div className="admin-panel p-2 rounded">
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
                 Start
@@ -302,7 +301,7 @@ const TranscriptItemCard: React.FC<{
 
         {/* End time */}
         <div className="col-span-5">
-          <div className="p-2 bg-gray-50 dark:bg-gray-700 rounded border">
+          <div className="admin-panel p-2 rounded">
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
                 End
@@ -388,7 +387,7 @@ const TranscriptItemCard: React.FC<{
           </div>
         ) : (
           <div
-            className="p-3 bg-gray-50 dark:bg-gray-700 rounded border cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600"
+            className="admin-panel p-3 rounded cursor-pointer"
             onDoubleClick={handleDoubleClick}
           >
             <p className="text-gray-900 dark:text-gray-100 leading-relaxed">
@@ -700,11 +699,11 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
   const renderContent = () => (
     <div className="h-full flex flex-col">
       {/* Top Section: Player + Controls */}
-      <div className={`flex-shrink-0 border-b border-gray-200 dark:border-gray-600 ${isMobile ? 'p-2' : 'p-4'}`}>
+      <div className={`flex-shrink-0 border-b border-black/[0.06] dark:border-white/10 ${isMobile ? 'p-2' : 'p-4'}`}>
         <div className={`grid grid-cols-1 gap-2 ${isMobile ? '' : 'lg:grid-cols-2 gap-4'}`}>
           {/* Left Column: YouTube Player */}
           {state.video && (
-            <div className={`bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg ${isMobile ? 'p-2' : 'p-3'}`}>
+            <div className={`admin-panel rounded-lg ${isMobile ? 'p-2' : 'p-3'}`}>
               <div className="mb-2 flex justify-between items-center">
                 {isMobile ? (
                   <Button
@@ -724,11 +723,11 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
                 <Space size="small">
                   {/* Transcript Count Display */}
                   <div className="flex items-center space-x-2">
-                    <span className="px-2 py-1 bg-blue-100 dark:bg-blue-800 text-blue-800 dark:text-blue-200 rounded text-xs">
+                    <span className="admin-count" data-tone="indigo">
                       {state.transcriptItems.length} items
                     </span>
                     {state.selectedRows.length > 0 && (
-                      <span className="px-2 py-1 bg-green-100 dark:bg-green-800 text-green-800 dark:text-green-200 rounded text-xs">
+                      <span className="admin-count" data-tone="green">
                         {state.selectedRows.length} selected
                       </span>
                     )}
@@ -787,7 +786,7 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
           {!isMobile && (
           <div className="space-y-3">
             {/* Filter Status */}
-            <div className="p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg">
+            <div className="admin-panel p-3 rounded-lg">
               <div className="mb-2">
                 <Typography.Text
                   strong
@@ -797,7 +796,7 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
                 </Typography.Text>
                 <Typography.Text
                   code
-                  className="ml-2 bg-gray-100 dark:bg-gray-600 text-gray-800 dark:text-gray-200 text-xs"
+                  className="ml-2 text-gray-800 dark:text-gray-200 text-xs"
                 >
                   {state.selectedText || "None"}
                 </Typography.Text>
@@ -909,22 +908,16 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
               onClick={toggleVideoRefinedStatus}
               type={state.isVideoRefined ? "default" : "primary"}
               size="small"
-              style={{
-                backgroundColor: state.isVideoRefined ? "#52c41a" : undefined,
-                borderColor: state.isVideoRefined ? "#52c41a" : undefined,
-                color: state.isVideoRefined ? "white" : undefined,
-              }}
+              data-tone="green"
+              className={state.isVideoRefined ? "admin-btn-tone" : undefined}
             >
               {state.isVideoRefined ? "Refined ✓" : "Mark as Refined"}
             </Button>
             <Button
               onClick={toggleVideoVisibility}
-              type={
-                state.currentVideoVisibility === "public"
-                  ? "default"
-                  : "primary"
-              }
               size="small"
+              data-tone={state.currentVideoVisibility === "public" ? "green" : "red"}
+              className="admin-btn-tone"
               icon={
                 state.currentVideoVisibility === "public" ? (
                   <EyeOutlined />
@@ -932,17 +925,6 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
                   <EyeInvisibleOutlined />
                 )
               }
-              style={{
-                backgroundColor:
-                  state.currentVideoVisibility === "public"
-                    ? "#52c41a"
-                    : "#ff4d4f",
-                borderColor:
-                  state.currentVideoVisibility === "public"
-                    ? "#52c41a"
-                    : "#ff4d4f",
-                color: "white",
-              }}
             >
               {state.currentVideoVisibility === "public" ? "Public" : "Private"}
             </Button>
@@ -959,16 +941,11 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
       </div>
 
       {/* Bottom Section: Transcript List */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <Form form={form} component={false} className="flex-1 flex flex-col">
           {/* Card-Based Transcript Editor */}
           <div
-            className={`flex-1 overflow-y-auto py-2 space-y-4 ${isMobile ? 'px-2' : 'px-4'}`}
-            style={{
-              maxHeight: isMobile
-                ? "calc(100vh - 220px)"
-                : "calc(85vh - 320px)",
-            }}
+            className={`flex-1 min-h-0 overflow-y-auto py-2 space-y-4 ${isMobile ? 'px-2' : 'px-4'}`}
           >
             {state.isLoading ? (
               <div className="flex items-center justify-center py-8">
@@ -1071,10 +1048,12 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
 
   if (isMobile) {
     if (!state.isVisible) return null;
-    return (
-      <div className="fixed inset-0 z-50 bg-white dark:bg-gray-900">
+    // On the page body, so it covers the bottom navigation as well
+    return createPortal(
+      <div className="admin-glass admin-sheet fixed inset-0 z-50">
         {renderContent()}
-      </div>
+      </div>,
+      document.body
     );
   } else {
     return (

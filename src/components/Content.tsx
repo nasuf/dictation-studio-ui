@@ -47,6 +47,7 @@ import ChannelRecommendation from "@/components/profile/ChannelRecommendation";
 import Feedback from "@/components/profile/Feedback";
 import FeedbackManagement from "@/components/admin/FeedbackManagement";
 import VideoErrorReportManagement from "@/components/admin/VideoErrorReportManagement";
+import AdminScope from "@/components/admin/AdminScope";
 import UserVideoErrorReports from "@/components/profile/VideoErrorReports";
 import Reward from "@/components/profile/Reward";
 import RandomVideoModal from "@/components/RandomVideoModal";
@@ -748,14 +749,14 @@ const AppContent: React.FC<AppContentProps> = ({
                 path="/radio"
                 element={<Radio style={COMPONENT_STYLE} />}
               />
-              <Route path="/admin/portal" element={<AdminPortal />} />
-              <Route path="/admin/channel" element={<ChannelManagement />} />
-              <Route path="/admin/video" element={<VideoManagement />} />
-              <Route path="/admin/user" element={<UserManagement />} />
-              <Route path="/admin/feedback" element={<FeedbackManagement />} />
+              <Route path="/admin/portal" element={<AdminScope><AdminPortal /></AdminScope>} />
+              <Route path="/admin/channel" element={<AdminScope><ChannelManagement /></AdminScope>} />
+              <Route path="/admin/video" element={<AdminScope><VideoManagement /></AdminScope>} />
+              <Route path="/admin/user" element={<AdminScope><UserManagement /></AdminScope>} />
+              <Route path="/admin/feedback" element={<AdminScope><FeedbackManagement /></AdminScope>} />
               <Route
                 path="/admin/video-error-reports"
-                element={<VideoErrorReportManagement />}
+                element={<AdminScope><VideoErrorReportManagement /></AdminScope>}
               />
               <Route path="/profile" element={<Information />} />
               <Route path="/profile/information" element={<Information />} />

@@ -690,11 +690,9 @@ const TranscriptItemCard: React.FC<{
   return (
     <div
       data-segment-key={`${item.start}-${item.end}`}
-      className={`bg-white dark:bg-gray-800 rounded-lg border p-4 mb-4 transition-all duration-200 hover:shadow-md ${
-        isSelected
-          ? "border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-900/20"
-          : "border-gray-200 dark:border-gray-700"
-      }`}
+      data-selected={isSelected}
+      data-playing={isPlaying}
+      className="admin-segment p-4 mb-4"
     >
       {/* Header with selection checkbox and index */}
       <div className="flex items-center justify-between mb-3">
@@ -703,14 +701,14 @@ const TranscriptItemCard: React.FC<{
             type="checkbox"
             checked={isSelected}
             onChange={(e) => onSelect(e.target.checked)}
-            className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+            className="w-4 h-4 accent-indigo-500 rounded focus:ring-blue-500 dark:focus:ring-blue-600 focus:ring-2"
           />
           <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
             #{index + 1}
           </span>
         </div>
         {isSelected && (
-          <span className="text-xs px-2 py-1 bg-blue-100 dark:bg-blue-800 text-blue-800 dark:text-blue-200 rounded">
+          <span className="admin-count" data-tone="indigo">
             Selected
           </span>
         )}
@@ -734,11 +732,9 @@ const TranscriptItemCard: React.FC<{
             <button
               onClick={onRecordStart}
               disabled={!isPlayerReady}
-              className={`px-2 py-1 text-xs rounded transition-colors ${
-                timeRecord.start !== undefined
-                  ? "bg-blue-500 text-white hover:bg-blue-600"
-                  : "bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500"
-              } disabled:opacity-50 disabled:cursor-not-allowed`}
+              data-tone={timeRecord.start !== undefined ? "indigo" : "neutral"}
+              data-on={timeRecord.start !== undefined}
+              className="seg-btn seg-btn-xs"
             >
               <FieldTimeOutlined className="mr-1" />
               Record
@@ -746,7 +742,8 @@ const TranscriptItemCard: React.FC<{
             {timeRecord.start !== undefined && (
               <button
                 onClick={onUndoStart}
-                className="px-2 py-1 text-xs rounded bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-800 transition-colors"
+                data-tone="red"
+                className="seg-btn seg-btn-xs"
               >
                 <RollbackOutlined className="mr-1" />
                 Undo
@@ -755,7 +752,8 @@ const TranscriptItemCard: React.FC<{
             <button
               onClick={onSeekToStart}
               disabled={!isPlayerReady}
-              className="px-2 py-1 text-xs rounded bg-green-200 dark:bg-green-800 text-green-700 dark:text-green-300 hover:bg-green-300 dark:hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              data-tone="green"
+              className="seg-btn seg-btn-xs"
             >
               Go
             </button>
@@ -764,13 +762,15 @@ const TranscriptItemCard: React.FC<{
           <div className="flex gap-1">
             <button
               onClick={() => onFineTuneStart(-0.05)}
-              className="px-2 py-1 text-xs rounded bg-orange-200 dark:bg-orange-800 text-orange-700 dark:text-orange-300 hover:bg-orange-300 dark:hover:bg-orange-700 transition-colors"
+              data-tone="amber"
+              className="seg-btn seg-btn-xs"
             >
               -0.05s
             </button>
             <button
               onClick={() => onFineTuneStart(0.05)}
-              className="px-2 py-1 text-xs rounded bg-orange-200 dark:bg-orange-800 text-orange-700 dark:text-orange-300 hover:bg-orange-300 dark:hover:bg-orange-700 transition-colors"
+              data-tone="amber"
+              className="seg-btn seg-btn-xs"
             >
               +0.05s
             </button>
@@ -793,11 +793,9 @@ const TranscriptItemCard: React.FC<{
             <button
               onClick={onRecordEnd}
               disabled={!isPlayerReady}
-              className={`px-2 py-1 text-xs rounded transition-colors ${
-                timeRecord.end !== undefined
-                  ? "bg-blue-500 text-white hover:bg-blue-600"
-                  : "bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500"
-              } disabled:opacity-50 disabled:cursor-not-allowed`}
+              data-tone={timeRecord.end !== undefined ? "indigo" : "neutral"}
+              data-on={timeRecord.end !== undefined}
+              className="seg-btn seg-btn-xs"
             >
               <FieldTimeOutlined className="mr-1" />
               Record
@@ -805,7 +803,8 @@ const TranscriptItemCard: React.FC<{
             {timeRecord.end !== undefined && (
               <button
                 onClick={onUndoEnd}
-                className="px-2 py-1 text-xs rounded bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-800 transition-colors"
+                data-tone="red"
+                className="seg-btn seg-btn-xs"
               >
                 <RollbackOutlined className="mr-1" />
                 Undo
@@ -814,7 +813,8 @@ const TranscriptItemCard: React.FC<{
             <button
               onClick={onSeekToEnd}
               disabled={!isPlayerReady}
-              className="px-2 py-1 text-xs rounded bg-green-200 dark:bg-green-800 text-green-700 dark:text-green-300 hover:bg-green-300 dark:hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              data-tone="green"
+              className="seg-btn seg-btn-xs"
             >
               Go
             </button>
@@ -823,13 +823,15 @@ const TranscriptItemCard: React.FC<{
           <div className="flex gap-1">
             <button
               onClick={() => onFineTuneEnd(-0.05)}
-              className="px-2 py-1 text-xs rounded bg-orange-200 dark:bg-orange-800 text-orange-700 dark:text-orange-300 hover:bg-orange-300 dark:hover:bg-orange-700 transition-colors"
+              data-tone="amber"
+              className="seg-btn seg-btn-xs"
             >
               -0.05s
             </button>
             <button
               onClick={() => onFineTuneEnd(0.05)}
-              className="px-2 py-1 text-xs rounded bg-orange-200 dark:bg-orange-800 text-orange-700 dark:text-orange-300 hover:bg-orange-300 dark:hover:bg-orange-700 transition-colors"
+              data-tone="amber"
+              className="seg-btn seg-btn-xs"
             >
               +0.05s
             </button>
@@ -848,11 +850,8 @@ const TranscriptItemCard: React.FC<{
         {/* Transcript Text with Double-Click Editing */}
         <div
           onDoubleClick={handleDoubleClick}
-          className={`min-h-[80px] p-3 rounded border transition-all duration-200 ${
-            isEditing
-              ? "border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-900/20"
-              : "border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
-          }`}
+          data-editing={isEditing}
+          className="admin-field min-h-[80px] p-3"
         >
           {isEditing ? (
             <textarea
@@ -886,12 +885,13 @@ const TranscriptItemCard: React.FC<{
         </div>
 
         {/* Consolidated Action Buttons */}
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-200 dark:border-gray-600">
+        <div className="flex flex-wrap gap-2 pt-2 border-t border-black/[0.06] dark:border-white/10">
           {isEditing ? (
             <>
               <button
                 onClick={handleSave}
-                className="px-3 py-1 text-sm rounded bg-green-500 text-white hover:bg-green-600 transition-colors"
+                data-tone="green"
+                className="seg-btn"
               >
                 <CheckOutlined className="mr-1" />
                 Save
@@ -900,14 +900,16 @@ const TranscriptItemCard: React.FC<{
                 onClick={splitAtCaret}
                 disabled={!canSplit}
                 title="Place the cursor at the break point, then split this row in two"
-                className="px-3 py-1 text-sm rounded bg-amber-500 text-white hover:bg-amber-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                data-tone="amber"
+                className="seg-btn"
               >
                 <ScissorOutlined className="mr-1" />
                 Split Here
               </button>
               <button
                 onClick={onCancel}
-                className="px-3 py-1 text-sm rounded bg-gray-500 text-white hover:bg-gray-600 transition-colors"
+                data-tone="neutral"
+                className="seg-btn"
               >
                 <CloseOutlined className="mr-1" />
                 Cancel
@@ -919,11 +921,9 @@ const TranscriptItemCard: React.FC<{
               <button
                 onClick={isPlaying ? onStop : onPlay}
                 disabled={!isPlayerReady}
-                className={`px-3 py-1 text-sm rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                  isPlaying
-                    ? "bg-red-500 text-white hover:bg-red-600"
-                    : "bg-blue-500 text-white hover:bg-blue-600"
-                }`}
+                data-tone={isPlaying ? "red" : "indigo"}
+                data-on
+                className="seg-btn"
               >
                 {isPlaying ? (
                   <PauseCircleOutlined className="mr-1" />
@@ -935,7 +935,8 @@ const TranscriptItemCard: React.FC<{
               <button
                 onClick={onPlayFromHere}
                 disabled={!isPlayerReady}
-                className="px-3 py-1 text-sm rounded bg-purple-500 text-white hover:bg-purple-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                data-tone="violet"
+                className="seg-btn"
               >
                 <PlayCircleOutlined className="mr-1" />
                 Play From Here
@@ -944,7 +945,8 @@ const TranscriptItemCard: React.FC<{
               {/* Editing Controls */}
               <button
                 onClick={onEdit}
-                className="px-3 py-1 text-sm rounded bg-blue-500 text-white hover:bg-blue-600 transition-colors"
+                data-tone="indigo"
+                className="seg-btn"
               >
                 <EditOutlined className="mr-1" />
                 Edit
@@ -953,21 +955,24 @@ const TranscriptItemCard: React.FC<{
                 onClick={onSplitAtPlayhead}
                 disabled={!canSplitAtPlayhead}
                 title="Split this row at the current playback position"
-                className="px-3 py-1 text-sm rounded bg-amber-500 text-white hover:bg-amber-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                data-tone="amber"
+                className="seg-btn"
               >
                 <ScissorOutlined className="mr-1" />
                 Split
               </button>
               <button
                 onClick={onAddRow}
-                className="px-3 py-1 text-sm rounded bg-green-500 text-white hover:bg-green-600 transition-colors"
+                data-tone="green"
+                className="seg-btn"
               >
                 <PlusOutlined className="mr-1" />
                 Add Row
               </button>
               <button
                 onClick={onDeleteRow}
-                className="px-3 py-1 text-sm rounded bg-red-500 text-white hover:bg-red-600 transition-colors"
+                data-tone="red"
+                className="seg-btn"
               >
                 <MinusCircleOutlined className="mr-1" />
                 Delete
@@ -1144,15 +1149,12 @@ const VideoManagement: React.FC = () => {
 
   useEffect(() => {
     fetchChannels();
-    
     // Check if mobile device
     const checkScreenSize = () => {
       setIsMobile(window.innerWidth < 768);
     };
-    
     checkScreenSize();
     window.addEventListener("resize", checkScreenSize);
-    
     return () => window.removeEventListener("resize", checkScreenSize);
   }, []);
 
@@ -2358,6 +2360,7 @@ const VideoManagement: React.FC = () => {
     }
 
     Modal.confirm({
+      className: "admin-glass-modal",
       title: "Delete Row",
       content:
         "Are you sure you want to delete this transcript row? This action cannot be undone.",
@@ -2464,6 +2467,7 @@ const VideoManagement: React.FC = () => {
     }
 
     Modal.confirm({
+      className: "admin-glass-modal",
       title: "Restore Original Transcript",
       content:
         "Are you sure you want to restore the original transcript? This action will overwrite any changes you've made.",
@@ -2518,6 +2522,7 @@ const VideoManagement: React.FC = () => {
 
   const handleDeleteVideo = async (channelId: string, videoId: string) => {
     Modal.confirm({
+      className: "admin-glass-modal",
       title: "Are you sure you want to delete this video?",
       content: "This action cannot be undone.",
       onOk: async () => {
@@ -2546,7 +2551,7 @@ const VideoManagement: React.FC = () => {
         clearFilters,
       }: FilterDropdownProps) => (
         <div
-          className="p-3 bg-white dark:bg-gray-700 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600"
+          className="admin-panel p-3 rounded-lg"
           onKeyDown={(e) => e.stopPropagation()}
         >
           <Input
@@ -2556,7 +2561,7 @@ const VideoManagement: React.FC = () => {
               setSelectedKeys(e.target.value ? [e.target.value] : [])
             }
             onPressEnter={() => confirm()}
-            className="mb-3 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100"
+            className="mb-3 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           />
           <Space className="flex justify-between w-full">
             <Button
@@ -2564,14 +2569,14 @@ const VideoManagement: React.FC = () => {
               onClick={() => confirm()}
               icon={<SearchOutlined />}
               size="small"
-              className="w-20 bg-blue-500 hover:bg-blue-600 border-blue-500"
+              className="w-20"
             >
               Search
             </Button>
             <Button
               onClick={() => clearFilters?.()}
               size="small"
-              className="w-20 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+              className="w-20 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
             >
               Reset
             </Button>
@@ -2616,7 +2621,7 @@ const VideoManagement: React.FC = () => {
         clearFilters,
       }: FilterDropdownProps) => (
         <div
-          className="p-3 bg-white dark:bg-gray-700 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600"
+          className="admin-panel p-3 rounded-lg"
           onKeyDown={(e) => e.stopPropagation()}
         >
           <Input
@@ -2626,7 +2631,7 @@ const VideoManagement: React.FC = () => {
               setSelectedKeys(e.target.value ? [e.target.value] : [])
             }
             onPressEnter={() => confirm()}
-            className="mb-3 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100"
+            className="mb-3 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           />
           <Space className="flex justify-between w-full">
             <Button
@@ -2634,14 +2639,14 @@ const VideoManagement: React.FC = () => {
               onClick={() => confirm()}
               icon={<SearchOutlined />}
               size="small"
-              className="w-20 bg-blue-500 hover:bg-blue-600 border-blue-500"
+              className="w-20"
             >
               Search
             </Button>
             <Button
               onClick={() => clearFilters?.()}
               size="small"
-              className="w-20 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+              className="w-20 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
             >
               Reset
             </Button>
@@ -2820,7 +2825,7 @@ const VideoManagement: React.FC = () => {
               showTranscript(selectedChannel!, record.video_id, record.title)
             }
             size="small"
-            className="bg-blue-500 hover:bg-blue-600 text-white border-blue-500 hover:border-blue-600"
+            type="primary"
           >
             View Transcript
           </Button>
@@ -2828,7 +2833,6 @@ const VideoManagement: React.FC = () => {
             onClick={() => edit(record)}
             icon={<EditOutlined />}
             size="small"
-            className="bg-green-500 hover:bg-green-600 text-white border-green-500 hover:border-green-600"
           >
             Edit
           </Button>
@@ -2938,6 +2942,7 @@ const VideoManagement: React.FC = () => {
     }
 
     const confirmModal = Modal.confirm({
+      className: "admin-glass-modal",
       title: "Auto Merge All Transcripts",
       content: `Are you sure you want to auto-merge transcripts for ${transcriptSummary.length} videos (out of ${videos.length} total)`,
       onOk: async () => {
@@ -3229,6 +3234,7 @@ const VideoManagement: React.FC = () => {
     }
 
     const confirmModal = Modal.confirm({
+      className: "admin-glass-modal",
       title: "Restore All Transcripts",
       content: `Are you sure you want to restore all ${videos.length} transcripts in this channel? This will revert all transcripts to their original state and cannot be undone.`,
       onOk: async () => {
@@ -3344,6 +3350,7 @@ const VideoManagement: React.FC = () => {
     }
 
     const confirmModal = Modal.confirm({
+      className: "admin-glass-modal",
       title: "Batch Update Video Visibility",
       content: `Are you sure you want to update visibility to "${visibility}" for all ${videos.length} videos in this channel? This action cannot be undone.`,
       onOk: async () => {
@@ -3583,6 +3590,7 @@ const VideoManagement: React.FC = () => {
     }
 
     const confirmModal = Modal.confirm({
+      className: "admin-glass-modal",
       title: "Batch Apply Filters to All Transcripts",
       content: `Are you sure you want to apply ${filters.length} filters to ${videosWithTranscripts.length} videos with transcripts? This action will modify these transcripts and cannot be easily undone.`,
       onOk: async () => {
@@ -4087,7 +4095,7 @@ const VideoManagement: React.FC = () => {
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <Card
-        className="dark:bg-gray-800 dark:text-white shadow-md"
+        className="dark:text-white"
         title={
           <div className="text-xl font-semibold dark:text-white">
             Video Management
@@ -4150,7 +4158,6 @@ const VideoManagement: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Button
-                  type="primary"
                   onClick={() => {
                     if (selectedChannelLink)
                       window.open(selectedChannelLink, "_blank");
@@ -4171,7 +4178,6 @@ const VideoManagement: React.FC = () => {
                   Add Videos
                 </Button>
                 <Button
-                  type="primary"
                   onClick={() => fetchVideos(selectedChannel!)}
                   className="refresh-button w-full"
                   size="small"
@@ -4179,7 +4185,6 @@ const VideoManagement: React.FC = () => {
                   Refresh
                 </Button>
                 <Button
-                  type="primary"
                   onClick={showTranscriptManagement}
                   disabled={!selectedChannel || videos.length === 0}
                   icon={<MergeCellsOutlined />}
@@ -4189,7 +4194,6 @@ const VideoManagement: React.FC = () => {
                   Transcript
                 </Button>
                 <Button
-                  type="primary"
                   onClick={showBatchVisibilityModal}
                   disabled={!selectedChannel || videos.length === 0}
                   icon={<EditOutlined />}
@@ -4199,16 +4203,11 @@ const VideoManagement: React.FC = () => {
                   Batch Visibility
                 </Button>
                 <Button
-                  type="primary"
                   onClick={fetchAnalytics}
                   loading={isLoadingAnalytics}
                   icon={<BarChartOutlined />}
                   size="small"
                   className="w-full"
-                  style={{
-                    backgroundColor: "#722ed1",
-                    borderColor: "#722ed1",
-                  }}
                 >
                   Video Analytics
                 </Button>
@@ -4259,7 +4258,6 @@ const VideoManagement: React.FC = () => {
               </Select>
 
               <Button
-                type="primary"
                 onClick={() => {
                   if (selectedChannelLink)
                     window.open(selectedChannelLink, "_blank");
@@ -4278,14 +4276,12 @@ const VideoManagement: React.FC = () => {
                 Add Videos
               </Button>
               <Button
-                type="primary"
                 onClick={() => fetchVideos(selectedChannel!)}
                 className="refresh-button ml-2"
               >
                 Refresh
               </Button>
               <Button
-                type="primary"
                 onClick={showTranscriptManagement}
                 disabled={!selectedChannel || videos.length === 0}
                 className="ml-2"
@@ -4293,7 +4289,6 @@ const VideoManagement: React.FC = () => {
                 Transcript Management
               </Button>
               <Button
-                type="primary"
                 onClick={showBatchVisibilityModal}
                 disabled={!selectedChannel || videos.length === 0}
                 className="ml-2"
@@ -4301,14 +4296,9 @@ const VideoManagement: React.FC = () => {
                 Visibility
               </Button>
               <Button
-                type="primary"
                 onClick={fetchAnalytics}
                 loading={isLoadingAnalytics}
                 className="ml-2"
-                style={{
-                  backgroundColor: "#722ed1",
-                  borderColor: "#722ed1",
-                }}
               >
                 Analytics
               </Button>
@@ -4316,7 +4306,7 @@ const VideoManagement: React.FC = () => {
           </div>
         }
       >
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden">
+        <div className="admin-panel rounded-lg overflow-hidden">
           <div className="overflow-x-auto">
             <Table
               columns={columns}
@@ -4328,7 +4318,7 @@ const VideoManagement: React.FC = () => {
                 x: window.innerWidth < 768 ? 800 : 1200,
               }}
               size={window.innerWidth < 768 ? "small" : "middle"}
-              className="w-full min-w-full dark:text-white [&_.ant-table]:dark:bg-gray-800 [&_.ant-table-thead>tr>th]:dark:bg-gray-700 [&_.ant-table-thead>tr>th]:dark:text-white [&_.ant-table-tbody>tr>td]:dark:bg-gray-800 [&_.ant-table-tbody>tr>td]:dark:text-white [&_.ant-table-tbody>tr:hover>td]:dark:bg-gray-700 [&_.ant-pagination]:dark:text-white [&_.ant-pagination-item]:dark:bg-gray-700 [&_.ant-pagination-item]:dark:border-gray-600 [&_.ant-pagination-item>a]:dark:text-white [&_.ant-pagination-item-active]:dark:bg-blue-600 [&_.ant-pagination-item-active]:dark:border-blue-600 [&_.ant-select-selector]:dark:bg-gray-700 [&_.ant-select-selector]:dark:border-gray-600 [&_.ant-select-selector]:dark:text-white [&_.ant-checkbox-wrapper]:dark:text-white [&_.ant-checkbox]:dark:border-gray-500 [&_.ant-checkbox-checked_.ant-checkbox-inner]:dark:bg-blue-600 [&_.ant-checkbox-checked_.ant-checkbox-inner]:dark:border-blue-600"
+              className="w-full min-w-full dark:text-white"
               pagination={{
                 showSizeChanger: true,
                 showQuickJumper: window.innerWidth >= 768,
@@ -4394,11 +4384,11 @@ const VideoManagement: React.FC = () => {
       >
         <div className="h-full flex flex-col">
           {/* Top Section: Player + Controls */}
-          <div className="flex-shrink-0 p-4 border-b border-gray-200 dark:border-gray-600">
+          <div className="flex-shrink-0 p-4 border-b border-black/[0.06] dark:border-white/10">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Left Column: YouTube Player */}
               {currentVideoLink && (
-                <div className="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-3">
+                <div className="admin-panel rounded-lg p-3">
                   <div className="mb-2 flex justify-between items-center">
                     <Typography.Text
                       strong
@@ -4409,11 +4399,11 @@ const VideoManagement: React.FC = () => {
                     <Space size="small">
                       {/* Transcript Count Display */}
                       <div className="flex items-center space-x-2">
-                        <span className="px-2 py-1 bg-blue-100 dark:bg-blue-800 text-blue-800 dark:text-blue-200 rounded text-xs">
+                        <span className="admin-count" data-tone="indigo">
                           {currentTranscript.length} items
                         </span>
                         {selectedRows.length > 0 && (
-                          <span className="px-2 py-1 bg-green-100 dark:bg-green-800 text-green-800 dark:text-green-200 rounded text-xs">
+                          <span className="admin-count" data-tone="green">
                             {selectedRows.length} selected
                           </span>
                         )}
@@ -4471,7 +4461,7 @@ const VideoManagement: React.FC = () => {
               {/* Right Column: Filters and Controls */}
               <div className="space-y-3">
                 {/* Quick Guide */}
-                <div className="p-2 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded">
+                <div className="admin-hint p-2">
                   <Typography.Text
                     strong
                     className="text-blue-800 dark:text-blue-200 text-sm"
@@ -4485,7 +4475,7 @@ const VideoManagement: React.FC = () => {
                 </div>
 
                 {/* Filter Status */}
-                <div className="p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg">
+                <div className="admin-panel p-3 rounded-lg">
                   <div className="mb-2">
                     <Typography.Text
                       strong
@@ -4495,7 +4485,7 @@ const VideoManagement: React.FC = () => {
                     </Typography.Text>
                     <Typography.Text
                       code
-                      className="ml-2 bg-gray-100 dark:bg-gray-600 text-gray-800 dark:text-gray-200 text-xs"
+                      className="ml-2 text-gray-800 dark:text-gray-200 text-xs"
                     >
                       {selectedText || "None"}
                     </Typography.Text>
@@ -4609,21 +4599,17 @@ const VideoManagement: React.FC = () => {
                   loading={isMarkingRefined}
                   type={isVideoRefined ? "default" : "primary"}
                   size="small"
-                  style={{
-                    backgroundColor: isVideoRefined ? "#52c41a" : undefined,
-                    borderColor: isVideoRefined ? "#52c41a" : undefined,
-                    color: isVideoRefined ? "white" : undefined,
-                  }}
+                  data-tone="green"
+                  className={isVideoRefined ? "admin-btn-tone" : undefined}
                 >
                   {isVideoRefined ? "Refined ✓" : "Mark as Refined"}
                 </Button>
                 <Button
                   onClick={toggleVideoVisibility}
                   loading={isTogglingVisibility}
-                  type={
-                    currentVideoVisibility === "public" ? "default" : "primary"
-                  }
                   size="small"
+                  data-tone={currentVideoVisibility === "public" ? "green" : "red"}
+                  className="admin-btn-tone"
                   icon={
                     currentVideoVisibility === "public" ? (
                       <EyeOutlined />
@@ -4631,17 +4617,6 @@ const VideoManagement: React.FC = () => {
                       <EyeInvisibleOutlined />
                     )
                   }
-                  style={{
-                    backgroundColor:
-                      currentVideoVisibility === "public"
-                        ? "#52c41a"
-                        : "#ff4d4f",
-                    borderColor:
-                      currentVideoVisibility === "public"
-                        ? "#52c41a"
-                        : "#ff4d4f",
-                    color: "white",
-                  }}
                 >
                   {currentVideoVisibility === "public" ? "Public" : "Private"}
                 </Button>
@@ -4667,8 +4642,7 @@ const VideoManagement: React.FC = () => {
               {/* Card-Based Transcript Editor */}
               <div
                 ref={transcriptListRef}
-                className="flex-1 overflow-y-auto px-4 py-2 space-y-4"
-                style={{ maxHeight: "calc(85vh - 320px)" }}
+                className="flex-1 min-h-0 overflow-y-auto px-4 py-2 space-y-4"
               >
                 {isTranscriptLoading ? (
                   <div className="flex items-center justify-center py-8">
@@ -4844,7 +4818,7 @@ const VideoManagement: React.FC = () => {
         </div>
 
         {/* Filters Section */}
-        <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg">
+        <div className="admin-panel mb-4 p-3 rounded-lg">
           <div className="flex justify-between items-center mb-2">
             <Typography.Text strong className="text-gray-900 dark:text-white">
               Channel Filters ({filters.length})
@@ -5031,7 +5005,7 @@ const VideoManagement: React.FC = () => {
         </div>
 
         <div
-          className="max-h-96 overflow-auto bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-md p-2"
+          className="admin-panel max-h-96 overflow-auto rounded-md p-2"
           style={{
             scrollbarWidth: "thin",
             scrollbarColor: "rgb(156 163 175) rgb(243 244 246)",
@@ -5047,7 +5021,7 @@ const VideoManagement: React.FC = () => {
                   ? "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800"
                   : item.status === "processing"
                   ? "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800"
-                  : "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-600"
+                  : "border-black/[0.06] dark:border-white/10"
               }`}
             >
               <div className="flex items-center justify-between">
@@ -5159,7 +5133,7 @@ const VideoManagement: React.FC = () => {
         </div>
 
         <div
-          className="max-h-96 overflow-auto bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-md p-2"
+          className="admin-panel max-h-96 overflow-auto rounded-md p-2"
           style={{
             scrollbarWidth: "thin",
             scrollbarColor: "rgb(156 163 175) rgb(243 244 246)",
@@ -5311,7 +5285,7 @@ const VideoManagement: React.FC = () => {
         </div>
 
         <div
-          className="max-h-96 overflow-auto bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-md p-2"
+          className="admin-panel max-h-96 overflow-auto rounded-md p-2"
           style={{
             scrollbarWidth: "thin",
             scrollbarColor: "rgb(156 163 175) rgb(243 244 246)",
@@ -5451,10 +5425,9 @@ const VideoManagement: React.FC = () => {
         onCancel={cancel}
         footer={null}
         width={800}
-        className="dark:bg-gray-800"
         maskClosable={false}
       >
-        <div className="bg-white dark:bg-gray-800 rounded-lg">
+        <div className="admin-panel rounded-lg">
           <Form
             form={editForm}
             layout="vertical"
@@ -5472,7 +5445,7 @@ const VideoManagement: React.FC = () => {
               >
                 <Input
                   disabled
-                  className="bg-gray-100 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
                 />
               </Form.Item>
 
@@ -5487,7 +5460,7 @@ const VideoManagement: React.FC = () => {
                   { required: true, message: "Please select visibility" },
                 ]}
               >
-                <Select className="dark:bg-gray-700">
+                <Select>
                   {Object.entries(VISIBILITY_OPTIONS)
                     .filter(([, value]) => value !== "all")
                     .map(([key, value]) => (
@@ -5508,7 +5481,7 @@ const VideoManagement: React.FC = () => {
               }
               rules={[{ required: true, message: "Please input video title" }]}
             >
-              <Input className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+              <Input className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100" />
             </Form.Item>
 
             <Form.Item
@@ -5523,21 +5496,17 @@ const VideoManagement: React.FC = () => {
                 { type: "url", message: "Please input a valid URL" },
               ]}
             >
-              <Input className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+              <Input className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100" />
             </Form.Item>
 
-            <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200 dark:border-gray-600">
-              <Button
-                onClick={cancel}
-                className="bg-gray-500 hover:bg-gray-600 text-white border-gray-500 hover:border-gray-600"
-              >
+            <div className="flex justify-end space-x-3 pt-4 border-t border-black/[0.06] dark:border-white/10">
+              <Button onClick={cancel}>
                 Cancel
               </Button>
               <Button
                 type="primary"
                 htmlType="submit"
                 loading={isUpdatingVideo}
-                className="bg-blue-500 hover:bg-blue-600 border-blue-500 hover:border-blue-600"
               >
                 <SaveOutlined className="mr-1" />
                 Save Changes
@@ -5559,7 +5528,6 @@ const VideoManagement: React.FC = () => {
         onCancel={() => setIsAnalyticsModalVisible(false)}
         footer={null}
         width={800}
-        className="dark:bg-gray-800"
         style={{ top: 20 }}
         bodyStyle={{
           maxHeight: "70vh",
@@ -5567,7 +5535,7 @@ const VideoManagement: React.FC = () => {
           paddingRight: "20px", // 给scrollbar留出间距
         }}
       >
-        <div className="dark:bg-gray-800 dark:text-white">
+        <div className="dark:text-white">
           <AnalyticsDisplay
             data={analyticsData}
             isLoading={isLoadingAnalytics}
@@ -5593,7 +5561,6 @@ const VideoManagement: React.FC = () => {
             .dark .ant-modal-body::-webkit-scrollbar-thumb:hover {
               background: #a3a3a3;
             }
-            
             /* 浅色模式下的scrollbar样式 */
             .ant-modal-body::-webkit-scrollbar {
               width: 8px;

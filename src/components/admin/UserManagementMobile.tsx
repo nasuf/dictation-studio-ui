@@ -188,7 +188,7 @@ const UserManagementMobile: React.FC<UserManagementMobileProps> = ({
   const renderUserCard = (user: UserInfo) => (
     <Card
       key={user.email}
-      className="mb-3 border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden"
+      className="mb-3 border border-black/[0.06] dark:border-white/10 overflow-hidden"
       bodyStyle={{ padding: "16px" }}
     >
       <div className="flex items-start space-x-3">
@@ -263,13 +263,13 @@ const UserManagementMobile: React.FC<UserManagementMobileProps> = ({
   );
 
   return (
-    <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900 overflow-x-hidden">
+    <div className="h-full flex flex-col overflow-x-hidden">
       <MobileBackButton title={t("userManagement")} />
 
       {/* Content Container */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Search and Filter Section */}
-        <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 space-y-3">
+        <div className="border-b border-black/[0.06] dark:border-white/10 p-4 space-y-3">
           <Search
             placeholder={t("searchUsers")}
             value={searchQuery}
@@ -331,7 +331,7 @@ const UserManagementMobile: React.FC<UserManagementMobileProps> = ({
           </div>
 
           {showFilters && (
-            <div className="space-y-3 pt-3 border-t border-gray-200 dark:border-gray-700">
+            <div className="space-y-3 pt-3 border-t border-black/[0.06] dark:border-white/10">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   {t("role")}
@@ -408,7 +408,6 @@ const UserManagementMobile: React.FC<UserManagementMobileProps> = ({
           shape="circle"
           size="large"
           icon={<PlusOutlined />}
-          className="shadow-lg"
           onClick={() => {
             // Handle add user action
             // message.info(t("addUserFeatureComingSoon"));
@@ -428,10 +427,9 @@ const UserManagementMobile: React.FC<UserManagementMobileProps> = ({
         }}
         okText={t("save")}
         cancelText={t("cancel")}
-        className="dark:bg-gray-800"
       >
         <Form form={form} layout="vertical" className="space-y-4">
-          <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+          <div className="admin-panel mb-4 p-3 rounded-lg">
             <div className="flex items-center space-x-3">
               <Avatar
                 size={40}
@@ -492,13 +490,12 @@ const UserManagementMobile: React.FC<UserManagementMobileProps> = ({
               setSelectedUserProgress([]);
               setSelectedUserEmail("");
             }}
-            className="bg-blue-500 hover:bg-blue-600 border-blue-500"
           >
             {t("close")}
           </Button>,
         ]}
         width="90%"
-        className="max-w-2xl [&_.ant-modal-content]:bg-white [&_.ant-modal-content]:dark:bg-gray-800 [&_.ant-modal-header]:bg-white [&_.ant-modal-header]:dark:bg-gray-800 [&_.ant-modal-title]:dark:text-white [&_.ant-modal-body]:bg-white [&_.ant-modal-body]:dark:bg-gray-800 [&_.ant-modal-footer]:bg-white [&_.ant-modal-footer]:dark:bg-gray-800 [&_.ant-modal-footer]:border-t [&_.ant-modal-footer]:border-gray-200 [&_.ant-modal-footer]:dark:border-gray-600"
+        className="max-w-2xl"
       >
         {isLoadingUserProgress ? (
           <div className="flex justify-center items-center h-32">
@@ -527,14 +524,14 @@ const UserManagementMobile: React.FC<UserManagementMobileProps> = ({
 
               return (
                 <div key={channelId} className="mb-6">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3 pb-2 border-b border-gray-200 dark:border-gray-600">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3 pb-2 border-b border-black/[0.06] dark:border-white/10">
                     📺 {channelName}
                   </h3>
                   <div className="space-y-3">
                     {channelVideos.map((video) => (
                       <div
                         key={video.videoId}
-                        className="flex flex-col p-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
+                        className="admin-panel flex flex-col p-3 rounded-lg"
                       >
                         <div className="flex-1 min-w-0 mb-2">
                           <div className="text-xs font-medium text-gray-900 dark:text-gray-100 mb-2">
@@ -547,7 +544,7 @@ const UserManagementMobile: React.FC<UserManagementMobileProps> = ({
                                 size="small"
                                 status="active"
                                 strokeColor="#1890ff"
-                                className="[&_.ant-progress-text]:text-xs [&_.ant-progress-text]:dark:text-white"
+                                className="[&_.ant-progress-text]:text-xs"
                               />
                             </div>
                           </div>

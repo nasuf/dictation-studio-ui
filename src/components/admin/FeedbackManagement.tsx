@@ -148,7 +148,7 @@ export default function FeedbackManagement() {
   if (feedbackUserList.length === 0) {
     return (
       <div className="h-full flex flex-col p-2 sm:p-4 md:p-6">
-        <Card className="flex-grow flex items-center justify-center shadow-sm dark:bg-gray-800 dark:border-gray-700">
+        <Card className="flex-grow flex items-center justify-center dark:border-white/10">
           <Empty
             description={
               <span className="text-gray-500 dark:text-gray-400">
@@ -165,14 +165,14 @@ export default function FeedbackManagement() {
     <div className="h-full flex flex-col lg:flex-row p-2 sm:p-4 md:p-6">
       {/* Mobile User Selection */}
       <div className="lg:hidden mb-4">
-        <Card className="shadow-sm dark:bg-gray-800 dark:border-gray-700">
+        <Card className="dark:border-white/10">
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium dark:text-gray-300">Select User:</span>
             <Menu
               mode="horizontal"
               selectedKeys={[selectedUser || ""]}
               onSelect={({ key }) => setSelectedUser(key)}
-              className="bg-transparent dark:bg-gray-800 dark:text-white border-none overflow-x-auto"
+              className="bg-transparent dark:text-white border-none overflow-x-auto"
               style={{ borderBottom: "none" }}
             >
               {feedbackUserList.map((user: FeedbackUserList) => (
@@ -187,13 +187,13 @@ export default function FeedbackManagement() {
 
       {/* Desktop Sidebar */}
       <div className="hidden lg:block lg:w-64 lg:mr-4">
-        <Card className="h-full shadow-sm dark:bg-gray-800 dark:border-gray-700" bodyStyle={{ padding: 0 }}>
+        <Card className="h-full dark:border-white/10" bodyStyle={{ padding: 0 }}>
           <Menu
             mode="inline"
             selectedKeys={[selectedUser || ""]}
             style={{ height: "100%", borderRight: 0 }}
             onSelect={({ key }) => setSelectedUser(key)}
-            className="bg-white dark:bg-gray-800 dark:text-white"
+            className="dark:text-white"
           >
             {feedbackUserList.map((user: FeedbackUserList) => (
               <Menu.Item key={user.email} className="dark:text-white">
@@ -209,7 +209,7 @@ export default function FeedbackManagement() {
       <div className="flex-1 flex flex-col min-h-0">
         {/* Feedback message list */}
         <Card
-          className="flex-grow overflow-hidden shadow-sm dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700 mb-4"
+          className="flex-grow overflow-hidden dark:text-gray-200 dark:border-white/10 mb-4"
           title={
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
               <span className="text-sm sm:text-base truncate" title={selectedUser}>
@@ -252,7 +252,7 @@ export default function FeedbackManagement() {
                     className={`max-w-[85%] sm:max-w-[70%] p-2 sm:p-3 rounded-lg ${
                       item.senderType === "admin" 
                         ? "bg-blue-50 dark:bg-blue-900/30" 
-                        : "bg-gray-100 dark:bg-gray-800"
+                        : "admin-panel"
                     }`}
                     style={{
                       alignSelf:
@@ -293,14 +293,14 @@ export default function FeedbackManagement() {
 
         {/* Reply input area, only show if selectedUser and messages exist */}
         {selectedUser && (
-          <Card className="shadow-sm dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700">
+          <Card className="dark:text-gray-200 dark:border-white/10">
             {/* Reply text area */}
             <TextArea
               rows={window.innerWidth < 640 ? 3 : 4}
               value={reply}
               onChange={(e) => setReply(e.target.value)}
               placeholder={t("enterFeedback")}
-              className="dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600"
+              className="dark:text-gray-200 dark:border-white/10"
             />
             {/* Button row: upload left, send right */}
             <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 mt-2">

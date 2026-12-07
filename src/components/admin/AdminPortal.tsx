@@ -185,7 +185,7 @@ const AdminPortal: React.FC<AdminPortalProps> = () => {
                 <button
                   key={module.key}
                   onClick={() => navigate(module.path)}
-                  className={`bg-white dark:bg-gray-800 rounded-xl p-6 shadow-lg border border-gray-200/50 dark:border-gray-700/50 transition-all duration-200 hover:shadow-xl hover:scale-105 text-left ${iconClasses.hover}`}
+                  className="admin-module glass-card rounded-2xl p-6 text-left"
                 >
                   <div className={`w-12 h-12 mb-4 ${iconClasses.bg} rounded-lg flex items-center justify-center`}>
                     <div className={iconClasses.icon}>
@@ -211,10 +211,9 @@ const AdminPortal: React.FC<AdminPortalProps> = () => {
 
   // 小屏幕渲染函数（完全参考Information.tsx设计）
   const renderMobileView = () => (
-    <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900">
+    <div className="h-full flex flex-col">
       {/* 顶部Header - 完全匹配Information.tsx的样式 */}
       <div
-        className="bg-gray-50 dark:bg-gray-900 shadow-sm"
         style={{
           paddingTop: "16px",
           paddingLeft: "24px",
@@ -259,7 +258,7 @@ const AdminPortal: React.FC<AdminPortalProps> = () => {
             <button
               key={module.key}
               onClick={() => navigate(module.path)}
-              className={`w-full flex items-center p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200/10 dark:border-gray-700/10 shadow-sm ${iconClasses.hover} transition-all duration-200 active:scale-98`}
+              className="admin-module glass-card w-full flex items-center p-4 rounded-2xl"
             >
               <div className={`w-8 h-8 mr-3 ${iconClasses.bg} rounded-lg flex items-center justify-center`}>
                 <div className={iconClasses.icon}>

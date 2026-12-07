@@ -65,10 +65,8 @@ const ChannelManagementMobile: React.FC<ChannelManagementMobileProps> = ({
       const matchesSearch = 
         (typeof channelName === 'string' ? channelName.toLowerCase() : "").includes(searchQuery.toLowerCase()) ||
         (typeof channelId === 'string' ? channelId.toLowerCase() : "").includes(searchQuery.toLowerCase());
-      
       const matchesLanguage = selectedLanguage === "All" || channel.language === selectedLanguage;
       const matchesVisibility = selectedVisibility === "All" || channel.visibility === selectedVisibility;
-      
       // Tab filtering
       const matchesTab = 
         activeTab === "all" ||
@@ -102,6 +100,7 @@ const ChannelManagementMobile: React.FC<ChannelManagementMobileProps> = ({
         break;
       case "delete":
         Modal.confirm({
+          className: "admin-glass-modal",
           title: t("confirmDelete"),
           content: t("confirmDeleteChannel", { name: channel.name }),
           okText: t("delete"),
@@ -121,7 +120,7 @@ const ChannelManagementMobile: React.FC<ChannelManagementMobileProps> = ({
   const renderChannelCard = (channel: Channel) => (
     <Card
       key={channel.id}
-      className="mb-3 border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden"
+      className="mb-3 border border-black/[0.06] dark:border-white/10 overflow-hidden"
       bodyStyle={{ padding: "16px" }}
     >
       <div className="flex items-start space-x-3">
@@ -132,7 +131,6 @@ const ChannelManagementMobile: React.FC<ChannelManagementMobileProps> = ({
         >
           {channel.name?.[0]?.toUpperCase()}
         </Avatar>
-        
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between">
             <div className="flex-1">
@@ -143,7 +141,6 @@ const ChannelManagementMobile: React.FC<ChannelManagementMobileProps> = ({
                 {channel.id}
               </p>
             </div>
-            
             <div className="flex space-x-1">
               {channel.link && (
                 <Button
@@ -207,11 +204,11 @@ const ChannelManagementMobile: React.FC<ChannelManagementMobileProps> = ({
   ];
 
   return (
-    <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900 overflow-x-hidden">
+    <div className="h-full flex flex-col overflow-x-hidden">
       <MobileBackButton title={t("channelManagement")} />
 
       {/* Tab Navigation */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="border-b border-black/[0.06] dark:border-white/10">
         <Tabs
           activeKey={activeTab}
           onChange={setActiveTab}
@@ -222,7 +219,7 @@ const ChannelManagementMobile: React.FC<ChannelManagementMobileProps> = ({
       </div>
 
       {/* Search and Filter Section */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 space-y-3">
+      <div className="border-b border-black/[0.06] dark:border-white/10 p-4 space-y-3">
         <Search
           placeholder={t("searchChannels")}
           value={searchQuery}
@@ -240,12 +237,10 @@ const ChannelManagementMobile: React.FC<ChannelManagementMobileProps> = ({
           >
             {t("filters")}
           </Button>
-          
           <div className="flex items-center space-x-2">
             <div className="text-sm text-gray-600 dark:text-gray-400">
               {filteredChannels.length} {t("channels")}
             </div>
-            
             <div className="flex space-x-1">
               <Button
                 type="text"
@@ -276,7 +271,7 @@ const ChannelManagementMobile: React.FC<ChannelManagementMobileProps> = ({
         </div>
 
         {showFilters && (
-          <div className="space-y-3 pt-3 border-t border-gray-200 dark:border-gray-700">
+          <div className="space-y-3 pt-3 border-t border-black/[0.06] dark:border-white/10">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 {t("language")}

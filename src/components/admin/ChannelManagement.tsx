@@ -42,7 +42,7 @@ const AddChannelForm: React.FC<{
             {fields.map(({ key, name, ...restField }) => (
               <div
                 key={key}
-                className="mb-4 p-4 border border-gray-200 dark:border-gray-600 rounded-lg"
+                className="mb-4 p-4 border border-black/[0.06] dark:border-white/10 rounded-lg"
               >
                 {/* Mobile Layout */}
                 <div className="block lg:hidden space-y-3">
@@ -398,7 +398,7 @@ const ManageChannelRecommendations: React.FC = () => {
         {selectedRecommendation && (
           <div className="mb-4">
             <div className="text-gray-500 mb-2">Original Information:</div>
-            <div className="bg-gray-50 p-4 rounded dark:bg-gray-700">
+            <div className="admin-panel p-4 rounded">
               <p>
                 <strong>Channel Name:</strong> {selectedRecommendation.name}
               </p>
@@ -528,15 +528,12 @@ const ChannelManagement: React.FC = () => {
 
   useEffect(() => {
     fetchChannels();
-    
     // Check if mobile device
     const checkScreenSize = () => {
       setIsMobile(window.innerWidth < 768);
     };
-    
     checkScreenSize();
     window.addEventListener("resize", checkScreenSize);
-    
     return () => window.removeEventListener("resize", checkScreenSize);
   }, []);
 
@@ -675,7 +672,7 @@ const ChannelManagement: React.FC = () => {
         clearFilters,
       }: any) => (
         <div
-          className="p-3 bg-white dark:bg-gray-700 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600"
+          className="admin-panel p-3 rounded-lg"
           onKeyDown={(e) => e.stopPropagation()}
         >
           <Input
@@ -685,7 +682,7 @@ const ChannelManagement: React.FC = () => {
               setSelectedKeys(e.target.value ? [e.target.value] : [])
             }
             onPressEnter={() => confirm()}
-            className="mb-3 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100"
+            className="mb-3 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           />
           <Space className="flex justify-between w-full">
             <Button
@@ -693,14 +690,14 @@ const ChannelManagement: React.FC = () => {
               onClick={() => confirm()}
               icon={<SearchOutlined />}
               size="small"
-              className="w-20 bg-blue-500 hover:bg-blue-600 border-blue-500"
+              className="w-20"
             >
               Search
             </Button>
             <Button
               onClick={() => clearFilters()}
               size="small"
-              className="w-20 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+              className="w-20 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
             >
               Reset
             </Button>
@@ -744,7 +741,7 @@ const ChannelManagement: React.FC = () => {
         clearFilters,
       }: any) => (
         <div
-          className="p-3 bg-white dark:bg-gray-700 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600"
+          className="admin-panel p-3 rounded-lg"
           onKeyDown={(e) => e.stopPropagation()}
         >
           <Input
@@ -754,7 +751,7 @@ const ChannelManagement: React.FC = () => {
               setSelectedKeys(e.target.value ? [e.target.value] : [])
             }
             onPressEnter={() => confirm()}
-            className="mb-3 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100"
+            className="mb-3 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           />
           <Space className="flex justify-between w-full">
             <Button
@@ -762,14 +759,14 @@ const ChannelManagement: React.FC = () => {
               onClick={() => confirm()}
               icon={<SearchOutlined />}
               size="small"
-              className="w-20 bg-blue-500 hover:bg-blue-600 border-blue-500"
+              className="w-20"
             >
               Search
             </Button>
             <Button
               onClick={() => clearFilters()}
               size="small"
-              className="w-20 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+              className="w-20 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
             >
               Reset
             </Button>
@@ -923,7 +920,8 @@ const ChannelManagement: React.FC = () => {
           onClick={() => edit(record)}
           icon={<EditOutlined />}
           size="small"
-          className="bg-blue-500 hover:bg-blue-600 text-white border-blue-500 hover:border-blue-600 text-xs px-2"
+          type="primary"
+          className="text-xs px-2"
         >
           Edit
         </Button>
@@ -963,7 +961,7 @@ const ChannelManagement: React.FC = () => {
     return (
       <div className="p-4 sm:p-6 lg:p-8">
         <Card
-        className="dark:bg-gray-800 dark:text-white shadow-md"
+        className="dark:text-white"
         title={
           <div className="text-xl font-semibold dark:text-white">
             Channel Management | Total: {channels.length}
@@ -975,21 +973,16 @@ const ChannelManagement: React.FC = () => {
               <Button
                 type="primary"
                 onClick={() => setIsAddChannelModalVisible(true)}
-                className="dark:bg-blue-600 dark:hover:bg-blue-700 dark:border-blue-600"
               >
                 Add Channel
               </Button>
               <Button
-                type="primary"
                 onClick={() => fetchChannels()}
-                className="dark:bg-blue-600 dark:hover:bg-blue-700 dark:border-blue-600"
               >
                 Refresh
               </Button>
               <Button
-                type="primary"
                 onClick={() => setIsChannelRecommendationModalVisible(true)}
-                className="dark:bg-blue-600 dark:hover:bg-blue-700 dark:border-blue-600"
               >
                 Recommendations
               </Button>
@@ -997,7 +990,7 @@ const ChannelManagement: React.FC = () => {
           </div>
         }
       >
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden">
+        <div className="admin-panel rounded-lg overflow-hidden">
           <div className="overflow-x-auto">
             <Table
               columns={columns}
@@ -1009,7 +1002,7 @@ const ChannelManagement: React.FC = () => {
                 x: window.innerWidth < 768 ? 800 : 1200,
               }}
               size={window.innerWidth < 768 ? "small" : "middle"}
-              className="w-full min-w-full dark:text-white [&_.ant-table]:dark:bg-gray-800 [&_.ant-table-thead>tr>th]:dark:bg-gray-700 [&_.ant-table-thead>tr>th]:dark:text-white [&_.ant-table-tbody>tr>td]:dark:bg-gray-800 [&_.ant-table-tbody>tr>td]:dark:text-white [&_.ant-table-tbody>tr:hover>td]:dark:bg-gray-700 [&_.ant-pagination]:dark:text-white [&_.ant-pagination-item]:dark:bg-gray-700 [&_.ant-pagination-item]:dark:border-gray-600 [&_.ant-pagination-item>a]:dark:text-white [&_.ant-pagination-item-active]:dark:bg-blue-600 [&_.ant-pagination-item-active]:dark:border-blue-600 [&_.ant-select-selector]:dark:bg-gray-700 [&_.ant-select-selector]:dark:border-gray-600 [&_.ant-select-selector]:dark:text-white [&_.ant-checkbox-wrapper]:dark:text-white [&_.ant-checkbox]:dark:border-gray-500 [&_.ant-checkbox-checked_.ant-checkbox-inner]:dark:bg-blue-600 [&_.ant-checkbox-checked_.ant-checkbox-inner]:dark:border-blue-600"
+              className="w-full min-w-full dark:text-white"
               pagination={{
                 responsive: true,
                 showSizeChanger: false,
@@ -1031,7 +1024,6 @@ const ChannelManagement: React.FC = () => {
   return (
     <div className="h-full">
       {renderContent()}
-      
       {/* Add Channel Modal */}
       <Modal
         title={
@@ -1045,9 +1037,8 @@ const ChannelManagement: React.FC = () => {
         width={window.innerWidth < 768 ? "95%" : 1000}
         style={{ top: window.innerWidth < 768 ? 20 : undefined }}
         maskClosable={false}
-        className="dark:bg-gray-800"
       >
-        <div className="bg-white dark:bg-gray-800">
+        <div>
           <AddChannelForm
             onFinish={onFinish}
             isLoading={isLoading}
@@ -1067,10 +1058,9 @@ const ChannelManagement: React.FC = () => {
         onCancel={cancel}
         footer={null}
         width={800}
-        className="dark:bg-gray-800"
         maskClosable={false}
       >
-        <div className="bg-white dark:bg-gray-800 rounded-lg">
+        <div className="admin-panel rounded-lg">
           <Form
             form={editForm}
             layout="vertical"
@@ -1088,7 +1078,7 @@ const ChannelManagement: React.FC = () => {
               >
                 <Input
                   disabled
-                  className="bg-gray-100 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
                 />
               </Form.Item>
 
@@ -1101,7 +1091,7 @@ const ChannelManagement: React.FC = () => {
                 }
                 rules={[{ required: true, message: "Please select language" }]}
               >
-                <Select className="dark:bg-gray-700">
+                <Select>
                   {Object.entries(LANGUAGES)
                     .filter(([_, value]) => value !== "all")
                     .map(([key, value]) => (
@@ -1122,7 +1112,7 @@ const ChannelManagement: React.FC = () => {
               }
               rules={[{ required: true, message: "Please input channel name" }]}
             >
-              <Input className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+              <Input className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100" />
             </Form.Item>
 
             <Form.Item
@@ -1137,7 +1127,7 @@ const ChannelManagement: React.FC = () => {
                 { type: "url", message: "Please input a valid URL" },
               ]}
             >
-              <Input className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+              <Input className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100" />
             </Form.Item>
 
             <Form.Item
@@ -1152,7 +1142,7 @@ const ChannelManagement: React.FC = () => {
                 { type: "url", message: "Please input a valid URL" },
               ]}
             >
-              <Input className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+              <Input className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100" />
             </Form.Item>
 
             <Form.Item
@@ -1164,7 +1154,7 @@ const ChannelManagement: React.FC = () => {
               }
               rules={[{ required: true, message: "Please select visibility" }]}
             >
-              <Select className="dark:bg-gray-700">
+              <Select>
                 {Object.entries(VISIBILITY_OPTIONS)
                   .filter(([_, value]) => value !== "all")
                   .map(([key, value]) => (
@@ -1175,18 +1165,14 @@ const ChannelManagement: React.FC = () => {
               </Select>
             </Form.Item>
 
-            <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200 dark:border-gray-600">
-              <Button
-                onClick={cancel}
-                className="bg-gray-500 hover:bg-gray-600 text-white border-gray-500 hover:border-gray-600"
-              >
+            <div className="flex justify-end space-x-3 pt-4 border-t border-black/[0.06] dark:border-white/10">
+              <Button onClick={cancel}>
                 Cancel
               </Button>
               <Button
                 type="primary"
                 htmlType="submit"
                 loading={isUpdatingChannel}
-                className="bg-blue-500 hover:bg-blue-600 border-blue-500 hover:border-blue-600"
               >
                 <SaveOutlined className="mr-1" />
                 Save Changes
@@ -1208,9 +1194,8 @@ const ChannelManagement: React.FC = () => {
         footer={null}
         width={600}
         maskClosable={false}
-        className="dark:bg-gray-800"
       >
-        <div className="bg-white dark:bg-gray-800">
+        <div>
           <ManageChannelRecommendations />
         </div>
       </Modal>

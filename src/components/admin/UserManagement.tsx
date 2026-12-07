@@ -363,7 +363,7 @@ const UserManagement: React.FC = () => {
         clearFilters,
       }: any) => (
         <div
-          className="p-3 bg-white dark:bg-gray-700 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600"
+          className="admin-panel p-3 rounded-lg"
           onKeyDown={(e) => e.stopPropagation()}
         >
           <Input
@@ -373,7 +373,7 @@ const UserManagement: React.FC = () => {
               setSelectedKeys(e.target.value ? [e.target.value] : [])
             }
             onPressEnter={() => confirm()}
-            className="mb-3 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100"
+            className="mb-3 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           />
           <Space className="flex justify-between w-full">
             <Button
@@ -381,14 +381,14 @@ const UserManagement: React.FC = () => {
               onClick={() => confirm()}
               icon={<SearchOutlined />}
               size="small"
-              className="w-20 bg-blue-500 hover:bg-blue-600 border-blue-500"
+              className="w-20"
             >
               Search
             </Button>
             <Button
               onClick={() => clearFilters()}
               size="small"
-              className="w-20 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+              className="w-20 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
             >
               Reset
             </Button>
@@ -421,7 +421,7 @@ const UserManagement: React.FC = () => {
         clearFilters,
       }: any) => (
         <div
-          className="p-3 bg-white dark:bg-gray-700 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600"
+          className="admin-panel p-3 rounded-lg"
           onKeyDown={(e) => e.stopPropagation()}
         >
           <Input
@@ -431,7 +431,7 @@ const UserManagement: React.FC = () => {
               setSelectedKeys(e.target.value ? [e.target.value] : [])
             }
             onPressEnter={() => confirm()}
-            className="mb-3 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100"
+            className="mb-3 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           />
           <Space className="flex justify-between w-full">
             <Button
@@ -439,14 +439,14 @@ const UserManagement: React.FC = () => {
               onClick={() => confirm()}
               icon={<SearchOutlined />}
               size="small"
-              className="w-20 bg-blue-500 hover:bg-blue-600 border-blue-500"
+              className="w-20"
             >
               Search
             </Button>
             <Button
               onClick={() => clearFilters()}
               size="small"
-              className="w-20 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+              className="w-20 border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
             >
               Reset
             </Button>
@@ -590,7 +590,6 @@ const UserManagement: React.FC = () => {
               loading={
                 isLoadingUserProgress && selectedUserEmail === record.email
               }
-              className="bg-blue-500 hover:bg-blue-600 border-blue-500 disabled:bg-gray-400"
             >
               View
             </Button>
@@ -1142,7 +1141,6 @@ const UserManagement: React.FC = () => {
                 texts.detailedData
               }</h3>
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
-                  
                   <!-- New Users Table -->
                   <div style="background: #fff7ed; padding: 20px; border-radius: 12px; border: 2px solid #fed7aa;">
                     <h4 style="color: #F59E0B; margin: 0 0 15px 0; font-size: 16px; font-weight: bold;">${
@@ -1756,10 +1754,8 @@ const UserManagement: React.FC = () => {
     const checkScreenSize = () => {
       setIsMobile(window.innerWidth < 768);
     };
-    
     checkScreenSize();
     window.addEventListener("resize", checkScreenSize);
-    
     return () => window.removeEventListener("resize", checkScreenSize);
   }, []);
 
@@ -1773,7 +1769,6 @@ const UserManagement: React.FC = () => {
           onRefresh={fetchUsers}
           onEditUser={(user, changes) => {
             setSelectedUsers([user]);
-            
             // Handle combined edit for both role and membership
             if (changes.role) {
               setIsRoleModalVisible(true);
@@ -1781,7 +1776,6 @@ const UserManagement: React.FC = () => {
                 role: changes.role,
               });
             }
-            
             if (changes.membership) {
               setIsEditModalVisible(true);
               form.setFieldsValue({
@@ -1795,11 +1789,10 @@ const UserManagement: React.FC = () => {
         />
       );
     }
-    
     return (
       <div className="p-4 sm:p-6 lg:p-8">
         <Card
-        className="dark:bg-gray-800 dark:text-white shadow-md"
+        className="dark:text-white"
         title={
           <div className="text-xl font-semibold dark:text-white">
             User Management | Total: {users.length} | Active:{" "}
@@ -1812,37 +1805,33 @@ const UserManagement: React.FC = () => {
             <div className="block lg:hidden space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Button
-                  type="primary"
                   onClick={handleRefresh}
                   loading={isRefreshing}
-                  className="dark:bg-blue-600 dark:hover:bg-blue-700 dark:border-blue-600 w-full"
+                  className="w-full"
                   size="small"
                 >
                   Refresh
                 </Button>
                 <Button
-                  type="primary"
                   onClick={showStatsModal}
                   icon={<BarChartOutlined />}
-                  className="dark:bg-emerald-600 dark:hover:bg-emerald-700 dark:border-emerald-600 w-full"
+                  className="w-full"
                   size="small"
                 >
                   Statistics
                 </Button>
                 <Button
-                  type="primary"
                   onClick={showMembershipModal}
                   disabled={selectedUsers.length === 0}
-                  className="dark:bg-blue-600 dark:hover:bg-blue-700 dark:border-blue-600 w-full"
+                  className="w-full"
                   size="small"
                 >
                   Edit Member
                 </Button>
                 <Button
-                  type="primary"
                   onClick={showRoleModal}
                   disabled={selectedUsers.length === 0}
-                  className="dark:bg-green-600 dark:hover:bg-green-700 dark:border-green-600 w-full"
+                  className="w-full"
                   size="small"
                 >
                   Edit Role
@@ -1850,15 +1839,14 @@ const UserManagement: React.FC = () => {
                 <Button
                   type="primary"
                   onClick={showCodeGeneratorModal}
-                  className="dark:bg-purple-600 dark:hover:bg-purple-700 dark:border-purple-600 w-full sm:col-span-2"
+                  className="w-full sm:col-span-2"
                   size="small"
                 >
                   Generate Code
                 </Button>
                 <Button
-                  type="primary"
                   onClick={showCodesModal}
-                  className="dark:bg-cyan-600 dark:hover:bg-cyan-700 dark:border-cyan-600 w-full sm:col-span-2"
+                  className="w-full sm:col-span-2"
                   size="small"
                 >
                   Active Codes
@@ -1869,48 +1857,37 @@ const UserManagement: React.FC = () => {
             {/* Desktop Layout */}
             <div className="hidden lg:flex items-center gap-2 flex-wrap">
               <Button
-                type="primary"
                 onClick={handleRefresh}
                 loading={isRefreshing}
-                className="dark:bg-blue-600 dark:hover:bg-blue-700 dark:border-blue-600"
               >
                 Refresh
               </Button>
               <Button
-                type="primary"
                 onClick={showMembershipModal}
                 disabled={selectedUsers.length === 0}
-                className="dark:bg-blue-600 dark:hover:bg-blue-700 dark:border-blue-600"
               >
                 Edit Membership
               </Button>
               <Button
-                type="primary"
                 onClick={showRoleModal}
                 disabled={selectedUsers.length === 0}
-                className="dark:bg-green-600 dark:hover:bg-green-700 dark:border-green-600"
               >
                 Edit Role
               </Button>
               <Button
                 type="primary"
                 onClick={showCodeGeneratorModal}
-                className="dark:bg-purple-600 dark:hover:bg-purple-700 dark:border-purple-600"
               >
                 Generate Membership Code
               </Button>
               <Button
-                type="primary"
                 onClick={showCodesModal}
-                className="dark:bg-cyan-600 dark:hover:bg-cyan-700 dark:border-cyan-600"
               >
                 View Active Codes
               </Button>
               <Button
-                type="primary"
                 onClick={showStatsModal}
                 icon={<BarChartOutlined />}
-                className="dark:bg-emerald-600 dark:hover:bg-emerald-700 dark:border-emerald-600"
               >
                 Usage Statistics
               </Button>
@@ -1918,7 +1895,7 @@ const UserManagement: React.FC = () => {
           </div>
         }
       >
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden">
+        <div className="admin-panel rounded-lg overflow-hidden">
           <div className="overflow-x-auto">
             <Table
               rowSelection={{
@@ -1934,7 +1911,7 @@ const UserManagement: React.FC = () => {
                 x: window.innerWidth < 768 ? 800 : 1200,
               }}
               size={window.innerWidth < 768 ? "small" : "middle"}
-              className="w-full min-w-full dark:text-white [&_.ant-table]:dark:bg-gray-800 [&_.ant-table-thead>tr>th]:dark:bg-gray-700 [&_.ant-table-thead>tr>th]:dark:text-white [&_.ant-table-tbody>tr>td]:dark:bg-gray-800 [&_.ant-table-tbody>tr>td]:dark:text-white [&_.ant-table-tbody>tr:hover>td]:dark:bg-gray-700 [&_.ant-pagination]:dark:text-white [&_.ant-pagination-item]:dark:bg-gray-700 [&_.ant-pagination-item]:dark:border-gray-600 [&_.ant-pagination-item>a]:dark:text-white [&_.ant-pagination-item-active]:dark:bg-blue-600 [&_.ant-pagination-item-active]:dark:border-blue-600 [&_.ant-select-selector]:dark:bg-gray-700 [&_.ant-select-selector]:dark:border-gray-600 [&_.ant-select-selector]:dark:text-white [&_.ant-checkbox-wrapper]:dark:text-white [&_.ant-checkbox]:dark:border-gray-500 [&_.ant-checkbox-checked_.ant-checkbox-inner]:dark:bg-blue-600 [&_.ant-checkbox-checked_.ant-checkbox-inner]:dark:border-blue-600"
+              className="w-full min-w-full dark:text-white"
               pagination={{
                 showSizeChanger: true,
                 showQuickJumper: window.innerWidth >= 768,
@@ -1955,7 +1932,6 @@ const UserManagement: React.FC = () => {
   return (
     <div className="h-full">
       {renderContent()}
-      
       {/* Edit Membership Modal */}
       <Modal
         title="Edit Membership"
@@ -1976,7 +1952,7 @@ const UserManagement: React.FC = () => {
               setEditCustomDaysValue(null);
               form.resetFields();
             }}
-            className="bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+            className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           >
             Cancel
           </Button>,
@@ -1990,12 +1966,10 @@ const UserManagement: React.FC = () => {
               (showEditCustomDaysInput &&
                 (!editCustomDaysValue || editCustomDaysValue <= 0))
             }
-            className="bg-blue-500 hover:bg-blue-600 border-blue-500"
           >
             Update
           </Button>,
         ]}
-        className="[&_.ant-modal-content]:bg-white [&_.ant-modal-content]:dark:bg-gray-800 [&_.ant-modal-header]:bg-white [&_.ant-modal-header]:dark:bg-gray-800 [&_.ant-modal-title]:dark:text-white [&_.ant-modal-body]:bg-white [&_.ant-modal-body]:dark:bg-gray-800 [&_.ant-modal-footer]:bg-white [&_.ant-modal-footer]:dark:bg-gray-800 [&_.ant-modal-footer]:border-t [&_.ant-modal-footer]:border-gray-200 [&_.ant-modal-footer]:dark:border-gray-600"
       >
         <Form form={form} layout="vertical" className="dark:text-white">
           <Form.Item
@@ -2008,7 +1982,6 @@ const UserManagement: React.FC = () => {
             <Select
               placeholder="Select membership duration"
               onChange={handleDurationChange}
-              className="[&_.ant-select-selector]:bg-white [&_.ant-select-selector]:dark:bg-gray-700 [&_.ant-select-selector]:border-gray-300 [&_.ant-select-selector]:dark:border-gray-600 [&_.ant-select-selection-item]:dark:text-white"
             >
               <Option value="30days">30 Days</Option>
               <Option value="60days">60 Days</Option>
@@ -2037,7 +2010,7 @@ const UserManagement: React.FC = () => {
               <InputNumber
                 min={1}
                 placeholder="Enter number of days"
-                className="w-full bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                className="w-full border-black/10 dark:border-white/10 text-gray-900 dark:text-white"
                 onChange={(value) => {
                   setEditCustomDaysValue(value as number);
                   form.setFieldValue("customDays", value);
@@ -2076,7 +2049,7 @@ const UserManagement: React.FC = () => {
               setIsRoleModalVisible(false);
               roleForm.resetFields();
             }}
-            className="bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+            className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           >
             Cancel
           </Button>,
@@ -2085,12 +2058,10 @@ const UserManagement: React.FC = () => {
             type="primary"
             loading={isUpdatingRole}
             onClick={handleRoleSubmit}
-            className="bg-blue-500 hover:bg-blue-600 border-blue-500"
           >
             Update
           </Button>,
         ]}
-        className="[&_.ant-modal-content]:bg-white [&_.ant-modal-content]:dark:bg-gray-800 [&_.ant-modal-header]:bg-white [&_.ant-modal-header]:dark:bg-gray-800 [&_.ant-modal-title]:dark:text-white [&_.ant-modal-body]:bg-white [&_.ant-modal-body]:dark:bg-gray-800 [&_.ant-modal-footer]:bg-white [&_.ant-modal-footer]:dark:bg-gray-800 [&_.ant-modal-footer]:border-t [&_.ant-modal-footer]:border-gray-200 [&_.ant-modal-footer]:dark:border-gray-600"
       >
         <Form form={roleForm} layout="vertical" className="dark:text-white">
           <Form.Item
@@ -2100,7 +2071,6 @@ const UserManagement: React.FC = () => {
           >
             <Select
               placeholder="Select role"
-              className="[&_.ant-select-selector]:bg-white [&_.ant-select-selector]:dark:bg-gray-700 [&_.ant-select-selector]:border-gray-300 [&_.ant-select-selector]:dark:border-gray-600 [&_.ant-select-selection-item]:dark:text-white"
             >
               <Option value={USER_ROLE.USER}>User</Option>
               <Option value={USER_ROLE.ADMIN}>Admin</Option>
@@ -2141,7 +2111,7 @@ const UserManagement: React.FC = () => {
               setShowCustomDaysInput(false);
               setCustomDaysValue(null);
             }}
-            className="bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+            className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           >
             Cancel
           </Button>,
@@ -2155,12 +2125,10 @@ const UserManagement: React.FC = () => {
               (showCustomDaysInput &&
                 (!customDaysValue || customDaysValue <= 0))
             }
-            className="bg-blue-500 hover:bg-blue-600 border-blue-500"
           >
             Generate
           </Button>,
         ]}
-        className="[&_.ant-modal-content]:bg-white [&_.ant-modal-content]:dark:bg-gray-800 [&_.ant-modal-header]:bg-white [&_.ant-modal-header]:dark:bg-gray-800 [&_.ant-modal-title]:dark:text-white [&_.ant-modal-body]:bg-white [&_.ant-modal-body]:dark:bg-gray-800 [&_.ant-modal-footer]:bg-white [&_.ant-modal-footer]:dark:bg-gray-800 [&_.ant-modal-footer]:border-t [&_.ant-modal-footer]:border-gray-200 [&_.ant-modal-footer]:dark:border-gray-600"
       >
         <Form form={codeForm} layout="vertical" className="dark:text-white">
           <Form.Item
@@ -2170,7 +2138,6 @@ const UserManagement: React.FC = () => {
           >
             <Select
               placeholder="Select membership duration"
-              className="[&_.ant-select-selector]:bg-white [&_.ant-select-selector]:dark:bg-gray-700 [&_.ant-select-selector]:border-gray-300 [&_.ant-select-selector]:dark:border-gray-600 [&_.ant-select-selection-item]:dark:text-white"
               onChange={(value) => {
                 if (value === "custom") {
                   setShowCustomDaysInput(true);
@@ -2206,7 +2173,7 @@ const UserManagement: React.FC = () => {
               <InputNumber
                 min={1}
                 placeholder="Enter number of days"
-                className="w-full bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                className="w-full border-black/10 dark:border-white/10 text-gray-900 dark:text-white"
                 onChange={(value) => {
                   setCustomDaysValue(value as number);
                   codeForm.setFieldsValue({ customDays: value });
@@ -2217,7 +2184,7 @@ const UserManagement: React.FC = () => {
         </Form>
 
         {generatedCode && (
-          <div className="mt-4 p-4 bg-gray-100 dark:bg-gray-700 rounded-md">
+          <div className="admin-panel mt-4 p-4 rounded-md">
             <div className="flex justify-between items-center mb-2">
               <Text strong className="dark:text-white">
                 Verification Code:
@@ -2234,7 +2201,7 @@ const UserManagement: React.FC = () => {
               </Button>
             </div>
             <Paragraph
-              className="p-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded font-mono"
+              className="admin-panel p-2 rounded font-mono"
               copyable={{ text: generatedCode, tooltips: ["Copy", "Copied!"] }}
             >
               <span className="dark:text-white">{generatedCode}</span>
@@ -2261,7 +2228,7 @@ const UserManagement: React.FC = () => {
             key="refresh"
             onClick={fetchVerificationCodes}
             loading={isLoadingCodes}
-            className="bg-white dark:bg-gray-700 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600"
+            className="text-gray-900 dark:text-white border-black/10 dark:border-white/10"
           >
             Refresh
           </Button>,
@@ -2269,13 +2236,11 @@ const UserManagement: React.FC = () => {
             key="close"
             type="primary"
             onClick={() => setIsCodesModalVisible(false)}
-            className="bg-blue-500 hover:bg-blue-600 border-blue-500"
           >
             Close
           </Button>,
         ]}
         width={700}
-        className="[&_.ant-modal-content]:bg-white [&_.ant-modal-content]:dark:bg-gray-800 [&_.ant-modal-header]:bg-white [&_.ant-modal-header]:dark:bg-gray-800 [&_.ant-modal-title]:dark:text-white [&_.ant-modal-body]:bg-white [&_.ant-modal-body]:dark:bg-gray-800 [&_.ant-modal-footer]:bg-white [&_.ant-modal-footer]:dark:bg-gray-800 [&_.ant-modal-footer]:border-t [&_.ant-modal-footer]:border-gray-200 [&_.ant-modal-footer]:dark:border-gray-600"
       >
         <List
           loading={isLoadingCodes}
@@ -2314,13 +2279,13 @@ const UserManagement: React.FC = () => {
           renderItem={(code) => (
             <List.Item
               key={code.code_part}
-              className="dark:border-gray-700"
+              className="dark:border-white/10"
               actions={[
                 <Tooltip title="Assign to user">
                   <Button
                     icon={<UserAddOutlined />}
                     onClick={() => showAssignCodeModal(code.full_code)}
-                    className="bg-white dark:bg-gray-700 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 mr-2"
+                    className="text-gray-900 dark:text-white border-black/10 dark:border-white/10 mr-2"
                   >
                     Assign
                   </Button>
@@ -2329,7 +2294,7 @@ const UserManagement: React.FC = () => {
                   <Button
                     icon={<CopyOutlined />}
                     onClick={() => copyCodeToClipboard(code.full_code)}
-                    className="bg-white dark:bg-gray-700 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600"
+                    className="text-gray-900 dark:text-white border-black/10 dark:border-white/10"
                   >
                     Copy
                   </Button>
@@ -2353,17 +2318,6 @@ const UserManagement: React.FC = () => {
                           : code.duration.startsWith("custom_")
                           ? "purple"
                           : "cyan"
-                      }
-                      className={
-                        code.duration === "permanent"
-                          ? "dark:bg-yellow-600 dark:text-white"
-                          : code.duration === "90days"
-                          ? "dark:bg-green-600 dark:text-white"
-                          : code.duration === "60days"
-                          ? "dark:bg-blue-600 dark:text-white"
-                          : code.duration.startsWith("custom_")
-                          ? "dark:bg-purple-600 dark:text-white"
-                          : "dark:bg-cyan-600 dark:text-white"
                       }
                     >
                       {code.duration === "permanent"
@@ -2411,7 +2365,7 @@ const UserManagement: React.FC = () => {
           <Button
             key="cancel"
             onClick={() => setIsAssignModalVisible(false)}
-            className="bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+            className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           >
             Cancel
           </Button>,
@@ -2420,12 +2374,10 @@ const UserManagement: React.FC = () => {
             type="primary"
             loading={isAssigning}
             onClick={handleAssignCode}
-            className="bg-blue-500 hover:bg-blue-600 border-blue-500"
           >
             Assign
           </Button>,
         ]}
-        className="[&_.ant-modal-content]:bg-white [&_.ant-modal-content]:dark:bg-gray-800 [&_.ant-modal-header]:bg-white [&_.ant-modal-header]:dark:bg-gray-800 [&_.ant-modal-title]:dark:text-white [&_.ant-modal-body]:bg-white [&_.ant-modal-body]:dark:bg-gray-800 [&_.ant-modal-footer]:bg-white [&_.ant-modal-footer]:dark:bg-gray-800 [&_.ant-modal-footer]:border-t [&_.ant-modal-footer]:border-gray-200 [&_.ant-modal-footer]:dark:border-gray-600"
       >
         <Form form={assignForm} layout="vertical">
           <Form.Item
@@ -2439,7 +2391,6 @@ const UserManagement: React.FC = () => {
               optionFilterProp="label"
               loading={isLoadingUsers}
               options={userOptions}
-              className="[&_.ant-select-selector]:bg-white [&_.ant-select-selector]:dark:bg-gray-700 [&_.ant-select-selector]:border-gray-300 [&_.ant-select-selector]:dark:border-gray-600 [&_.ant-select-selection-item]:dark:text-white"
               filterOption={(input, option) =>
                 (option?.label ?? "")
                   .toLowerCase()
@@ -2447,11 +2398,11 @@ const UserManagement: React.FC = () => {
               }
             />
           </Form.Item>
-          <div className="mt-4 p-4 bg-gray-100 dark:bg-gray-700 rounded-md">
+          <div className="admin-panel mt-4 p-4 rounded-md">
             <Text strong className="dark:text-white">
               Selected Code:
             </Text>
-            <Paragraph className="p-2 mt-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded font-mono">
+            <Paragraph className="admin-panel p-2 mt-2 rounded font-mono">
               <span className="dark:text-white">{selectedCode}</span>
             </Paragraph>
             <Text type="secondary" className="block mt-2 dark:text-gray-300">
@@ -2474,7 +2425,7 @@ const UserManagement: React.FC = () => {
               key="close"
               type="primary"
               onClick={() => setIsStatsModalVisible(false)}
-              className="bg-blue-500 hover:bg-blue-600 border-blue-500 w-full sm:w-auto order-1 sm:order-3"
+              className="w-full sm:w-auto order-1 sm:order-3"
             >
               Close
             </Button>
@@ -2483,7 +2434,7 @@ const UserManagement: React.FC = () => {
               type="default"
               onClick={showCoverModal}
               disabled={isLoadingStats}
-              className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white border-0 hidden sm:inline-flex order-2"
+              className="admin-btn-xhs hidden sm:inline-flex order-2"
             >
               {t("xiaohongshuCover")}
             </Button>
@@ -2493,7 +2444,7 @@ const UserManagement: React.FC = () => {
               icon={<DownloadOutlined />}
               onClick={showExportModal}
               disabled={isLoadingStats}
-              className="bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500 hidden sm:inline-flex order-1"
+              className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100 hidden sm:inline-flex order-1"
             >
               Export Report
             </Button>
@@ -2501,7 +2452,7 @@ const UserManagement: React.FC = () => {
         ]}
         width="95%"
         style={{ maxWidth: '900px' }}
-        className="[&_.ant-modal-content]:bg-white [&_.ant-modal-content]:dark:bg-gray-800 [&_.ant-modal-header]:bg-white [&_.ant-modal-header]:dark:bg-gray-800 [&_.ant-modal-title]:dark:text-white [&_.ant-modal-body]:bg-white [&_.ant-modal-body]:dark:bg-gray-800 [&_.ant-modal-footer]:bg-white [&_.ant-modal-footer]:dark:bg-gray-800 [&_.ant-modal-footer]:border-t [&_.ant-modal-footer]:border-gray-200 [&_.ant-modal-footer]:dark:border-gray-600 [&_.ant-modal-footer]:!p-4"
+        className="[&_.ant-modal-footer]:!p-4"
       >
         <div className="space-y-6" ref={reportRef}>
           {/* Period Selector */}
@@ -2518,7 +2469,7 @@ const UserManagement: React.FC = () => {
                 { label: <><span className="hidden sm:inline">Last 30 Days</span><span className="sm:hidden">30D</span></>, value: 30 },
                 { label: <><span className="hidden sm:inline">Last 60 Days</span><span className="sm:hidden">60D</span></>, value: 60 },
               ]}
-              className="dark:bg-gray-700 [&_.ant-segmented-item]:dark:text-white [&_.ant-segmented-item-selected]:dark:bg-blue-600 [&_.ant-segmented-item-selected]:dark:text-white [&_.ant-segmented-item]:text-xs [&_.ant-segmented-item]:sm:text-sm [&_.ant-segmented-item]:px-2 [&_.ant-segmented-item]:sm:px-3"
+              className="[&_.ant-segmented-item]:text-xs [&_.ant-segmented-item]:sm:text-sm [&_.ant-segmented-item]:px-2 [&_.ant-segmented-item]:sm:px-3"
               size="small"
             />
           </div>
@@ -2535,7 +2486,7 @@ const UserManagement: React.FC = () => {
             <div className="space-y-8">
               {/* Summary Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
-                <Card className="dark:bg-gray-700 dark:border-gray-600" size="small">
+                <Card className="dark:border-white/10" size="small">
                   <div className="text-center">
                     <div className="text-lg sm:text-xl lg:text-2xl font-bold text-orange-600 dark:text-orange-400">
                       {statsData.summary?.totalNewUsers || 0}
@@ -2545,7 +2496,7 @@ const UserManagement: React.FC = () => {
                     </div>
                   </div>
                 </Card>
-                <Card className="dark:bg-gray-700 dark:border-gray-600" size="small">
+                <Card className="dark:border-white/10" size="small">
                   <div className="text-center">
                     <div className="text-lg sm:text-xl lg:text-2xl font-bold text-blue-600 dark:text-blue-400">
                       {statsData.summary?.totalActiveUsers || 0}
@@ -2555,7 +2506,7 @@ const UserManagement: React.FC = () => {
                     </div>
                   </div>
                 </Card>
-                <Card className="dark:bg-gray-700 dark:border-gray-600" size="small">
+                <Card className="dark:border-white/10" size="small">
                   <div className="text-center">
                     <div className="text-sm sm:text-lg lg:text-2xl font-bold text-green-600 dark:text-green-400 break-words">
                       {formatDuration(statsData.summary?.totalDuration || 0)}
@@ -2565,7 +2516,7 @@ const UserManagement: React.FC = () => {
                     </div>
                   </div>
                 </Card>
-                <Card className="dark:bg-gray-700 dark:border-gray-600" size="small">
+                <Card className="dark:border-white/10" size="small">
                   <div className="text-center">
                     <div className="text-sm sm:text-lg lg:text-2xl font-bold text-purple-600 dark:text-purple-400 break-words">
                       {formatDuration(statsData.summary?.avgDailyDuration || 0)}
@@ -2585,7 +2536,7 @@ const UserManagement: React.FC = () => {
                     <span className="sm:hidden">New Users</span>
                   </span>
                 }
-                className="dark:bg-gray-700 dark:border-gray-600"
+                className="dark:border-white/10"
                 size="small"
               >
                 <div className="h-32 sm:h-40 lg:h-48">
@@ -2659,7 +2610,7 @@ const UserManagement: React.FC = () => {
                     <span className="sm:hidden">Active Users</span>
                   </span>
                 }
-                className="dark:bg-gray-700 dark:border-gray-600"
+                className="dark:border-white/10"
               >
                 <div className="h-32 sm:h-40 lg:h-48">
                   <Line
@@ -2732,7 +2683,7 @@ const UserManagement: React.FC = () => {
                     <span className="sm:hidden">Duration (Min)</span>
                   </span>
                 }
-                className="dark:bg-gray-700 dark:border-gray-600"
+                className="dark:border-white/10"
               >
                 <div className="h-32 sm:h-40 lg:h-48">
                   <Line
@@ -2821,7 +2772,7 @@ const UserManagement: React.FC = () => {
           <Button
             key="cancel"
             onClick={() => setIsExportModalVisible(false)}
-            className="bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+            className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           >
             Cancel
           </Button>,
@@ -2835,12 +2786,10 @@ const UserManagement: React.FC = () => {
               selectedExportPeriods.length === 0 ||
               selectedExportLanguages.length === 0
             }
-            className="bg-blue-500 hover:bg-blue-600 border-blue-500"
           >
             {t("exportAsMultiLanguage")}
           </Button>,
         ]}
-        className="[&_.ant-modal-content]:bg-white [&_.ant-modal-content]:dark:bg-gray-800 [&_.ant-modal-header]:bg-white [&_.ant-modal-header]:dark:bg-gray-800 [&_.ant-modal-title]:dark:text-white [&_.ant-modal-body]:bg-white [&_.ant-modal-body]:dark:bg-gray-800 [&_.ant-modal-footer]:bg-white [&_.ant-modal-footer]:dark:bg-gray-800 [&_.ant-modal-footer]:border-t [&_.ant-modal-footer]:border-gray-200 [&_.ant-modal-footer]:dark:border-gray-600"
       >
         <div className="space-y-4">
           <div>
@@ -2858,7 +2807,7 @@ const UserManagement: React.FC = () => {
             {[1, 3, 7, 30, 60].map((period) => (
               <div
                 key={period}
-                className="flex items-center p-3 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
+                className="flex items-center p-3 border border-black/[0.06] dark:border-white/10 rounded-lg cursor-pointer"
                 onClick={() => {
                   const newSelection = selectedExportPeriods.includes(
                     period as 1 | 3 | 7 | 30 | 60
@@ -2874,7 +2823,7 @@ const UserManagement: React.FC = () => {
                     period as 1 | 3 | 7 | 30 | 60
                   )}
                   onChange={() => {}}
-                  className="mr-3 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  className="mr-3 h-4 w-4 text-blue-600 focus:ring-blue-500 border-black/10 rounded"
                 />
                 <div className="flex-1">
                   <div className="font-medium text-gray-900 dark:text-gray-100">
@@ -2919,7 +2868,7 @@ const UserManagement: React.FC = () => {
           </div>
 
           {/* Language Selection */}
-          <div className="mt-6 border-t border-gray-200 dark:border-gray-600 pt-4">
+          <div className="mt-6 border-t border-black/[0.06] dark:border-white/10 pt-4">
             <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
               🌐 {t("selectExportLanguages")}
             </h4>
@@ -2941,7 +2890,7 @@ const UserManagement: React.FC = () => {
               ].map((language) => (
                 <div
                   key={language.code}
-                  className="flex items-center p-3 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
+                  className="flex items-center p-3 border border-black/[0.06] dark:border-white/10 rounded-lg cursor-pointer"
                   onClick={() => {
                     const newSelection = selectedExportLanguages.includes(
                       language.code
@@ -2957,7 +2906,7 @@ const UserManagement: React.FC = () => {
                     type="checkbox"
                     checked={selectedExportLanguages.includes(language.code)}
                     onChange={() => {}}
-                    className="mr-3 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    className="mr-3 h-4 w-4 text-blue-600 focus:ring-blue-500 border-black/10 rounded"
                   />
                   <div className="flex-1">
                     <div className="font-medium text-gray-900 dark:text-gray-100">
@@ -3016,7 +2965,7 @@ const UserManagement: React.FC = () => {
           <Button
             key="cancel"
             onClick={() => setIsCoverModalVisible(false)}
-            className="bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-500"
+            className="border-black/10 dark:border-white/10 text-gray-900 dark:text-gray-100"
           >
             {t("cancel")}
           </Button>,
@@ -3029,12 +2978,11 @@ const UserManagement: React.FC = () => {
               selectedCoverPeriods.length === 0 ||
               selectedCoverLanguages.length === 0
             }
-            className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 border-0"
+            className="admin-btn-xhs"
           >
             {t("generateCover")}
           </Button>,
         ]}
-        className="[&_.ant-modal-content]:bg-white [&_.ant-modal-content]:dark:bg-gray-800 [&_.ant-modal-header]:bg-white [&_.ant-modal-header]:dark:bg-gray-800 [&_.ant-modal-title]:dark:text-white [&_.ant-modal-body]:bg-white [&_.ant-modal-body]:dark:bg-gray-800 [&_.ant-modal-footer]:bg-white [&_.ant-modal-footer]:dark:bg-gray-800 [&_.ant-modal-footer]:border-t [&_.ant-modal-footer]:border-gray-200 [&_.ant-modal-footer]:dark:border-gray-600"
       >
         <div className="space-y-6">
           {/* Time Period Selection */}
@@ -3085,7 +3033,7 @@ const UserManagement: React.FC = () => {
                       period.value as 1 | 3 | 7 | 30 | 60
                     )
                       ? "border-pink-500 bg-pink-50 dark:bg-pink-900/20"
-                      : "border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
+                      : "border-black/[0.06] dark:border-white/10 "
                   }`}
                   onClick={() => {
                     const newSelection = selectedCoverPeriods.includes(
@@ -3105,7 +3053,7 @@ const UserManagement: React.FC = () => {
                       period.value as 1 | 3 | 7 | 30 | 60
                     )}
                     onChange={() => {}}
-                    className="mr-3 h-4 w-4 text-pink-600 focus:ring-pink-500 border-gray-300 rounded"
+                    className="mr-3 h-4 w-4 text-pink-600 focus:ring-pink-500 border-black/10 rounded"
                   />
                   <div className="flex-1">
                     <div className="font-medium text-gray-900 dark:text-gray-100">
@@ -3167,7 +3115,7 @@ const UserManagement: React.FC = () => {
                   className={`flex items-center p-3 border rounded-lg cursor-pointer transition-all ${
                     selectedCoverLanguages.includes(language.code)
                       ? "border-pink-500 bg-pink-50 dark:bg-pink-900/20"
-                      : "border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
+                      : "border-black/[0.06] dark:border-white/10 "
                   }`}
                   onClick={() => {
                     const newSelection = selectedCoverLanguages.includes(
@@ -3184,7 +3132,7 @@ const UserManagement: React.FC = () => {
                     type="checkbox"
                     checked={selectedCoverLanguages.includes(language.code)}
                     onChange={() => {}}
-                    className="mr-3 h-4 w-4 text-pink-600 focus:ring-pink-500 border-gray-300 rounded"
+                    className="mr-3 h-4 w-4 text-pink-600 focus:ring-pink-500 border-black/10 rounded"
                   />
                   <div className="flex-1">
                     <div className="font-medium text-gray-900 dark:text-gray-100">
@@ -3251,7 +3199,7 @@ const UserManagement: React.FC = () => {
                   className={`flex items-center p-3 border rounded-lg cursor-pointer transition-all ${
                     selectedColorScheme === scheme.code
                       ? "border-pink-500 bg-pink-50 dark:bg-pink-900/20"
-                      : "border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
+                      : "border-black/[0.06] dark:border-white/10 "
                   }`}
                   onClick={() => setSelectedColorScheme(scheme.code)}
                 >
@@ -3260,7 +3208,7 @@ const UserManagement: React.FC = () => {
                     name="colorScheme"
                     checked={selectedColorScheme === scheme.code}
                     onChange={() => {}}
-                    className="mr-3 h-4 w-4 text-pink-600 focus:ring-pink-500 border-gray-300"
+                    className="mr-3 h-4 w-4 text-pink-600 focus:ring-pink-500 border-black/10"
                   />
                   <div className="flex-1">
                     <div className="font-medium text-gray-900 dark:text-gray-100">
@@ -3271,7 +3219,7 @@ const UserManagement: React.FC = () => {
                     </div>
                   </div>
                   <div
-                    className="w-8 h-8 rounded-full border-2 border-white shadow-md"
+                    className="w-8 h-8 rounded-full border-2 border-white"
                     style={{ background: scheme.gradient }}
                   ></div>
                 </div>
@@ -3373,13 +3321,12 @@ const UserManagement: React.FC = () => {
               setSelectedUserProgress([]);
               setSelectedUserEmail("");
             }}
-            className="bg-blue-500 hover:bg-blue-600 border-blue-500"
           >
             Close
           </Button>,
         ]}
         width={800}
-        className="[&_.ant-modal-content]:bg-white [&_.ant-modal-content]:dark:bg-gray-800 [&_.ant-modal-header]:bg-white [&_.ant-modal-header]:dark:bg-gray-800 [&_.ant-modal-title]:dark:text-white [&_.ant-modal-body]:bg-white [&_.ant-modal-body]:dark:bg-gray-800 [&_.ant-modal-footer]:bg-white [&_.ant-modal-footer]:dark:bg-gray-800 [&_.ant-modal-footer]:border-t [&_.ant-modal-footer]:border-gray-200 [&_.ant-modal-footer]:dark:border-gray-600 [&_*::-webkit-scrollbar]:w-2 [&_*::-webkit-scrollbar-track]:bg-gray-200 [&_*::-webkit-scrollbar-track]:dark:bg-gray-700 [&_*::-webkit-scrollbar-thumb]:bg-gray-400 [&_*::-webkit-scrollbar-thumb]:dark:bg-gray-600 [&_*::-webkit-scrollbar-thumb]:rounded-full [&_*::-webkit-scrollbar-thumb:hover]:bg-gray-500 [&_*::-webkit-scrollbar-thumb:hover]:dark:bg-gray-500"
+        className="[&_*::-webkit-scrollbar]:w-2 [&_*::-webkit-scrollbar-thumb]:rounded-full"
       >
         {isLoadingUserProgress ? (
           <div className="flex justify-center items-center h-64">
@@ -3418,14 +3365,14 @@ const UserManagement: React.FC = () => {
 
               return (
                 <div key={channelId} className="mb-6">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 pb-2 border-b border-gray-200 dark:border-gray-600">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 pb-2 border-b border-black/[0.06] dark:border-white/10">
                     📺 {channelName}
                   </h3>
                   <div className="space-y-3">
                     {channelVideos.map((video) => (
                       <div
                         key={video.videoId}
-                        className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer"
+                        className="admin-panel flex items-center justify-between p-3 rounded-lg transition-colors cursor-pointer"
                       >
                         <div className="flex-1 min-w-0 pr-4">
                           <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate mb-2">
@@ -3445,7 +3392,6 @@ const UserManagement: React.FC = () => {
                                     ? "rgba(255, 255, 255, 0.1)"
                                     : "rgba(0, 0, 0, 0.06)"
                                 }
-                                className="[&_.ant-progress-text]:!text-gray-900 dark:[&_.ant-progress-text]:!text-gray-100 [&_.ant-progress-bg]:!bg-gray-200 dark:[&_.ant-progress-bg]:!bg-gray-600"
                                 showInfo={true}
                                 format={(percent) => (
                                   <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">

@@ -551,7 +551,7 @@ html, body {
   @apply border-t border-gray-700;
 }
 
-.dark .ant-modal-footer button {
+.dark .ant-modal-footer button:not(.admin-glass *):not(.admin-glass-modal *):not(.admin-panel *) {
   @apply bg-gray-700 text-white border-gray-600 hover:bg-gray-600;
 }
 
@@ -560,7 +560,7 @@ html, body {
   @apply text-white;
 }
 
-.dark .ant-checkbox-inner {
+.dark .ant-checkbox-inner:not(.admin-glass *):not(.admin-glass-modal *) {
   @apply bg-gray-700 border-gray-600;
 }
 
@@ -572,12 +572,12 @@ html, body {
   @apply text-white !important;
 }
 
-.dark .ant-checkbox-checked .ant-checkbox-inner {
+.dark .ant-checkbox-checked .ant-checkbox-inner:not(.admin-glass *):not(.admin-glass-modal *) {
   @apply bg-blue-500 border-blue-500 text-white;
 }
 
 /* dark mode - antd tag */
-.dark .ant-tag {
+.dark .ant-tag:not(.admin-glass *):not(.admin-glass-modal *) {
   @apply bg-gray-700 text-white border-gray-600;
 }
 
@@ -592,19 +592,19 @@ html, body {
 }
 
 /* dark mode - antd button */
-.dark .ant-btn-primary {
+.dark .ant-btn-primary:not(.admin-glass *):not(.admin-glass-modal *):not(.admin-panel *) {
   @apply bg-blue-500 border-blue-500 hover:bg-blue-600 hover:border-blue-600 !important;
 }
 
-.dark .ant-btn-primary.ant-btn-dangerous {
+.dark .ant-btn-primary.ant-btn-dangerous:not(.admin-glass *):not(.admin-glass-modal *):not(.admin-panel *) {
   @apply bg-red-500 border-red-500 hover:bg-red-600 hover:border-red-600 !important;
 }
 
-.dark .ant-btn-default {
+.dark .ant-btn-default:not(.admin-glass *):not(.admin-glass-modal *):not(.admin-panel *) {
   @apply bg-gray-700 text-white border-gray-600 hover:bg-gray-600 hover:border-gray-500 !important;
 }
 
-.dark .ant-btn-color-default {
+.dark .ant-btn-color-default:not(.admin-glass *):not(.admin-glass-modal *):not(.admin-panel *) {
   @apply bg-gray-600 border-gray-600 text-white hover:bg-gray-500 hover:border-gray-500 !important;
 }
 
@@ -907,7 +907,7 @@ html, body {
   border: 1px solid rgba(96, 165, 250, 0.5);
 }
 
-.dark .ant-tag-blue {
+.dark .ant-tag-blue:not(.admin-glass *):not(.admin-glass-modal *) {
   background: #1890ff;
   color: #ffffff;
   border-color: #1890ff;
@@ -5098,4 +5098,1221 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   .glass-progress-fill { transition: none; }
   .glass-progress-done,
   .glass-timer-dot { animation: none; }
+}
+
+/* ===========================================================================
+   Admin panel in glass. Every admin page sits inside .admin-glass (AdminScope),
+   and its modals carry .admin-glass-modal. The older dark rules above paint
+   antd's cards, tables, buttons and pagination in flat grays with !important,
+   so the rules here repeat the scope (.dark .admin-glass ...) to outrank them.
+   =========================================================================== */
+.admin-glass,
+.admin-glass-modal {
+  --admin-pane: rgb(var(--glass-tint) / 0.55);
+  --admin-pane-strong: rgb(var(--glass-tint) / 0.72);
+  --admin-inset: rgb(255 255 255 / 0.45);
+  --admin-hairline: rgb(0 0 0 / 0.06);
+  --admin-rim: rgb(var(--glass-border) / var(--glass-border-alpha));
+  --admin-text: #262626;
+  --admin-muted: #737373;
+}
+
+.dark .admin-glass,
+.dark .admin-glass-modal,
+.dark.admin-glass-modal {
+  --admin-pane: rgb(var(--glass-tint) / 0.5);
+  --admin-pane-strong: rgb(var(--glass-tint) / 0.7);
+  --admin-inset: rgb(255 255 255 / 0.04);
+  --admin-hairline: rgb(255 255 255 / 0.07);
+  --admin-text: #e5e5e5;
+  --admin-muted: #a3a3a3;
+}
+
+/* Native controls (scrollbars, checkboxes) follow the theme */
+.dark .admin-glass,
+.dark .admin-glass-modal {
+  color-scheme: dark;
+}
+
+/* --- Cards: the main surface of every page ------------------------------- */
+.admin-glass .ant-card,
+.dark .admin-glass .ant-card,
+.admin-glass-modal .ant-card,
+.dark .admin-glass-modal .ant-card {
+  background: var(--admin-pane);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--admin-rim);
+  border-radius: 20px;
+  color: var(--admin-text);
+  box-shadow: 0 18px 40px -24px rgb(var(--glass-shadow) / 0.35), inset 0 1px 0 rgb(var(--glass-highlight) / 0.3);
+}
+
+.dark .admin-glass .ant-card,
+.dark .admin-glass-modal .ant-card {
+  box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.admin-glass .ant-card-small,
+.admin-glass-modal .ant-card-small {
+  border-radius: 14px;
+}
+
+.admin-glass .ant-card .ant-card-head,
+.dark .admin-glass .ant-card .ant-card-head,
+.admin-glass-modal .ant-card .ant-card-head,
+.dark .admin-glass-modal .ant-card .ant-card-head {
+  background: transparent;
+  color: var(--admin-text);
+  border-bottom: 1px solid var(--admin-hairline);
+}
+
+.admin-glass .ant-card .ant-card-body,
+.dark .admin-glass .ant-card .ant-card-body,
+.admin-glass-modal .ant-card .ant-card-body,
+.dark .admin-glass-modal .ant-card .ant-card-body {
+  background: transparent;
+  color: inherit;
+}
+
+/* A card's title keeps its width; a toolbar too wide to sit beside it drops below */
+.admin-glass .ant-card-head-wrapper {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.admin-glass .ant-card-head-title {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
+.admin-glass .ant-card-head:has(.ant-card-extra) {
+  padding-block: 10px;
+}
+
+/* On narrow screens the toolbar in a card's header drops below the title */
+@media (max-width: 767px) {
+  .admin-glass .ant-card-head-wrapper {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 0;
+  }
+  .admin-glass .ant-card-head-title {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+  .admin-glass .ant-card-extra {
+    margin-inline-start: 0;
+    max-width: 100%;
+  }
+  .admin-glass .ant-card .ant-card-head,
+  .admin-glass .ant-card .ant-card-body {
+    padding-inline: 14px;
+  }
+}
+
+/* --- Inner panes: info boxes, filter boxes, table wrappers ---------------- */
+.admin-panel {
+  background: var(--admin-pane);
+  border: 1px solid var(--admin-rim);
+  box-shadow: inset 0 1px 0 var(--admin-inset);
+}
+
+.admin-glass .ant-card .admin-panel,
+.admin-glass-modal .admin-panel {
+  background: rgb(var(--glass-tint) / 0.42);
+}
+
+.dark .admin-glass .ant-card .admin-panel,
+.dark .admin-glass-modal .admin-panel {
+  background: rgb(255 255 255 / 0.035);
+}
+
+/* Filter dropdowns of tables open in a portal: a frosted panel like the rail menus */
+.ant-table-filter-dropdown:has(.admin-panel),
+.dark .ant-table-filter-dropdown:has(.admin-panel) {
+  background: rgb(var(--glass-tint) / 0.78) !important;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgb(var(--glass-border) / 0.6) !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 18px 40px -16px rgb(0 0 0 / 0.3) !important;
+}
+
+.dark .ant-table-filter-dropdown:has(.admin-panel) {
+  background: rgb(38 38 40 / 0.78) !important;
+  border-color: rgb(255 255 255 / 0.08) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 18px 40px -16px rgb(0 0 0 / 0.8) !important;
+}
+
+.ant-table-filter-dropdown .admin-panel {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.dark .ant-table-filter-dropdown .admin-panel *:not(.ant-btn-primary):not(.ant-btn-primary *) {
+  color: #e5e5e5 !important;
+}
+
+/* --- Tables --------------------------------------------------------------- */
+.admin-glass .ant-table,
+.dark .admin-glass .ant-table,
+.admin-glass .ant-table-container,
+.dark .admin-glass .ant-table-container,
+.admin-glass .ant-table-header,
+.dark .admin-glass .ant-table-header,
+.admin-glass-modal .ant-table,
+.dark .admin-glass-modal .ant-table,
+.admin-glass-modal .ant-table-container,
+.dark .admin-glass-modal .ant-table-container {
+  background: transparent !important;
+  color: var(--admin-text);
+}
+
+.admin-glass .ant-table-thead > tr > th,
+.dark .admin-glass .ant-table-thead > tr > th,
+.admin-glass-modal .ant-table-thead > tr > th,
+.dark .admin-glass-modal .ant-table-thead > tr > th {
+  background: rgb(var(--glass-tint) / 0.6) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--admin-muted) !important;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--admin-hairline) !important;
+}
+
+.dark .admin-glass .ant-table-thead > tr > th,
+.dark .admin-glass-modal .ant-table-thead > tr > th {
+  background: rgb(38 38 40 / 0.7) !important;
+}
+
+.admin-glass .ant-table-thead > tr > th::before,
+.admin-glass-modal .ant-table-thead > tr > th::before {
+  background-color: var(--admin-hairline) !important;
+}
+
+.dark .admin-glass .ant-table-thead > tr > th:hover,
+.dark .admin-glass-modal .ant-table-thead > tr > th:hover,
+.admin-glass .ant-table-thead > tr > th.ant-table-column-has-sorters:hover {
+  background: rgb(var(--glass-tint) / 0.75) !important;
+}
+
+.dark .admin-glass .ant-table-thead > tr > th.ant-table-column-has-sorters:hover {
+  background: rgb(48 48 52 / 0.8) !important;
+}
+
+.admin-glass .ant-table-tbody > tr > td,
+.dark .admin-glass .ant-table-tbody > tr > td,
+.admin-glass-modal .ant-table-tbody > tr > td,
+.dark .admin-glass-modal .ant-table-tbody > tr > td {
+  background: transparent !important;
+  color: var(--admin-text);
+  border-bottom: 1px solid var(--admin-hairline) !important;
+  transition: background 0.25s ease;
+}
+
+.dark .admin-glass .ant-table-cell,
+.dark .admin-glass-modal .ant-table-cell {
+  border-color: var(--admin-hairline) !important;
+}
+
+/* Fixed columns need an opaque-enough fill so scrolled cells don't show through */
+.admin-glass .ant-table-cell-fix-left,
+.admin-glass .ant-table-cell-fix-right,
+.dark .admin-glass .ant-table-tbody > tr > td.ant-table-cell-fix-left,
+.dark .admin-glass .ant-table-tbody > tr > td.ant-table-cell-fix-right {
+  background: rgb(var(--glass-tint) / 0.94) !important;
+}
+
+.admin-glass .ant-table-tbody > tr:hover > td,
+.dark .admin-glass .ant-table-tbody > tr:hover > td,
+.admin-glass .ant-table-tbody > tr > td.ant-table-cell-row-hover,
+.dark .admin-glass .ant-table-tbody > tr > td.ant-table-cell-row-hover,
+.admin-glass-modal .ant-table-tbody > tr:hover > td,
+.dark .admin-glass-modal .ant-table-tbody > tr:hover > td,
+.dark .admin-glass-modal .ant-table-tbody > tr > td.ant-table-cell-row-hover {
+  background: rgb(var(--glass-tint) / 0.55) !important;
+}
+
+.dark .admin-glass .ant-table-tbody > tr:hover > td,
+.dark .admin-glass .ant-table-tbody > tr > td.ant-table-cell-row-hover,
+.dark .admin-glass-modal .ant-table-tbody > tr:hover > td,
+.dark .admin-glass-modal .ant-table-tbody > tr > td.ant-table-cell-row-hover {
+  background: rgb(255 255 255 / 0.05) !important;
+}
+
+.admin-glass .ant-table-tbody > tr.ant-table-row-selected > td,
+.dark .admin-glass .ant-table-tbody > tr.ant-table-row-selected > td,
+.admin-glass-modal .ant-table-tbody > tr.ant-table-row-selected > td,
+.dark .admin-glass-modal .ant-table-tbody > tr.ant-table-row-selected > td {
+  background: rgb(99 102 241 / 0.08) !important;
+}
+
+.dark .admin-glass .ant-table-tbody > tr.ant-table-row-selected > td,
+.dark .admin-glass-modal .ant-table-tbody > tr.ant-table-row-selected > td {
+  background: rgb(129 140 248 / 0.12) !important;
+}
+
+.admin-glass th.ant-table-column-sort,
+.dark .admin-glass .ant-table-thead > tr > th.ant-table-column-sort,
+.dark .admin-glass .ant-table-thead > tr > th.ant-table-column-has-sorters.ant-table-column-sort,
+.admin-glass-modal th.ant-table-column-sort {
+  background: rgb(var(--glass-tint) / 0.75) !important;
+}
+
+.dark .admin-glass .ant-table-thead > tr > th.ant-table-column-sort,
+.dark .admin-glass .ant-table-thead > tr > th.ant-table-column-has-sorters.ant-table-column-sort {
+  background: rgb(46 46 50 / 0.8) !important;
+}
+
+/* Thin, quiet scrollbars inside tables */
+:is(.admin-glass, .admin-glass-modal) :is(.ant-table-body, .ant-table-content) {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 0 0 / 0.22) transparent;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal) :is(.ant-table-body, .ant-table-content) {
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-table-thead > tr > th.ant-table-cell-scrollbar {
+  box-shadow: none !important;
+}
+
+.admin-glass td.ant-table-column-sort,
+.admin-glass-modal td.ant-table-column-sort {
+  background: rgb(var(--glass-tint) / 0.25) !important;
+}
+
+.dark .admin-glass td.ant-table-column-sort,
+.dark .admin-glass-modal td.ant-table-column-sort {
+  background: rgb(255 255 255 / 0.025) !important;
+}
+
+.admin-glass .ant-table-placeholder > td,
+.admin-glass .ant-table-placeholder:hover > td {
+  background: transparent !important;
+}
+
+.admin-glass .ant-table-column-sorter,
+.dark .admin-glass .ant-table-column-sorter,
+.admin-glass .ant-table-filter-trigger,
+.dark .admin-glass .ant-table-filter-trigger {
+  color: var(--admin-muted) !important;
+}
+
+.admin-glass .ant-table-column-sorter-up.active,
+.admin-glass .ant-table-column-sorter-down.active,
+.dark .admin-glass .ant-table-column-sorter-up.active,
+.dark .admin-glass .ant-table-column-sorter-down.active,
+.admin-glass .ant-table-filter-trigger.active,
+.dark .admin-glass .ant-table-filter-trigger.active {
+  color: #6366f1 !important;
+}
+
+.dark .admin-glass .ant-table-column-sorter-up.active,
+.dark .admin-glass .ant-table-column-sorter-down.active,
+.dark .admin-glass .ant-table-filter-trigger.active {
+  color: #a5b4fc !important;
+}
+
+.admin-glass .ant-table-filter-trigger:hover {
+  background: rgb(var(--glass-tint) / 0.5);
+}
+
+.dark .admin-glass .ant-table-cell-scrollbar:not(:first-child) {
+  box-shadow: none;
+}
+
+.admin-glass .ant-table-wrapper .ant-table-tbody .ant-table-row > .ant-table-cell-row-hover {
+  background: inherit;
+}
+
+/* --- Pagination ----------------------------------------------------------- */
+.admin-glass .ant-pagination,
+.admin-glass-modal .ant-pagination {
+  color: var(--admin-muted);
+}
+
+.admin-glass .ant-pagination .ant-pagination-item,
+.dark .admin-glass .ant-pagination .ant-pagination-item,
+.admin-glass-modal .ant-pagination .ant-pagination-item,
+.dark .admin-glass-modal .ant-pagination .ant-pagination-item {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px;
+  transition: background 0.3s ease, box-shadow 0.4s ease;
+}
+
+.admin-glass .ant-pagination .ant-pagination-item a,
+.dark .admin-glass .ant-pagination .ant-pagination-item a,
+.admin-glass-modal .ant-pagination .ant-pagination-item a,
+.dark .admin-glass-modal .ant-pagination .ant-pagination-item a {
+  color: var(--admin-text) !important;
+}
+
+.admin-glass .ant-pagination .ant-pagination-item:hover,
+.dark .admin-glass .ant-pagination .ant-pagination-item:hover,
+.admin-glass-modal .ant-pagination .ant-pagination-item:hover,
+.dark .admin-glass-modal .ant-pagination .ant-pagination-item:hover {
+  background: var(--lg-fill-hover) !important;
+  box-shadow: var(--lg-inner), var(--lg-drop);
+}
+
+.admin-glass .ant-pagination .ant-pagination-item-active,
+.dark .admin-glass .ant-pagination .ant-pagination-item-active,
+.admin-glass-modal .ant-pagination .ant-pagination-item-active,
+.dark .admin-glass-modal .ant-pagination .ant-pagination-item-active {
+  background: var(--lg-fill-active) !important;
+  border-color: rgb(var(--glass-border) / 0.6) !important;
+  box-shadow: var(--lg-inner), var(--lg-drop);
+}
+
+.dark .admin-glass .ant-pagination .ant-pagination-item-active,
+.dark .admin-glass-modal .ant-pagination .ant-pagination-item-active {
+  border-color: rgb(255 255 255 / 0.12) !important;
+}
+
+.admin-glass .ant-pagination .ant-pagination-item-active a,
+.dark .admin-glass .ant-pagination .ant-pagination-item-active a,
+.admin-glass .ant-pagination .ant-pagination-item-active:hover a,
+.dark .admin-glass .ant-pagination .ant-pagination-item-active:hover a,
+.admin-glass-modal .ant-pagination .ant-pagination-item-active a,
+.dark .admin-glass-modal .ant-pagination .ant-pagination-item-active a {
+  color: var(--lg-text-active) !important;
+  font-weight: 600;
+}
+
+.admin-glass .ant-pagination .ant-pagination-prev button,
+.admin-glass .ant-pagination .ant-pagination-next button,
+.dark .admin-glass .ant-pagination .ant-pagination-prev button,
+.dark .admin-glass .ant-pagination .ant-pagination-next button,
+.admin-glass-modal .ant-pagination .ant-pagination-prev button,
+.admin-glass-modal .ant-pagination .ant-pagination-next button,
+.dark .admin-glass-modal .ant-pagination .ant-pagination-prev button,
+.dark .admin-glass-modal .ant-pagination .ant-pagination-next button {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 10px;
+  color: var(--admin-text) !important;
+}
+
+.admin-glass .ant-pagination .ant-pagination-prev:not(.ant-pagination-disabled):hover button,
+.admin-glass .ant-pagination .ant-pagination-next:not(.ant-pagination-disabled):hover button,
+.dark .admin-glass .ant-pagination .ant-pagination-prev:not(.ant-pagination-disabled):hover button,
+.dark .admin-glass .ant-pagination .ant-pagination-next:not(.ant-pagination-disabled):hover button {
+  background: var(--lg-fill-hover) !important;
+  box-shadow: var(--lg-inner), var(--lg-drop);
+}
+
+.admin-glass .ant-pagination .ant-pagination-disabled button,
+.dark .admin-glass .ant-pagination .ant-pagination-disabled button,
+.dark .admin-glass .ant-pagination .ant-pagination-disabled:hover button {
+  background: transparent !important;
+  color: var(--admin-muted) !important;
+  opacity: 0.45;
+}
+
+.admin-glass .ant-pagination .ant-pagination-item-ellipsis,
+.dark .admin-glass .ant-pagination .ant-pagination-item-ellipsis {
+  color: var(--admin-muted) !important;
+}
+
+.admin-glass .ant-pagination-options-quick-jumper input,
+.dark .admin-glass .ant-pagination-options-quick-jumper input {
+  background: rgb(var(--glass-tint) / 0.6);
+  border-color: var(--admin-rim);
+  border-radius: 10px;
+  color: var(--admin-text);
+}
+
+/* --- Buttons -------------------------------------------------------------- */
+/* Default and dashed buttons: glass, like .glass-btn */
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn:is(.ant-btn-variant-outlined, .ant-btn-variant-dashed):not(.ant-btn-dangerous):not(.admin-btn-tone):not(.admin-btn-xhs),
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn:is(.ant-btn-variant-outlined, .ant-btn-variant-dashed):not(.ant-btn-dangerous):not(.admin-btn-tone):not(.admin-btn-xhs) {
+  background: rgb(var(--glass-tint) / 0.6) !important;
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha)) !important;
+  color: #262626 !important;
+  box-shadow: inset 0 1px 0 rgb(var(--glass-highlight) / 0.35), 0 4px 12px -6px rgb(var(--glass-shadow) / 0.25) !important;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, background 0.25s ease, color 0.2s ease !important;
+}
+
+/* In light mode the white rim alone vanishes on white glass: add a faint line */
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn:is(.ant-btn-variant-outlined, .ant-btn-variant-dashed):not(.ant-btn-dangerous):not(.admin-btn-tone):not(.admin-btn-xhs) {
+  border-color: rgb(0 0 0 / 0.08) !important;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn:is(.ant-btn-variant-outlined, .ant-btn-variant-dashed):not(.ant-btn-dangerous):not(.admin-btn-tone):not(.admin-btn-xhs) {
+  background: rgb(255 255 255 / 0.06) !important;
+  border-color: rgb(255 255 255 / 0.1) !important;
+  color: #e5e5e5 !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 4px 12px -6px rgb(0 0 0 / 0.6) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn:is(.ant-btn-variant-outlined, .ant-btn-variant-dashed):not(.ant-btn-dangerous):not(.admin-btn-tone):not(.admin-btn-xhs):not(:disabled):hover {
+  background: rgb(var(--glass-tint) / 0.88) !important;
+  color: #4338ca !important;
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgb(var(--glass-highlight) / 0.5), 0 10px 20px -12px rgb(var(--glass-shadow) / 0.4) !important;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn:is(.ant-btn-variant-outlined, .ant-btn-variant-dashed):not(.ant-btn-dangerous):not(.admin-btn-tone):not(.admin-btn-xhs):not(:disabled):hover {
+  background: rgb(255 255 255 / 0.11) !important;
+  color: #c7d2fe !important;
+}
+
+/* Primary: the accent gradient of .glass-btn-accent */
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn.ant-btn-variant-solid.ant-btn-color-primary,
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn.ant-btn-variant-solid.ant-btn-color-primary {
+  background: linear-gradient(135deg, rgb(139 92 246 / 0.92), rgb(99 102 241 / 0.92)) !important;
+  border: 1px solid rgb(255 255 255 / 0.28) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 6px 16px -8px rgb(99 102 241 / 0.6) !important;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, filter 0.25s ease !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn.ant-btn-variant-solid.ant-btn-color-primary:not(:disabled):hover {
+  background: linear-gradient(135deg, rgb(139 92 246), rgb(99 102 241)) !important;
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 12px 24px -10px rgb(124 58 237 / 0.6) !important;
+}
+
+/* Danger: solid red glass, and outlined red glass */
+:is(.admin-glass, .admin-glass-modal) .ant-btn.ant-btn-variant-solid.ant-btn-dangerous,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-btn.ant-btn-variant-solid.ant-btn-dangerous {
+  background: linear-gradient(135deg, rgb(244 63 94 / 0.92), rgb(239 68 68 / 0.92)) !important;
+  border: 1px solid rgb(255 255 255 / 0.25) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 6px 16px -8px rgb(239 68 68 / 0.6) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-btn.ant-btn-variant-outlined.ant-btn-dangerous,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-btn.ant-btn-variant-outlined.ant-btn-dangerous {
+  background: rgb(239 68 68 / 0.08) !important;
+  border: 1px solid rgb(239 68 68 / 0.3) !important;
+  color: #dc2626 !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3) !important;
+  transform: none;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal) .ant-btn.ant-btn-variant-outlined.ant-btn-dangerous {
+  background: rgb(239 68 68 / 0.12) !important;
+  border-color: rgb(248 113 113 / 0.3) !important;
+  color: #fca5a5 !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-btn.ant-btn-dangerous:not(:disabled):hover,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-btn.ant-btn-dangerous:not(:disabled):hover {
+  background: linear-gradient(135deg, rgb(244 63 94), rgb(239 68 68)) !important;
+  border-color: rgb(255 255 255 / 0.25) !important;
+  color: #fff !important;
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 10px 22px -10px rgb(239 68 68 / 0.6) !important;
+}
+
+/* Text and link buttons stay clear; they keep their own text colours */
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn:is(.ant-btn-variant-text, .ant-btn-variant-link),
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn:is(.ant-btn-variant-text, .ant-btn-variant-link) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal) .ant-btn.ant-btn-variant-text:not([class*="text-"]) {
+  color: #d4d4d4;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn.ant-btn-variant-text:not(:disabled):hover {
+  background: rgb(var(--glass-tint) / 0.6) !important;
+  box-shadow: inset 0 1px 0 rgb(var(--glass-highlight) / 0.4) !important;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn.ant-btn-variant-text:not(:disabled):hover {
+  background: rgb(255 255 255 / 0.08) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn:not(:disabled):active {
+  transform: scale(0.97);
+  transition-duration: 0.12s !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn:disabled,
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-btn:disabled {
+  opacity: 0.45;
+  filter: saturate(0.6);
+  cursor: not-allowed;
+}
+
+/* Tinted glass for state buttons (Refined, Public/Private) */
+:is(.admin-glass, .admin-glass-modal) .ant-btn.admin-btn-tone,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-btn.admin-btn-tone {
+  --tone: 99 102 241;
+  background: rgb(var(--tone) / 0.12) !important;
+  border: 1px solid rgb(var(--tone) / 0.32) !important;
+  color: rgb(var(--tone-text, var(--tone))) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35) !important;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal) .ant-btn.admin-btn-tone {
+  background: rgb(var(--tone) / 0.16) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-btn.admin-btn-tone:not(:disabled):hover {
+  background: rgb(var(--tone) / 0.2) !important;
+  transform: translateY(-1px);
+}
+
+/* The Xiaohongshu cover export keeps its brand colours, in glass */
+:is(.admin-glass, .admin-glass-modal) .ant-btn.admin-btn-xhs,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-btn.admin-btn-xhs {
+  background: linear-gradient(135deg, rgb(236 72 153 / 0.92), rgb(239 68 68 / 0.92)) !important;
+  border: 1px solid rgb(255 255 255 / 0.28) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 6px 16px -8px rgb(236 72 153 / 0.6) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-btn.admin-btn-xhs:not(:disabled):hover {
+  background: linear-gradient(135deg, rgb(236 72 153), rgb(239 68 68)) !important;
+  transform: translateY(-1px);
+}
+
+/* One palette of tones for tinted buttons, chips and counts */
+[data-tone="indigo"] { --tone: 99 102 241; --tone-text: 67 56 202; }
+[data-tone="violet"] { --tone: 139 92 246; --tone-text: 109 40 217; }
+[data-tone="green"] { --tone: 16 185 129; --tone-text: 4 120 87; }
+[data-tone="amber"] { --tone: 245 158 11; --tone-text: 180 83 9; }
+[data-tone="red"] { --tone: 239 68 68; --tone-text: 185 28 28; }
+[data-tone="neutral"] { --tone: 115 115 115; --tone-text: 64 64 64; }
+
+.dark [data-tone="indigo"] { --tone-text: 165 180 252; }
+.dark [data-tone="violet"] { --tone-text: 196 181 253; }
+.dark [data-tone="green"] { --tone-text: 110 231 183; }
+.dark [data-tone="amber"] { --tone-text: 252 211 77; }
+.dark [data-tone="red"] { --tone-text: 252 165 165; }
+.dark [data-tone="neutral"] { --tone: 163 163 163; --tone-text: 212 212 212; }
+
+/* --- Inputs, selects, number, textarea ------------------------------------ */
+:is(.admin-glass, .admin-glass-modal, .admin-panel) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-picker),
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-picker) {
+  background: rgb(var(--glass-tint) / 0.55) !important;
+  border: 1px solid var(--admin-rim) !important;
+  border-radius: 10px !important;
+  color: var(--admin-text) !important;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.03) !important;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-picker) {
+  background: rgb(255 255 255 / 0.05) !important;
+  border-color: rgb(255 255 255 / 0.1) !important;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.2) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-input-affix-wrapper > .ant-input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-picker):hover,
+:is(.admin-glass, .admin-glass-modal, .admin-panel) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-picker):focus,
+:is(.admin-glass, .admin-glass-modal, .admin-panel) :is(.ant-input-affix-wrapper-focused, .ant-input-number-focused, .ant-picker-focused) {
+  border-color: rgb(99 102 241 / 0.6) !important;
+  box-shadow: 0 0 0 2px rgb(99 102 241 / 0.15) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-input::placeholder,
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-input::placeholder {
+  color: var(--admin-muted) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-input-number-handler-wrap,
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-input-number-handler-wrap {
+  background: transparent !important;
+  border-inline-start: 1px solid var(--admin-rim) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-input-number-input {
+  color: var(--admin-text) !important;
+}
+
+/* Select: glass trigger (reuse the global .ant-select rule's look) */
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-select:not(.ant-select-customize-input) .ant-select-selector,
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-select:not(.ant-select-customize-input) .ant-select-selector {
+  background: rgb(var(--glass-tint) / 0.55) !important;
+  border: 1px solid var(--admin-rim) !important;
+  border-radius: 10px !important;
+  color: var(--admin-text) !important;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-select:not(.ant-select-customize-input) .ant-select-selector {
+  background: rgb(255 255 255 / 0.05) !important;
+  border-color: rgb(255 255 255 / 0.1) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-select:not(.ant-select-disabled):hover .ant-select-selector {
+  border-color: rgb(99 102 241 / 0.5) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-select-focused:not(.ant-select-disabled) .ant-select-selector {
+  border-color: rgb(99 102 241 / 0.6) !important;
+  box-shadow: 0 0 0 2px rgb(99 102 241 / 0.15) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) :is(.ant-select-selection-item, .ant-select-selection-placeholder, .ant-select-arrow) {
+  color: var(--admin-text) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-select-selection-placeholder {
+  color: var(--admin-muted) !important;
+}
+
+/* Multi-select tags inside a glass select */
+:is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-select-multiple .ant-select-selection-item {
+  background: rgb(99 102 241 / 0.12) !important;
+  border: 1px solid rgb(99 102 241 / 0.25) !important;
+  color: var(--admin-text) !important;
+}
+
+/* --- Segmented ------------------------------------------------------------ */
+:is(.admin-glass, .admin-glass-modal) .ant-segmented,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-segmented {
+  background: rgb(18 18 18 / 0.05) !important;
+  border: 1px solid rgb(var(--glass-border) / 0.4) !important;
+  border-radius: 12px !important;
+  padding: 3px;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal) .ant-segmented {
+  background: rgb(0 0 0 / 0.25) !important;
+  border-color: rgb(255 255 255 / 0.08) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-segmented .ant-segmented-item,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-segmented .ant-segmented-item {
+  background: transparent !important;
+  color: var(--admin-muted) !important;
+  border-radius: 9px !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-segmented .ant-segmented-item:hover {
+  color: var(--admin-text) !important;
+  background: transparent !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-segmented .ant-segmented-item-selected,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-segmented .ant-segmented-item-selected,
+:is(.admin-glass, .admin-glass-modal) .ant-segmented .ant-segmented-thumb {
+  background: var(--lg-fill-active) !important;
+  color: var(--lg-text-active) !important;
+  box-shadow: var(--lg-inner), var(--lg-drop) !important;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal) .ant-segmented .ant-segmented-thumb {
+  background: var(--lg-fill-active) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-segmented .ant-segmented-item-selected,
+:is(.admin-glass, .admin-glass-modal) .ant-segmented .ant-segmented-item-selected:hover {
+  color: var(--lg-text-active) !important;
+}
+
+/* --- Tags ----------------------------------------------------------------- */
+:is(.admin-glass, .admin-glass-modal) .ant-tag,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-tag {
+  border-radius: 8px;
+  border: 1px solid rgb(var(--glass-border) / 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Preset-coloured tags keep antd's own fill; the default (grey) one goes glass */
+:is(.admin-glass, .admin-glass-modal) .ant-tag:not([class*="ant-tag-"]),
+.dark :is(.admin-glass, .admin-glass-modal) .ant-tag:not([class*="ant-tag-"]) {
+  background: rgb(var(--glass-tint) / 0.6);
+  color: var(--admin-text);
+  border-color: var(--admin-rim);
+}
+
+.dark :is(.admin-glass, .admin-glass-modal) .ant-tag:not([class*="ant-tag-"]) {
+  background: rgb(255 255 255 / 0.06);
+}
+
+/* --- Descriptions --------------------------------------------------------- */
+:is(.admin-glass, .admin-glass-modal) .ant-descriptions-bordered .ant-descriptions-view,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-descriptions-bordered .ant-descriptions-view {
+  border: 1px solid var(--admin-hairline);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-descriptions-bordered :is(.ant-descriptions-item-label, .ant-descriptions-item-content),
+.dark :is(.admin-glass, .admin-glass-modal) .ant-descriptions-bordered :is(.ant-descriptions-item-label, .ant-descriptions-item-content) {
+  border-color: var(--admin-hairline) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-descriptions-bordered .ant-descriptions-item-label,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-descriptions-bordered .ant-descriptions-item-label {
+  background: rgb(var(--glass-tint) / 0.4) !important;
+  color: var(--admin-muted) !important;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal) .ant-descriptions-bordered .ant-descriptions-item-label {
+  background: rgb(255 255 255 / 0.03) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-descriptions-item-content,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-descriptions-item-content,
+:is(.admin-glass, .admin-glass-modal) .ant-descriptions-title,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-descriptions-title {
+  color: var(--admin-text) !important;
+}
+
+/* --- List ----------------------------------------------------------------- */
+:is(.admin-glass, .admin-glass-modal) .ant-list-item,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-list-item {
+  border-block-end: 1px solid var(--admin-hairline) !important;
+  color: var(--admin-text);
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-list-split .ant-list-header,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-list-split .ant-list-header {
+  border-block-end: 1px solid var(--admin-hairline) !important;
+}
+
+/* --- Tabs (mobile) -------------------------------------------------------- */
+:is(.admin-glass, .admin-glass-modal) .ant-tabs-nav::before,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-tabs-nav::before {
+  border-bottom: 1px solid var(--admin-hairline) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-tabs-tab,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-tabs-tab {
+  color: var(--admin-muted) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #6366f1 !important;
+}
+
+.dark :is(.admin-glass, .admin-glass-modal) .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #a5b4fc !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-tabs-ink-bar {
+  background: #6366f1 !important;
+}
+
+/* --- Typography, empty, spin --------------------------------------------- */
+:is(.admin-glass, .admin-glass-modal) :is(.ant-typography, .ant-descriptions-item-label),
+.dark :is(.admin-glass, .admin-glass-modal) .ant-typography {
+  color: inherit;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-empty-description,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-empty-description {
+  color: var(--admin-muted) !important;
+}
+
+/* --- Menu (Feedback user picker) ----------------------------------------- */
+:is(.admin-glass, .admin-glass-modal) .ant-menu,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-menu {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--admin-text);
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-menu-item,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-menu-item {
+  border-radius: 10px !important;
+  color: var(--admin-text) !important;
+  background: transparent !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-menu-item:hover,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-menu-item:hover {
+  background: var(--lg-fill-hover) !important;
+  color: var(--admin-text) !important;
+  box-shadow: var(--lg-inner), var(--lg-drop);
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-menu-item-selected,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-menu-item-selected {
+  background: var(--lg-fill-active) !important;
+  color: var(--lg-text-active) !important;
+  font-weight: 600;
+  box-shadow: var(--lg-inner), var(--lg-drop);
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-menu-item-selected a,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-menu-item-selected a {
+  color: var(--lg-text-active) !important;
+}
+
+/* --- Progress ------------------------------------------------------------- */
+:is(.admin-glass, .admin-glass-modal) .ant-progress-inner,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-progress-inner {
+  background: rgb(0 0 0 / 0.06) !important;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+.dark :is(.admin-glass, .admin-glass-modal) .ant-progress-inner {
+  background: rgb(255 255 255 / 0.08) !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-progress-text,
+.dark :is(.admin-glass, .admin-glass-modal) .ant-progress-text {
+  color: var(--admin-text) !important;
+}
+
+/* --- Modals --------------------------------------------------------------- */
+.admin-glass-modal .ant-modal-content,
+.dark .admin-glass-modal .ant-modal-content {
+  background: rgb(var(--glass-tint) / 0.84);
+  color: var(--admin-text);
+}
+
+.dark .admin-glass-modal .ant-modal-content {
+  background: rgb(32 32 35 / 0.86);
+  border-color: rgb(255 255 255 / 0.09);
+  box-shadow: 0 32px 64px -24px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+.admin-glass-modal .ant-modal-header,
+.dark .admin-glass-modal .ant-modal-header,
+.admin-glass-modal .ant-modal-body,
+.dark .admin-glass-modal .ant-modal-body {
+  background: transparent !important;
+  color: inherit;
+}
+
+.admin-glass-modal .ant-modal-title,
+.dark .admin-glass-modal .ant-modal-title {
+  color: var(--admin-text);
+  font-weight: 600;
+}
+
+.admin-glass-modal .ant-modal-close {
+  border-radius: 10px;
+}
+
+.admin-glass-modal .ant-modal-close:hover {
+  background: rgb(var(--glass-tint) / 0.6);
+}
+
+.dark .admin-glass-modal .ant-modal-close:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.admin-glass-modal .ant-modal-footer,
+.dark .admin-glass-modal .ant-modal-footer {
+  border-top: 1px solid var(--admin-hairline);
+  padding-top: 12px;
+}
+
+.admin-glass-modal .ant-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.admin-glass-modal .ant-modal-footer > .ant-btn + .ant-btn {
+  margin-inline-start: 0 !important;
+}
+
+.admin-glass-modal .ant-form-item-label > label,
+.dark .admin-glass-modal .ant-form-item-label > label {
+  color: var(--admin-text);
+}
+
+/* On phones admin modals use the whole width and less padding */
+@media (max-width: 767px) {
+  .admin-glass-modal:not(.ant-modal-confirm) {
+    max-width: calc(100vw - 16px) !important;
+    margin: 0 auto;
+    top: 8px !important;
+    padding-bottom: 8px;
+  }
+  .admin-glass-modal:not(.ant-modal-confirm) .ant-modal-content {
+    padding: 16px 14px;
+    border-radius: 18px;
+  }
+  .admin-glass-modal .ant-modal-footer > .ant-btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* --- Portal: module cards ------------------------------------------------- */
+.admin-module {
+  border-radius: 20px;
+}
+
+.admin-module:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(99 102 241 / 0.4);
+}
+
+/* --- Mobile transcript editor: a full-screen glass sheet ------------------ */
+.admin-sheet {
+  background: rgb(var(--glass-tint) / 0.88);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  overflow: hidden;
+  color: var(--admin-text);
+}
+
+.dark .admin-sheet {
+  background: rgb(24 24 27 / 0.9);
+}
+
+/* --- Transcript segments -------------------------------------------------- */
+.admin-segment {
+  position: relative;
+  border-radius: 16px;
+  background: rgb(var(--glass-tint) / 0.55);
+  border: 1px solid rgb(0 0 0 / 0.06);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 6px 18px -14px rgb(0 0 0 / 0.35);
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.4s ease;
+}
+
+.dark .admin-segment {
+  background: rgb(255 255 255 / 0.04);
+  border-color: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 6px 18px -14px rgb(0 0 0 / 0.8);
+}
+
+.admin-segment:hover {
+  background: rgb(var(--glass-tint) / 0.75);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), 0 12px 26px -16px rgb(0 0 0 / 0.4);
+}
+
+.dark .admin-segment:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.admin-segment[data-selected="true"] {
+  background: rgb(99 102 241 / 0.07);
+  border-color: rgb(99 102 241 / 0.45);
+}
+
+.dark .admin-segment[data-selected="true"] {
+  background: rgb(129 140 248 / 0.1);
+  border-color: rgb(129 140 248 / 0.45);
+}
+
+.admin-segment[data-playing="true"] {
+  border-color: rgb(var(--lg-halo) / 0.6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0 0 3px rgb(var(--lg-halo) / 0.16),
+    0 12px 28px -14px rgb(var(--lg-halo) / 0.5);
+}
+
+/* Transcript text: a recessed field that lights up while it's being edited */
+.admin-field {
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.5);
+  border: 1px solid rgb(0 0 0 / 0.06);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.04);
+  cursor: text;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.dark .admin-field {
+  background: rgb(0 0 0 / 0.2);
+  border-color: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+.admin-field:hover {
+  border-color: rgb(99 102 241 / 0.3);
+}
+
+.admin-field[data-editing="true"] {
+  background: rgb(255 255 255 / 0.85);
+  border-color: rgb(99 102 241 / 0.6);
+  box-shadow: 0 0 0 3px rgb(99 102 241 / 0.15);
+}
+
+.dark .admin-field[data-editing="true"] {
+  background: rgb(0 0 0 / 0.3);
+  border-color: rgb(129 140 248 / 0.6);
+  box-shadow: 0 0 0 3px rgb(129 140 248 / 0.18);
+}
+
+/* Segment action chips: tinted glass in the colour of their action */
+:where(.seg-btn) {
+  --tone: 115 115 115;
+  --tone-text: 64 64 64;
+}
+
+.seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: rgb(var(--tone-text));
+  background: rgb(var(--tone) / 0.1);
+  border: 1px solid rgb(var(--tone) / 0.22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
+  transition: background 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease,
+    border-color 0.25s ease;
+  white-space: nowrap;
+}
+
+.dark .seg-btn {
+  background: rgb(var(--tone) / 0.14);
+  border-color: rgb(var(--tone) / 0.28);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.seg-btn-xs {
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.seg-btn:not(:disabled):hover {
+  background: rgb(var(--tone) / 0.18);
+  border-color: rgb(var(--tone) / 0.4);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 6px 14px -8px rgb(var(--tone) / 0.6);
+}
+
+.seg-btn:not(:disabled):active {
+  transform: scale(0.96);
+  transition-duration: 0.12s;
+}
+
+.seg-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(var(--tone) / 0.35);
+}
+
+/* "On" chips (playing, a recorded time) fill with their colour */
+.seg-btn[data-on="true"],
+.dark .seg-btn[data-on="true"] {
+  color: #fff;
+  background: linear-gradient(180deg, rgb(var(--tone) / 0.92), rgb(var(--tone) / 0.78));
+  border-color: rgb(255 255 255 / 0.25);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 6px 14px -8px rgb(var(--tone) / 0.7);
+}
+
+.seg-btn[data-on="true"]:not(:disabled):hover {
+  background: rgb(var(--tone));
+}
+
+.seg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Count pills */
+:where(.admin-count) {
+  --tone: 115 115 115;
+  --tone-text: 64 64 64;
+}
+
+.admin-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: rgb(var(--tone-text));
+  background: rgb(var(--tone) / 0.12);
+  border: 1px solid rgb(var(--tone) / 0.22);
+}
+
+.dark .admin-count {
+  background: rgb(var(--tone) / 0.16);
+  border-color: rgb(var(--tone) / 0.28);
+}
+
+/* A quiet tinted note (the transcript editor's quick guide) */
+.admin-hint {
+  border-radius: 12px;
+  background: rgb(99 102 241 / 0.07);
+  border: 1px solid rgb(99 102 241 / 0.2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
+}
+
+.dark .admin-hint {
+  background: rgb(129 140 248 / 0.09);
+  border-color: rgb(129 140 248 / 0.2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+/* --- Transcript editor modal ---------------------------------------------- */
+.admin-glass-modal.transcript-modal .ant-modal-content {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The body fills what the header leaves of the 98vh panel (an inline style fixed it at 85vh) */
+.admin-glass-modal.transcript-modal .ant-modal-body {
+  height: auto !important;
+  flex: 1 1 0;
+}
+
+.admin-glass-modal.transcript-modal .ant-modal-header {
+  margin: 0;
+  padding: 14px 52px 12px 20px;
+  border-bottom: 1px solid var(--admin-hairline);
+}
+
+.admin-glass-modal.transcript-modal .ant-modal-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-glass-modal.transcript-modal .ant-modal-close {
+  top: 12px;
+  inset-inline-end: 14px;
+}
+
+@media (max-width: 767px) {
+  .admin-glass-modal.transcript-modal {
+    max-width: 100vw !important;
+    width: 100vw !important;
+    top: 0 !important;
+    padding: 0;
+  }
+  .admin-glass-modal.transcript-modal .ant-modal-content {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0;
+    padding: 0;
+  }
+  .admin-glass-modal.transcript-modal .ant-modal-body {
+    height: auto !important;
+  }
+  .admin-glass-modal.transcript-modal .ant-modal-body > div {
+    overflow-y: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-btn,
+  .admin-segment,
+  :is(.admin-glass, .admin-glass-modal) .ant-btn {
+    transition: none !important;
+    transform: none !important;
+  }
 }

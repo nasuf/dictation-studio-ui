@@ -72,7 +72,6 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
   const [filteredVideos, setFilteredVideos] = useState<Video[]>([]);
   const [filteredChannels, setFilteredChannels] = useState<Channel[]>([]);
   const [activeTab, setActiveTab] = useState("videos");
-  
   // Transcript Editor state
   const [transcriptEditor, setTranscriptEditor] = useState<EnhancedTranscriptEditorState>({
     isVisible: false,
@@ -129,7 +128,6 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
       const matchesSearch = 
         (typeof videoTitle === 'string' ? videoTitle.toLowerCase() : "").includes(searchQuery.toLowerCase()) ||
         (typeof videoId === 'string' ? videoId.toLowerCase() : "").includes(searchQuery.toLowerCase());
-      
       const matchesChannel = selectedChannel === "All" || true; // Simplified for now
       const matchesLanguage = selectedLanguage === "All" || true; // Simplified for now
 
@@ -171,6 +169,7 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
         break;
       case "delete":
         Modal.confirm({
+          className: "admin-glass-modal",
           title: t("confirmDelete"),
           content: t("confirmDeleteVideo", { title: video.title }),
           okText: t("delete"),
@@ -193,12 +192,10 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
       video: video,
       isLoading: true,
     }));
-    
     try {
       // Get transcript from API - you'll need to pass channel ID
       const channelId = selectedChannel; // Use the selected channel
       const response = await api.getVideoTranscript(channelId, video.video_id);
-      
       setTranscriptEditor(prev => ({
         ...prev,
         transcriptItems: response.data.transcript.map((item: any, index: number) => ({
@@ -224,6 +221,7 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
   const closeTranscriptEditor = () => {
     if (transcriptEditor.hasUnsavedChanges) {
       Modal.confirm({
+        className: "admin-glass-modal",
         title: t("unsavedChanges"),
         content: t("unsavedChangesContent"),
         onOk: () => {
@@ -248,14 +246,11 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
 
   const saveTranscript = async () => {
     if (!transcriptEditor.video) return;
-    
     try {
       setTranscriptEditor(prev => ({ ...prev, isLoading: true }));
-      
       // Save transcript via API
       const channelId = selectedChannel;
       await api.updateFullTranscript(channelId, transcriptEditor.video.video_id, transcriptEditor.transcriptItems);
-      
       message.success(t("transcriptSaved"));
       setTranscriptEditor(prev => ({
         ...prev,
@@ -321,10 +316,8 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
 
   const saveVideoInfo = async () => {
     if (!videoEdit.video) return;
-    
     try {
       setVideoEdit(prev => ({ ...prev, isLoading: true }));
-      
       // Create updated video object
       const updatedVideo: Video = {
         ...videoEdit.video,
@@ -333,10 +326,8 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
         visibility: videoEdit.formData.visibility,
         updated_at: Date.now(),
       };
-      
       // Call the parent's onEditVideo function with updated data
       onEditVideo(updatedVideo);
-      
       message.success(t("videoInfoSaved"));
       closeVideoEditModal();
     } catch (error) {
@@ -349,7 +340,7 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
   const renderVideoCard = (video: Video) => (
     <Card
       key={video.video_id}
-      className="mb-3 border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden"
+      className="mb-3 border border-black/[0.06] dark:border-white/10 overflow-hidden"
       bodyStyle={{ padding: "16px" }}
     >
       <div className="flex items-start space-x-3">
@@ -359,7 +350,6 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
           className="flex-shrink-0"
           icon={<VideoCameraOutlined />}
         />
-        
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between">
             <div className="flex-1 min-w-0 pr-2">
@@ -374,7 +364,6 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
                 {t("videoId")}: {video.video_id}
               </p>
             </div>
-            
             <div className="flex space-x-1 flex-shrink-0 ml-2">
               <Button
                 type="text"
@@ -429,13 +418,13 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
   ];
 
   return (
-    <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900 overflow-x-hidden">
+    <div className="h-full flex flex-col overflow-x-hidden">
       <MobileBackButton title={t("videoManagement")} />
 
       {/* Content Container */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Tab Navigation */}
-        <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+        <div className="border-b border-black/[0.06] dark:border-white/10">
           <Tabs
             activeKey={activeTab}
             onChange={setActiveTab}
@@ -450,7 +439,7 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
         {activeTab === 'videos' && (
           <>
             {/* Search and Filter Section */}
-            <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 space-y-3">
+            <div className="border-b border-black/[0.06] dark:border-white/10 p-4 space-y-3">
               <Search
                 placeholder={t("searchVideos")}
                 value={searchQuery}
@@ -540,7 +529,6 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
             </div>
           </>
         )}
-        
         {activeTab === 'analytics' && renderAnalyticsTab()}
         </div>
       </div>
@@ -553,7 +541,6 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
             shape="circle"
             size="large"
             icon={<PlusOutlined />}
-            className="shadow-lg"
             onClick={onAddVideo}
           />
         </div>
@@ -605,7 +592,6 @@ const VideoManagementMobile: React.FC<VideoManagementMobileProps> = ({
             <Input
               value={videoEdit.video?.video_id || ''}
               disabled
-              className="bg-gray-50 dark:bg-gray-700"
             />
           </div>
 
