@@ -16,17 +16,9 @@ const Timer: React.FC<TimerProps> = ({ time, isRunning }) => {
   };
 
   return (
-    <div
-      className={`flex items-center justify-center w-12 h-12 rounded-full shadow-lg transition-all duration-300 hover:shadow-xl ml-4
-        bg-gradient-to-br from-blue-300 to-purple-400 dark:bg-gradient-to-br dark:from-blue-400 dark:to-purple-500 ${
-          !isRunning ? "animate-pulse" : ""
-        }`}
-    >
-      <span
-        className={`text-sm font-semibold text-purple-800 dark:text-gray-200`}
-      >
-        {formatTime(time)}
-      </span>
+    <div className={`glass-timer ml-4 ${isRunning ? "glass-timer-running" : ""}`}>
+      <span className={`glass-timer-dot ${isRunning ? "" : "glass-timer-dot-paused"}`} />
+      <span className="tabular-nums text-sm font-semibold text-gray-800 dark:text-gray-100">{formatTime(time)}</span>
     </div>
   );
 };

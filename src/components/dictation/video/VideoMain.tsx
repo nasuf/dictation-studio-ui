@@ -20,7 +20,7 @@ import YouTube, { YouTubePlayer } from "react-youtube";
 import { useParams, useNavigate } from "react-router-dom";
 import { DifficultyMeter } from "./VideoCard";
 import ScrollingText from "@/components/ScrollingText";
-import { sameKey } from "@/utils/shortcutKeys";
+import { baseKey, sameKey } from "@/utils/shortcutKeys";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import {
@@ -60,7 +60,7 @@ import {
 import { RootState } from "@/redux/store";
 import { store } from "@/redux/store";
 import { detectLanguage } from "@/utils/languageUtils";
-import { gradeAnswer, GradeStatus, missedWords as missedWordsOf } from "@/utils/grading";
+import { dictationProgress, gradeAnswer, GradeStatus, missedWords as missedWordsOf } from "@/utils/grading";
 import {
   VideoPlaybackController,
   VideoPlaybackState,
@@ -88,8 +88,16 @@ const GRADE_TEXT: Record<GradeStatus, string> = {
   extra: "text-red-600 dark:text-red-400 line-through",
 };
 
+// Whether the dictation can be ended with a summary yet, and whether this attempt's summary has
+// been seen (the toolbar button reads "View summary" then, until another answer comes in)
+export interface SummaryButtonState {
+  available: boolean;
+  viewed: boolean;
+}
+
 interface VideoMainProps {
   onComplete: () => void;
+  onSummaryStateChange?: (state: SummaryButtonState) => void;
 }
 
 // What the video vocabulary modal needs: the AI insights, the subtitles with their grading,
@@ -109,12 +117,18 @@ export interface VideoMainRef {
   getVocabulary: () => VocabularyContext;
   removeMissedWord: (word: string) => void;
   resetProgress: (transcriptData?: TranscriptItem[]) => void;
+  openSummary: () => void;
   updateSpeedSetting: (speed: number) => void;
   updateAutoRepeatSetting: (repeat: number) => void;
 }
 
+const SHORTCUT_ACTIONS = ["repeat", "prev", "next"] as const;
+type ShortcutAction = (typeof SHORTCUT_ACTIONS)[number];
+
 // Completion (%) from which the dictation can be ended with a summary
-const SUMMARY_FROM_COMPLETION = 50;
+export const SUMMARY_FROM_COMPLETION = 50;
+// The timer keeps running this long after the last keystroke (or the end of a sentence)
+const TYPING_IDLE_MS = 5000;
 
 // Add new interface for video dictation quota
 interface QuotaResponse {
@@ -129,7 +143,7 @@ interface QuotaResponse {
 const VideoMain: React.ForwardRefRenderFunction<
   VideoMainRef,
   VideoMainProps
-> = ({ onComplete }, ref) => {
+> = ({ onComplete, onSummaryStateChange }, ref) => {
   const { videoId, channelId } = useParams<{
     videoId: string;
     channelId: string;
@@ -154,19 +168,22 @@ const VideoMain: React.ForwardRefRenderFunction<
   const [isFirstEnterAfterRestore, setIsFirstEnterAfterRestore] =
     useState(true);
   const [isCompleted, setIsCompleted] = useState(false);
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [missedWords, setMissedWords] = useState<string[]>([]);
   // The end-of-dictation summary, analysed when it opens. It stays mounted once shown so reopening it
   // keeps the AI review of an unchanged attempt instead of asking for a new one.
   const [summaryAnalysis, setSummaryAnalysis] = useState<DictationAnalysis | null>(null);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  // Seen since the last answer
+  const [summaryViewed, setSummaryViewed] = useState(false);
   const [playbackController, setPlaybackController] =
     useState<VideoPlaybackController | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
-  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  // The YouTube player itself, also when started from its own controls
+  const [isPlayerPlaying, setIsPlayerPlaying] = useState(false);
+  const [isPageVisible, setIsPageVisible] = useState(!document.hidden);
   const [totalTime, setTotalTime] = useState(0);
-  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lastActivityRef = useRef<number>(Date.now());
+  // Typed (or paused the video) in the last few seconds
   const [isUserTyping, setIsUserTyping] = useState(false);
   const userTypingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const activeRepeatTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -197,7 +214,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     (state: RootState) => state.user.isDictationStarted || false
   );
   const [lastSavedTotalTime, setLastSavedTotalTime] = useState<number>(0);
-  const [isImeComposing, setIsImeComposing] = useState(false);
+  const isImeComposingRef = useRef(false);
   const [autoSaveInputCount, setAutoSaveInputCount] = useState(0);
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -223,11 +240,10 @@ const VideoMain: React.ForwardRefRenderFunction<
       disablekb: 1,
       iv_load_policy: 3,
       fs: 0,
-      cc_load_policy: 3,
+      // 0 leaves captions to the viewer's YouTube setting (1 would force them on; nothing forces
+      // them off), so they are also switched off once the player loads them: see hideCaptions
+      cc_load_policy: 0,
       hl: "en",
-      cc_lang_pref: "en",
-      // 强制不显示字幕
-      cc: 0,
     },
   };
 
@@ -356,6 +372,12 @@ const VideoMain: React.ForwardRefRenderFunction<
     const fetchData = async () => {
       setIsLoadingTranscript(true);
       setIsCheckingQuota(true);
+      // The component stays mounted from one video to the next
+      setIsCompleted(false);
+      setSummaryViewed(false);
+      setTotalTime(0);
+      setLastSavedTotalTime(0);
+      setIsUserTyping(false);
 
       try {
         // Check quota first
@@ -478,7 +500,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     }
 
     setIsFirstEnterAfterRestore(true);
-    updateOverallProgress();
 
     dispatch(setIsDictationStarted(true));
 
@@ -490,18 +511,15 @@ const VideoMain: React.ForwardRefRenderFunction<
       populateMissedWords();
       setIsCompleted(true);
       onComplete();
-      if (isInitialLoad) {
-        Modal.confirm({
-          title: t("dictationCompleted"),
-          content: t("startOverOrNot"),
-          onOk() {
-            resetProgress(transcriptData);
-          },
-          onCancel() {},
-        });
-      }
+      Modal.confirm({
+        title: t("dictationCompleted"),
+        content: t("startOverOrNot"),
+        onOk() {
+          resetProgress(transcriptData);
+        },
+        onCancel() {},
+      });
     }
-    setIsInitialLoad(false);
     playerRef.current?.pauseVideo();
 
     // 恢复进度后清除未保存标记，因为恢复的数据已经是保存过的
@@ -522,6 +540,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     setOverallCompletion(0);
     setOverallAccuracy(0);
     setIsCompleted(false);
+    setSummaryViewed(false);
     // 重置进度时，重置计时器相关状态
     setTotalTime(0);
     setLastSavedTotalTime(0);
@@ -575,16 +594,20 @@ const VideoMain: React.ForwardRefRenderFunction<
     });
     setPlaybackController(controller);
 
-    // 强制关闭字幕
-    try {
-      // 方法1: 通过API禁用字幕轨道
-      const tracks = playerRef.current.getOption("captions", "tracklist") || [];
-      if (tracks.length > 0) {
-        playerRef.current.unloadModule("captions");
-      }
+    // The player loads its captions module once a video starts, and turns it on if the viewer's
+    // YouTube account shows captions: switch it off then, and again on every play
+    hideCaptions();
+    event.target.addEventListener("onApiChange", hideCaptions);
+  };
 
-      // 方法2: 设置字幕可见性为隐藏
-      playerRef.current.setOption("captions", "track", {});
+  // The answer is on screen otherwise. unloadModule and setOption are undocumented but have
+  // long been how embeds turn captions off.
+  const hideCaptions = () => {
+    const player = playerRef.current;
+    if (!player) return;
+    try {
+      player.unloadModule("captions");
+      player.setOption("captions", "track", {});
     } catch (e) {
       console.log("Error disabling captions:", e);
     }
@@ -597,26 +620,20 @@ const VideoMain: React.ForwardRefRenderFunction<
     }
   }, [playbackSpeed, playbackController]);
 
-  const stopTimer = useCallback(() => {
-    if (isTimerRunning) {
-      setIsTimerRunning(false);
-      if (timerIntervalRef.current) {
-        clearInterval(timerIntervalRef.current);
-        timerIntervalRef.current = null;
-      }
-    }
+  // The timer counts practice time: while the video plays or the user typed in the last few
+  // seconds, and only while the page is in view
+  const isTimerRunning = (isPlayerPlaying || isUserTyping) && isPageVisible;
+  useEffect(() => {
+    if (!isTimerRunning) return;
+    const interval = setInterval(() => setTotalTime((prev) => prev + 1), 1000);
+    return () => clearInterval(interval);
   }, [isTimerRunning]);
 
-  const startTimer = useCallback(() => {
-    if (!isTimerRunning) {
-      setIsTimerRunning(true);
-      timerIntervalRef.current = setInterval(() => {
-        setTotalTime((prev) => prev + 1);
-        // 更新最后活跃时间
-        lastActivityRef.current = Date.now();
-      }, 1000);
-    }
-  }, [isTimerRunning]);
+  useEffect(() => {
+    const onVisibilityChange = () => setIsPageVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
 
   const stopCurrentSentence = useCallback(() => {
     if (playbackController) {
@@ -696,11 +713,11 @@ const VideoMain: React.ForwardRefRenderFunction<
     // Stop any current playback and clear repeat timers
     stopCurrentSentence();
     
-    const nextIndex = (currentSentenceIndex + 1) % transcript.length;
-    if (nextIndex === 0) {
-      setIsCompleted(true);
-      onComplete();
-    } else {
+    const nextIndex = currentSentenceIndex + 1;
+    // Past the last sentence there is nothing to play. The dictation is complete once every
+    // sentence is answered (updateOverallProgress), not when the last one is reached.
+    if (nextIndex >= transcript.length) return;
+    {
       // Update state and play immediately
       setCurrentSentenceIndex(nextIndex);
       const nextSentence = transcript[nextIndex];
@@ -717,7 +734,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     playbackController,
     playSentence,
     autoRepeat,
-    onComplete,
     stopCurrentSentence,
   ]);
 
@@ -814,6 +830,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       setRevealedSentences((prev) =>
         prev.includes(index) ? prev : [...prev, index]
       );
+      setSummaryViewed(false);
 
       // 标记有未保存的更改
       setHasUnsavedChanges(true);
@@ -871,71 +888,26 @@ const VideoMain: React.ForwardRefRenderFunction<
       )
     );
     setIsSummaryOpen(true);
+    setSummaryViewed(true);
   };
+  const openSummaryRef = useRef(openSummary);
+  openSummaryRef.current = openSummary;
 
+  // Completion and accuracy weigh each sentence by its words (CJK: characters), as grading does
   const updateOverallProgress = useCallback(() => {
-    const totalWords = transcript.reduce(
-      (sum, item) => sum + item.transcript.split(/\s+/).length,
-      0
-    );
+    const { completion, accuracy } = dictationProgress(transcript);
+    setOverallCompletion(completion);
+    setOverallAccuracy(accuracy);
 
-    const completedWords = transcript.reduce((sum, item) => {
-      if (item.userInput && item.userInput.trim()) {
-        return sum + item.transcript.split(/\s+/).length;
-      }
-      return sum;
-    }, 0);
-
-    const correctWords = transcript.reduce((sum, item) => {
-      if (item.userInput && item.userInput.trim()) {
-        const { completionPercentage } = compareInputWithTranscript(
-          item.userInput,
-          item.transcript
-        );
-        return (
-          sum +
-          (item.transcript.split(/\s+/).length * completionPercentage) / 100
-        );
-      }
-      return sum;
-    }, 0);
-
-    let newOverallCompletion: number;
-    if (completedWords === totalWords) {
-      newOverallCompletion = 100;
-    } else {
-      newOverallCompletion = Math.round((completedWords / totalWords) * 100);
-    }
-
-    let newOverallAccuracy: number;
-    if (completedWords > 0) {
-      newOverallAccuracy = Math.round((correctWords / completedWords) * 100);
-    } else {
-      newOverallAccuracy = 0;
-    }
-
-    setOverallCompletion(newOverallCompletion);
-    setOverallAccuracy(newOverallAccuracy);
-
-    if (
-      newOverallCompletion === 100 &&
-      !isCompleted &&
-      !isInitialLoad &&
-      !isFirstEnterAfterRestore
-    ) {
+    // Restoring a finished dictation marks it completed itself (and asks about starting over)
+    if (completion === 100 && !isCompleted && !isFirstEnterAfterRestore) {
       populateMissedWords();
       setIsCompleted(true);
       onComplete();
-      openSummary();
+      openSummaryRef.current();
     }
-  }, [
-    transcript,
-    revealedSentences,
-    isCompleted,
-    isInitialLoad,
-    t,
-    onComplete,
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transcript, revealedSentences, isCompleted, isFirstEnterAfterRestore, onComplete]);
 
   useEffect(() => {
     updateOverallProgress();
@@ -1068,7 +1040,12 @@ const VideoMain: React.ForwardRefRenderFunction<
     setMissedWords((prev) => prev.filter((w) => w !== word));
   };
 
+  useEffect(() => {
+    onSummaryStateChange?.({ available: overallCompletion >= SUMMARY_FROM_COMPLETION, viewed: summaryViewed });
+  }, [overallCompletion, summaryViewed, onSummaryStateChange]);
+
   useImperativeHandle(ref, () => ({
+    openSummary: () => openSummaryRef.current(),
     saveProgress: () => saveProgress(false), // 这里使用手动保存函数，会显示提示框
     saveProgressOnExit: () => saveProgress(true),
     getMissedWords: () => missedWords,
@@ -1116,9 +1093,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     resetUserTypingTimer();
     // 更新最后活跃时间
     lastActivityRef.current = Date.now();
-    if (!isTimerRunning) {
-      startTimer();
-    }
   };
 
   const resetUserTypingTimer = useCallback(() => {
@@ -1126,34 +1100,18 @@ const VideoMain: React.ForwardRefRenderFunction<
       clearTimeout(userTypingTimerRef.current);
     }
     setIsUserTyping(true);
-    userTypingTimerRef.current = setTimeout(() => {
-      setIsUserTyping(false);
-      if (playerRef.current) {
-        const playerState = playerRef.current.getPlayerState();
-        if (
-          playerState === YOUTUBE_PLAYER_STATE.PAUSED ||
-          playerState === YOUTUBE_PLAYER_STATE.ENDED
-        ) {
-          stopTimer();
-        }
-      }
-    }, 5000);
-  }, [stopTimer]);
+    userTypingTimerRef.current = setTimeout(() => setIsUserTyping(false), TYPING_IDLE_MS);
+  }, []);
 
   const onVideoStateChange = useCallback(
     (event: { data: number }) => {
-      if (event.data === YOUTUBE_PLAYER_STATE.PLAYING) {
-        if (!isTimerRunning) {
-          startTimer();
-        }
-      } else if (
-        event.data === YOUTUBE_PLAYER_STATE.PAUSED ||
-        event.data === YOUTUBE_PLAYER_STATE.ENDED
-      ) {
-        resetUserTypingTimer();
-      }
+      const playing = event.data === YOUTUBE_PLAYER_STATE.PLAYING;
+      setIsPlayerPlaying(playing);
+      if (playing) hideCaptions();
+      // A sentence just ended: the time spent writing it down counts too
+      if (!playing) resetUserTypingTimer();
     },
-    [isTimerRunning, startTimer, resetUserTypingTimer]
+    [resetUserTypingTimer]
   );
 
   // 30秒自动保存定时器
@@ -1189,7 +1147,6 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   useEffect(() => {
     return () => {
-      stopTimer();
       if (userTypingTimerRef.current) {
         clearTimeout(userTypingTimerRef.current);
       }
@@ -1199,7 +1156,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       }
       // Remove auto-save timer cleanup from here - it's handled in the timer setup useEffect
     };
-  }, [stopTimer]);
+  }, []);
 
   const handleSpeedChange = useCallback(
     (newSpeed: number) => {
@@ -1221,87 +1178,93 @@ const VideoMain: React.ForwardRefRenderFunction<
     [autoRepeat]
   );
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!playerRef.current || transcript.length === 0) return;
-      // Keys pressed in a popup (settings, vocabulary) belong to it
-      if ((e.target as Element | null)?.closest?.(".ant-modal-wrap")) return;
-
-      // Check if the current focus is on the input field and whether IME is composing
-      const activeElement = document.activeElement;
-      const isInputFocused =
-        activeElement?.tagName === "INPUT" ||
-        activeElement?.tagName === "TEXTAREA";
-
-      {
-        // Only trigger shortcuts in the following cases:
-        // 1. Not focused in input field, or
-        // 2. In input field but not in IME composition state, or
-        // 3. Pressed Enter key (allow submission)
-        if (
-          !isInputFocused ||
-          (!isImeComposing && isInputFocused) ||
-          sameKey(e.code, shortcuts?.next)
-        ) {
-          // 更新活跃时间
-          lastActivityRef.current = Date.now();
-
-          const action = (["repeat", "prev", "next"] as const).find((key) => sameKey(e.code, shortcuts?.[key]));
-          switch (action) {
-            case "repeat":
-              e.preventDefault();
-              playCurrentSentence();
-              break;
-            case "prev":
-              e.preventDefault();
-              playPreviousSentence();
-              break;
-            case "next":
-              e.preventDefault();
-              if (voiceActiveRef.current) {
-                sendVoiceRef.current();
-                break;
-              }
-              saveUserInput();
-              revealCurrentSentence();
-              updateOverallProgress();
-
-              if (isFirstEnterAfterRestore) {
-                setIsFirstEnterAfterRestore(false);
-              }
-
-              stopCurrentSentence();
-              requestAnimationFrame(() => {
-                playNextSentence();
-              });
-              break;
-          }
+  // What a shortcut does, with the current state
+  const runShortcutRef = useRef<(action: ShortcutAction) => void>(() => {});
+  runShortcutRef.current = (action) => {
+    if (!playerRef.current || transcript.length === 0) return;
+    lastActivityRef.current = Date.now();
+    switch (action) {
+      case "repeat":
+        playCurrentSentence();
+        break;
+      case "prev":
+        playPreviousSentence();
+        break;
+      case "next":
+        if (voiceActiveRef.current) {
+          sendVoiceRef.current();
+          break;
         }
+        saveUserInput();
+        revealCurrentSentence();
+        if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
+        stopCurrentSentence();
+        requestAnimationFrame(() => playNextSentence());
+        break;
+    }
+  };
+
+  // A shortcut acts when its key is released, and only if it was pressed on its own: holding ⌘
+  // to switch windows (⌘-Tab) or Ctrl to copy must not replay the sentence. Pressing another key
+  // meanwhile, or the window losing focus, cancels it.
+  useEffect(() => {
+    let pressed: { code: string; action: ShortcutAction } | null = null;
+    const inPopup = (e: KeyboardEvent) => Boolean((e.target as Element | null)?.closest?.(".ant-modal-wrap"));
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (pressed && pressed.code !== e.code) pressed = null;
+      // Keys pressed in a popup (settings, vocabulary) belong to it
+      if (inPopup(e)) return;
+      const action = SHORTCUT_ACTIONS.find((key) => sameKey(e.code, shortcuts?.[key]));
+      if (!action) return;
+      // Held down: one action on release, but the key still must not type
+      if (e.repeat) {
+        if (pressed) e.preventDefault();
+        return;
       }
+      const key = baseKey(e.code);
+      const otherModifier =
+        (e.ctrlKey && key !== "Control") || (e.metaKey && key !== "Meta") || (e.altKey && key !== "Alt");
+      if (otherModifier) return;
+      // While an IME is composing, its keys are its own; Enter still submits
+      if ((e.isComposing || isImeComposingRef.current) && action !== "next") return;
+      // Tab must not move focus, nor Enter add a line
+      e.preventDefault();
+      pressed = { code: e.code, action };
     };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    userInput,
-    currentSentenceIndex,
-    isFirstEnterAfterRestore,
-    transcript,
-    autoRepeat,
-    stopCurrentSentence,
-    playNextSentence,
-    playCurrentSentence,
-    playPreviousSentence,
-    saveUserInput,
-    isImeComposing,
-  ]);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (!pressed || pressed.code !== e.code) return;
+      const { action } = pressed;
+      pressed = null;
+      if (inPopup(e)) return;
+      e.preventDefault();
+      runShortcutRef.current(action);
+    };
+
+    const cancel = () => {
+      pressed = null;
+    };
+    const onVisibilityChange = () => document.hidden && cancel();
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", cancel);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", cancel);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [shortcuts]);
 
   const handleCompositionStart = () => {
-    setIsImeComposing(true);
+    isImeComposingRef.current = true;
   };
 
   const handleCompositionEnd = () => {
-    setIsImeComposing(false);
+    isImeComposingRef.current = false;
   };
 
 
@@ -1625,7 +1588,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         className={`glass-btn glass-btn-accent !px-3 !py-1.5 !text-xs gap-1.5 whitespace-nowrap ${className}`}
       >
         <CheckCircleOutlined />
-        {isCompleted ? t("viewSummary") : t("finishAndSummarize")}
+        {summaryViewed ? t("viewSummary") : t("finishAndSummarize")}
       </button>
     ) : null;
 
@@ -2175,7 +2138,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                   </div>
                   <Timer
                     time={totalTime}
-                    isRunning={isTimerRunning && isUserTyping}
+                    isRunning={isTimerRunning}
                   />
                   {summaryButton("ml-3")}
                 </div>

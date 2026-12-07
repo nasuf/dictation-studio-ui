@@ -19,6 +19,8 @@ export interface Grade {
   originalInputResult: GradedToken[];
   // 0–100: (correct + half of near) / units in the transcript
   completionPercentage: number;
+  // Comparable units (words; CJK characters) in the transcript: what a sentence weighs
+  units: number;
 }
 
 interface Unit {
@@ -217,6 +219,7 @@ export const gradeAnswer = (input: string, transcript: string): Grade => {
     transcriptResult: tokenResults(expected.tokens, expected.units, expectedStatus, "missing"),
     originalInputResult: tokenResults(actual.tokens, actual.units, actualStatus, "extra"),
     completionPercentage: expected.units.length ? (credit / expected.units.length) * 100 : 100,
+    units: expected.units.length,
   };
 };
 
@@ -227,3 +230,38 @@ export const missedWords = (grade: Grade): string[] =>
     .map((token) => token.word.normalize("NFKC").toLowerCase().replace(/[’‘`´ʼ]/g, "'"))
     .map((word) => word.replace(/[^\p{L}\p{N}\p{M}'-]/gu, "").replace(/^['-]+|['-]+$/g, ""))
     .filter((word) => word.length > 0);
+
+export interface DictationProgress {
+  // 0–100: share of the dictation answered. 100 only once every sentence is answered.
+  completion: number;
+  // 0–100: credit earned on the answered sentences
+  accuracy: number;
+}
+
+// Progress over a whole dictation. Each sentence weighs its units, so a long sentence counts for
+// more than a short one in every language (CJK text has no spaces to count words by).
+export const dictationProgress = (sentences: { transcript: string; userInput?: string }[]): DictationProgress => {
+  let total = 0;
+  let answered = 0;
+  let credit = 0;
+  let unanswered = 0;
+  for (const sentence of sentences) {
+    const typed = sentence.userInput?.trim();
+    const grade = typed ? gradeAnswer(typed, sentence.transcript) : null;
+    // Punctuation-only lines still have to be answered
+    const weight = Math.max(grade ? grade.units : tokenize(sentence.transcript).units.length, 1);
+    total += weight;
+    if (!grade) {
+      unanswered++;
+      continue;
+    }
+    answered += weight;
+    credit += (weight * grade.completionPercentage) / 100;
+  }
+  if (!total) return { completion: 0, accuracy: 0 };
+  return {
+    // Rounding must not reach 100 while a sentence is left
+    completion: unanswered ? Math.min(99, Math.round((answered / total) * 100)) : 100,
+    accuracy: answered ? Math.round((credit / answered) * 100) : 0,
+  };
+};

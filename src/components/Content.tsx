@@ -9,6 +9,7 @@ import {
   ReloadOutlined,
   ExclamationCircleOutlined,
   RedoOutlined,
+  CheckCircleOutlined,
   CheckOutlined,
   DownOutlined,
 } from "@ant-design/icons";
@@ -19,6 +20,7 @@ import AppSider from "@/components/Sider";
 import AppRail from "@/components/AppRail";
 import { Word } from "@/components/dictation/word/WordMain";
 import VideoMain, {
+  SummaryButtonState,
   VideoMainRef,
 } from "@/components/dictation/video/VideoMain";
 import Radio from "@/components/dictation/radio/RadioMain";
@@ -82,6 +84,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const [currentVideoTitle, setCurrentVideoTitle] = useState("");
   const [currentChannelName, setCurrentChannelName] = useState("");
   const videoMainRef = useRef<VideoMainRef>(null);
+  const [summaryState, setSummaryState] = useState<SummaryButtonState>({ available: false, viewed: false });
   const { t } = useTranslation();
   const isDictationStarted = useSelector(
     (state: RootState) => state.user.isDictationStarted
@@ -653,6 +656,17 @@ const AppContent: React.FC<AppContentProps> = ({
                   </span>
                 </button>
                 <button
+                  onClick={() => videoMainRef.current?.openSummary()}
+                  disabled={!summaryState.available}
+                  className="glass-btn glass-btn-accent !p-2 md:!px-4 md:!py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={summaryState.available ? undefined : t("summaryFromHalfway")}
+                >
+                  <CheckCircleOutlined className="md:mr-2" />
+                  <span className="hidden md:inline">
+                    {summaryState.viewed ? t("viewSummary") : t("finishAndSummarize")}
+                  </span>
+                </button>
+                <button
                   onClick={() => setIsSettingsModalVisible(true)}
                   className="glass-btn !p-2 md:!px-4 md:!py-2 text-gray-700 dark:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("playerSettings")}
@@ -710,7 +724,7 @@ const AppContent: React.FC<AppContentProps> = ({
               />
               <Route
                 path="/dictation/video/:channelId/:videoId"
-                element={<VideoMain ref={videoMainRef} onComplete={() => {}} />}
+                element={<VideoMain ref={videoMainRef} onComplete={() => {}} onSummaryStateChange={setSummaryState} />}
               />
               <Route
                 path="/dictation/word"

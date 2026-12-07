@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gradeAnswer, isNear, missedWords } from "./grading.ts";
+import { dictationProgress, gradeAnswer, isNear, missedWords } from "./grading.ts";
 
 const statuses = (tokens: { status: string }[]) => tokens.map((t) => t.status);
 
@@ -65,4 +65,30 @@ test("near needs real similarity", () => {
 
 test("missed words are the wrong transcript words without punctuation", () => {
   assert.deepEqual(missedWords(gradeAnswer("the cat", "The cat's mat!")), ["cat's", "mat"]);
+});
+
+test("dictation progress weighs sentences by their units in every language", () => {
+  // Chinese has no spaces: the long sentence must not count as one word
+  const zh = dictationProgress([
+    { transcript: "我们今天去公园散步", userInput: "我们今天去公园散步" },
+    { transcript: "好", userInput: "" },
+  ]);
+  assert.equal(zh.completion, 90);
+  assert.equal(zh.accuracy, 100);
+
+  const en = dictationProgress([
+    { transcript: "He wore pajamas", userInput: "he wore pajama" },
+    { transcript: "The end.", userInput: "the end" },
+  ]);
+  assert.equal(en.completion, 100);
+  // (2.5 + 2) / 5
+  assert.equal(en.accuracy, 90);
+});
+
+test("dictation progress reaches 100 only when every sentence is answered", () => {
+  const sentences = Array.from({ length: 300 }, (_, i) => ({ transcript: "one two", userInput: i ? "one two" : "" }));
+  assert.equal(dictationProgress(sentences).completion, 99);
+  // Punctuation-only lines still count
+  assert.equal(dictationProgress([{ transcript: "Hello", userInput: "hello" }, { transcript: "♪♪", userInput: "" }]).completion, 50);
+  assert.deepEqual(dictationProgress([]), { completion: 0, accuracy: 0 });
 });

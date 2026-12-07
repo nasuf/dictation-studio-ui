@@ -30,7 +30,7 @@ export interface WrongSentence {
 
 export interface DictationAnalysis {
   answered: number;
-  // 0–100, over the answered sentences' words
+  // 0–100, over the answered sentences' units (words; CJK characters)
   accuracy: number;
   // Only the weak points that came up, most frequent first
   weakPoints: { key: WeakPointKey; count: number; examples: string[] }[];
@@ -103,9 +103,11 @@ export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysi
     if (!typed) return;
     answered++;
     const grade = gradeAnswer(typed, sentence.transcript);
+    // Weighted as in dictationProgress, so the summary shows the accuracy of the progress bar
+    const weight = Math.max(grade.units, 1);
     const size = sentence.transcript.split(/\s+/).filter(Boolean).length;
-    words += size;
-    credit += (size * grade.completionPercentage) / 100;
+    words += weight;
+    credit += (weight * grade.completionPercentage) / 100;
     if (grade.completionPercentage >= WRONG_BELOW) return;
 
     wrong.push({ index, correct: sentence.transcript, typed, score: Math.round(grade.completionPercentage) });

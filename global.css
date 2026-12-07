@@ -4831,3 +4831,170 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   border-color: rgb(255 255 255 / 0.08);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 30px 60px -24px rgb(0 0 0 / 0.8) !important;
 }
+
+/* ---------------------------------------------------------------------------
+   Glass popups open already frosted. antd fades a popup in by animating the opacity of its
+   container, but the frosted surface (backdrop-filter) is on a child, and browsers drop a
+   child's backdrop-filter while an ancestor is translucent: menus showed the page through
+   them, unblurred, until the fade ended. Containers now only scale in, at full opacity; on
+   close the frosted element itself fades, which keeps its blur.
+   --------------------------------------------------------------------------- */
+@keyframes glassPopupIn {
+  from { transform: scaleY(0.9); }
+  to { transform: scaleY(1); }
+}
+@keyframes glassPopupOut {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.94); }
+}
+@keyframes glassZoomIn {
+  from { transform: scale(0.92); }
+  to { transform: scale(1); }
+}
+@keyframes glassZoomOut {
+  from { transform: scale(1); }
+  to { transform: scale(0.96); }
+}
+@keyframes glassFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Menus and select lists */
+:is(.ant-dropdown, .ant-select-dropdown):is(
+    .ant-slide-up-enter-active, .ant-slide-up-appear-active,
+    .ant-slide-down-enter-active, .ant-slide-down-appear-active) {
+  opacity: 1 !important;
+  animation-name: glassPopupIn !important;
+}
+:is(.ant-dropdown, .ant-select-dropdown):is(.ant-slide-up-leave-active, .ant-slide-down-leave-active) {
+  animation-name: glassPopupOut !important;
+}
+.ant-dropdown:is(.ant-slide-up-leave-active, .ant-slide-down-leave-active) .ant-dropdown-menu,
+.ant-select-dropdown:is(.ant-slide-up-leave-active, .ant-slide-down-leave-active) {
+  animation: glassFadeOut 0.2s ease-in both;
+}
+/* Grow from the edge next to the trigger */
+:is(.ant-dropdown, .ant-select-dropdown)[class*="-placement-bottom"] {
+  transform-origin: 50% 0 !important;
+}
+:is(.ant-dropdown, .ant-select-dropdown)[class*="-placement-top"] {
+  transform-origin: 50% 100% !important;
+}
+
+/* Popovers */
+.ant-popover:is(.ant-zoom-big-enter-active, .ant-zoom-big-appear-active) {
+  opacity: 1 !important;
+  animation-name: glassZoomIn !important;
+}
+.ant-popover.ant-zoom-big-leave-active {
+  animation-name: glassZoomOut !important;
+}
+.ant-popover.ant-zoom-big-leave-active :is(.ant-popover-inner, .ant-popover-arrow) {
+  animation: glassFadeOut 0.2s ease-in both;
+}
+
+/* Modals */
+.ant-modal:is(.ant-zoom-enter-active, .ant-zoom-appear-active) {
+  opacity: 1 !important;
+  animation-name: glassZoomIn !important;
+}
+.ant-modal.ant-zoom-leave-active {
+  animation-name: glassZoomOut !important;
+}
+.ant-modal.ant-zoom-leave-active .ant-modal-content {
+  animation: glassFadeOut 0.2s ease-in both;
+}
+
+/* ---------------------------------------------------------------------------
+   The dictation progress bar and timer: liquid glass, like the rail pills. The fills are
+   tinted glass with the same specular rim; the timer's dot breathes while it counts.
+   --------------------------------------------------------------------------- */
+.glass-progress,
+.glass-timer {
+  background: rgb(var(--glass-tint) / 0.5);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: var(--lg-inner), var(--lg-drop);
+}
+
+.glass-progress-fill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  max-width: calc(100% - 6px);
+  border-radius: 9999px;
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.glass-progress-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.08) 50%, transparent);
+  pointer-events: none;
+}
+.glass-progress-completion {
+  background: linear-gradient(90deg, rgb(96 165 250 / 0.55), rgb(129 140 248 / 0.6));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 12px -2px rgb(99 102 241 / 0.45);
+}
+.glass-progress-accuracy {
+  background: linear-gradient(90deg, rgb(52 211 153 / 0.6), rgb(16 185 129 / 0.65));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 12px -2px rgb(16 185 129 / 0.45);
+}
+.glass-progress-done {
+  animation: lg-progress-glow 2.4s ease-in-out infinite;
+}
+@keyframes lg-progress-glow {
+  0%, 100% { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 10px -2px rgb(99 102 241 / 0.35); }
+  50% { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0 18px 0 rgb(99 102 241 / 0.6); }
+}
+
+.glass-timer {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  transition: box-shadow 0.4s ease;
+}
+.glass-timer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(var(--glass-highlight) / 0.45), transparent 60%);
+  mix-blend-mode: overlay;
+}
+.glass-timer-running {
+  box-shadow: var(--lg-inner), var(--lg-drop), 0 0 0 1px rgb(var(--lg-halo) / 0.25);
+}
+.glass-timer-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: rgb(16 185 129);
+  box-shadow: 0 0 0 0 rgb(16 185 129 / 0.5);
+  animation: lg-timer-pulse 1.6s ease-out infinite;
+}
+.glass-timer-dot-paused {
+  background: rgb(156 163 175);
+  animation: none;
+}
+@keyframes lg-timer-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(16 185 129 / 0.5); }
+  70% { box-shadow: 0 0 0 6px rgb(16 185 129 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(16 185 129 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-progress-fill { transition: none; }
+  .glass-progress-done,
+  .glass-timer-dot { animation: none; }
+}
