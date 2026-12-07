@@ -2161,17 +2161,18 @@ const VideoMain: React.ForwardRefRenderFunction<
                             <div className="flex-1 mr-4">
                               {revealedSentences.includes(index) ? (
                                 <>
-                                  <p className="text-gray-800 dark:text-gray-200 mb-2">
+                                  <p className="flex flex-wrap gap-1 text-gray-800 dark:text-gray-200 mb-2">
                                     {compareInputWithTranscript(
                                       item.userInput || "",
                                       item.transcript
                                     ).transcriptResult.map(
                                       (word, wordIndex) => (
-                                        <React.Fragment key={wordIndex}>
-                                          <span className={`${GRADE_HIGHLIGHT[word.status]} px-1 py-0.5 rounded`}>
-                                            {word.word}
-                                          </span>{" "}
-                                        </React.Fragment>
+                                        <span
+                                          key={wordIndex}
+                                          className={`${GRADE_HIGHLIGHT[word.status]} px-1 py-0.5 rounded leading-snug`}
+                                        >
+                                          {word.word}
+                                        </span>
                                       )
                                     )}
                                   </p>
