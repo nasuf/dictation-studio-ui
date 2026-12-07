@@ -5,6 +5,7 @@ import {
   BarChartOutlined,
   BookOutlined,
   CheckOutlined,
+  DesktopOutlined,
   GlobalOutlined,
   LoadingOutlined,
   MoonOutlined,
@@ -24,6 +25,7 @@ import { USER_ROLE } from "@/utils/const";
 import { supabase } from "@/utils/supabaseClient";
 import { localStorageCleanup } from "@/utils/util";
 import GlideHighlight from "@/components/GlideHighlight";
+import { THEME_MODES, ThemeMode, useThemeMode } from "@/hooks/useThemeMode";
 
 const COLLAPSED_KEY = "railCollapsed";
 
@@ -36,8 +38,6 @@ const LANGUAGES = [
 ];
 
 interface Props {
-  isDarkMode: boolean;
-  toggleDarkMode: () => void;
   // The user's saved interface language
   language: string;
   showLoginModal: () => void;
@@ -86,9 +86,14 @@ const RailRow = React.forwardRef<
 
 // The desktop navigation: the app's sections at the top, the theme, interface language and
 // account at the bottom. Collapses to a rail of icons.
+const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
+  auto: <DesktopOutlined />,
+  light: <SunOutlined />,
+  dark: <MoonOutlined />,
+};
+const THEME_LABELS: Record<ThemeMode, string> = { auto: "themeAuto", light: "themeLight", dark: "themeDark" };
+
 const AppRail: React.FC<Props> = ({
-  isDarkMode,
-  toggleDarkMode,
   language,
   showLoginModal,
   onCollapsedChange,
@@ -102,6 +107,7 @@ const AppRail: React.FC<Props> = ({
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const authStatus = useSelector((state: RootState) => state.user.authStatus);
   const { toggleLanguage, currentLanguage } = useLanguageToggle();
+  const theme = useThemeMode();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
   const sectionsRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -188,6 +194,26 @@ const AppRail: React.FC<Props> = ({
     })),
   };
 
+  const themeMenu: MenuProps = {
+    selectedKeys: [theme.mode],
+    onClick: ({ key }) => theme.setMode(key as ThemeMode),
+    items: THEME_MODES.map((mode) => ({
+      key: mode,
+      icon: THEME_ICONS[mode],
+      label: (
+        <span className="flex items-center justify-between gap-6">
+          <span>
+            {t(THEME_LABELS[mode])}
+            {mode === "auto" && (
+              <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{t("themeAutoHint")}</span>
+            )}
+          </span>
+          {theme.mode === mode && <CheckOutlined className="text-indigo-500" />}
+        </span>
+      ),
+    })),
+  };
+
   const userMenu: MenuProps = {
     items: [
       { key: "profile", label: t("userProfile"), onClick: () => navigate("/profile/information") },
@@ -262,15 +288,13 @@ const AppRail: React.FC<Props> = ({
 
       <div ref={settingsRef} className="glide-list relative mt-auto flex flex-col gap-1 pt-4">
         <GlideHighlight containerRef={settingsRef} itemSelector=".rail-row" activeSelector='.rail-row[data-active="true"]' />
-        <RailRow
-          icon={isDarkMode ? <MoonOutlined /> : <SunOutlined />}
-          label={t("darkModeLabel")}
-          collapsed={collapsed}
-          onClick={toggleDarkMode}
-          role="switch"
-          aria-checked={isDarkMode}
-          trailing={<span className="rail-switch" data-on={isDarkMode} aria-hidden />}
-        />
+        <Dropdown menu={themeMenu} trigger={["click"]} placement="topLeft" rootClassName="rail-dropdown">
+          <RailRow
+            icon={THEME_ICONS[theme.mode]}
+            label={`${t("theme")}: ${t(THEME_LABELS[theme.mode])}`}
+            collapsed={collapsed}
+          />
+        </Dropdown>
         <Dropdown menu={languageMenu} trigger={["click"]} placement="topLeft" rootClassName="rail-dropdown">
           <RailRow
             icon={<GlobalOutlined />}

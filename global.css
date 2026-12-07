@@ -596,6 +596,10 @@ html, body {
   @apply bg-blue-500 border-blue-500 hover:bg-blue-600 hover:border-blue-600 !important;
 }
 
+.dark .ant-btn-primary.ant-btn-dangerous {
+  @apply bg-red-500 border-red-500 hover:bg-red-600 hover:border-red-600 !important;
+}
+
 .dark .ant-btn-default {
   @apply bg-gray-700 text-white border-gray-600 hover:bg-gray-600 hover:border-gray-500 !important;
 }
@@ -620,27 +624,6 @@ html, body {
   @apply text-gray-400;
 }
 
-.dark .ant-select-dropdown {
-  background-color: #404040 !important;
-  border-color: #525252 !important;
-}
-
-.dark .ant-select-item {
-  color: #fafafa !important;
-}
-
-.dark .ant-select-item-option-content {
-  color: #fafafa !important;
-}
-
-.dark .ant-select-item-option-selected {
-  background-color: #3b82f6 !important;
-  color: white !important;
-}
-
-.dark .ant-select-item-option-active {
-  background-color: #525252 !important;
-}
 
 /* dark mode - antd message */
 .dark .ant-message-notice-content {
@@ -866,23 +849,6 @@ html, body {
   @apply border-blue-500 dark:border-blue-400;
 }
 
-.dark .ant-select-dropdown {
-  background-color: #262626 !important;
-  border-color: #404040 !important;
-}
-
-.dark .ant-select-item-option-content {
-  color: white !important;
-}
-
-.dark .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
-  background-color: #404040 !important;
-}
-
-.dark .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
-  background-color: #3b82f6 !important;
-  color: white !important;
-}
 
 .dark .ant-select-selection-item {
   color: rgba(255, 255, 255, 0.85) !important;
@@ -3951,6 +3917,10 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   color: #e5e5e5;
 }
 
+.dark .ant-select .ant-select-selection-placeholder {
+  color: #8a8a8a !important;
+}
+
 .dark .ant-select .ant-select-selection-item {
   color: #f5f5f5;
 }
@@ -4001,12 +3971,96 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   padding-top: 4px;
 }
 
-.settings-modal .ant-slider-track {
-  background: linear-gradient(90deg, #6366f1, #3b82f6);
+/* Playback speed: a recessed glass groove, a lit glass fill and a drop of liquid glass to drag */
+.settings-modal .ant-slider-horizontal {
+  height: 24px;
+  padding-block: 8px;
+  margin: 6px 11px 10px;
 }
 
-.settings-modal .ant-slider-handle::after {
-  box-shadow: 0 0 0 2px #6366f1 !important;
+.settings-modal .ant-slider-rail {
+  height: 8px;
+  border-radius: 9999px;
+  background: rgb(0 0 0 / 0.06) !important;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.45), 0 1px 0 rgb(255 255 255 / 0.6);
+}
+
+.dark .settings-modal .ant-slider-rail {
+  background: rgb(0 0 0 / 0.32) !important;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+.settings-modal .ant-slider-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.05) 60%),
+    linear-gradient(90deg, rgb(96 165 250 / 0.75), rgb(129 140 248 / 0.85)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 12px -2px rgb(99 102 241 / 0.55);
+}
+
+.settings-modal .ant-slider-handle {
+  top: 1px !important;
+  width: 22px;
+  height: 22px;
+}
+
+.settings-modal .ant-slider-handle::before,
+.settings-modal .ant-slider-handle:is(:hover, :active, :focus)::before {
+  inset: -4px !important;
+  width: 30px !important;
+  height: 30px !important;
+}
+
+.settings-modal .ant-slider-handle::after,
+.settings-modal .ant-slider-handle:is(:hover, :active, :focus)::after {
+  inset: 0 !important;
+  width: 22px !important;
+  height: 22px !important;
+  outline: none !important;
+  background: radial-gradient(circle at 35% 28%, rgb(255 255 255 / 0.98), rgb(255 255 255 / 0.62) 55%, rgb(255 255 255 / 0.4));
+  backdrop-filter: blur(8px) saturate(200%);
+  -webkit-backdrop-filter: blur(8px) saturate(200%);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 4px 12px -2px rgb(30 27 75 / 0.4), inset 0 1px 0 rgb(255 255 255),
+    inset 0 -2px 5px rgb(99 102 241 / 0.18) !important;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+}
+
+.settings-modal .ant-slider-handle:is(:hover, :focus-visible)::after {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 0 0 5px rgb(129 140 248 / 0.22), 0 6px 16px -2px rgb(30 27 75 / 0.45),
+    inset 0 1px 0 rgb(255 255 255), inset 0 -2px 5px rgb(99 102 241 / 0.18) !important;
+}
+
+.settings-modal .ant-slider-handle:active::after,
+.settings-modal .ant-slider-handle-dragging::after {
+  transform: scale(1.2, 1.05);
+}
+
+/* The value bubble above the handle */
+.ant-slider-tooltip .ant-tooltip-inner,
+.dark .ant-slider-tooltip .ant-tooltip-inner {
+  min-height: 0;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #3730a3 !important;
+  background: rgb(var(--glass-tint) / 0.78) !important;
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha)) !important;
+  box-shadow: var(--lg-inner), var(--lg-drop) !important;
+}
+
+.dark .ant-slider-tooltip .ant-tooltip-inner {
+  color: #e0e7ff !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-modal .ant-slider-handle::after {
+    transition: none;
+    transform: none !important;
+  }
 }
 
 /* Round playback buttons under the player */
@@ -4997,4 +5051,10 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   .glass-progress-fill { transition: none; }
   .glass-progress-done,
   .glass-timer-dot { animation: none; }
+}
+
+/* Progress page: channel rows without links sit like the dictation sider's linked rows */
+.modern-sider .ant-menu-item.modern-menu-item-sider.sider-video-item.no-link {
+  padding: 0 10px !important;
+  min-height: 52px !important;
 }

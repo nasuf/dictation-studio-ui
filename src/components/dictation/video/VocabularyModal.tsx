@@ -194,7 +194,13 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
       {entries.length === 0 ? (
         <Empty
           description={
-            context?.insights ? t("vocabularyEmpty") : t("vocabularyUnavailable")
+            <span className="block max-w-md mx-auto">
+              {!answered
+                ? t("vocabularyNotStarted")
+                : context?.insights
+                ? t("vocabularyEmpty")
+                : t("vocabularyUnavailable")}
+            </span>
           }
         />
       ) : (

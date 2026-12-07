@@ -4,8 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { RootState } from "@/redux/store";
 import { api } from "@/api/api";
 import { useTranslation } from "react-i18next";
-import { message, Modal, Switch } from "antd";
-import { MoonOutlined, SunOutlined } from "@ant-design/icons";
+import { message, Modal } from "antd";
 import CalendarHeatmap from "react-calendar-heatmap";
 import "react-calendar-heatmap/dist/styles.css";
 import { subYears, format } from "date-fns";
@@ -17,16 +16,11 @@ import { formatTimestamp, localStorageCleanup } from "../../utils/util";
 import { clearUser, setLanguage, setUser } from "@/redux/userSlice";
 import { supabase } from "@/utils/supabaseClient";
 import { useLanguageToggle } from "@/hooks/useLanguageToggle";
+import { THEME_MODES, useThemeMode } from "@/hooks/useThemeMode";
 
-interface InformationProps {
-  isDarkMode?: boolean;
-  toggleDarkMode?: () => void;
-}
+const THEME_LABELS = { auto: "themeAuto", light: "themeLight", dark: "themeDark" } as const;
 
-const Information: React.FC<InformationProps> = ({
-  isDarkMode,
-  toggleDarkMode,
-}) => {
+const Information: React.FC = () => {
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -38,25 +32,7 @@ const Information: React.FC<InformationProps> = ({
   const { t } = useTranslation();
   const { toggleLanguage, currentLanguage } = useLanguageToggle();
 
-  // Check if dark mode props are provided, otherwise use local state
-  const [localDarkMode, setLocalDarkMode] = useState(() => {
-    if (isDarkMode !== undefined) return isDarkMode;
-    return document.documentElement.classList.contains("dark");
-  });
-
-  const isLocalDarkMode = isDarkMode !== undefined ? isDarkMode : localDarkMode;
-  const handleToggleDarkMode =
-    toggleDarkMode ||
-    (() => {
-      const newDarkMode = !localDarkMode;
-      setLocalDarkMode(newDarkMode);
-      if (newDarkMode) {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
-      }
-      localStorage.setItem("darkMode", JSON.stringify(newDarkMode));
-    });
+  const theme = useThemeMode();
 
   // Scroll state for dynamic header
   const [headerHeight, setHeaderHeight] = useState(120);
@@ -992,7 +968,7 @@ const Information: React.FC<InformationProps> = ({
                 <div className="flex items-center">
                   <div className="w-8 h-8 mr-3 flex items-center justify-center bg-blue-100/70 dark:bg-blue-900/30 rounded-lg">
                     <div className="w-4 h-4 text-blue-600 dark:text-blue-400">
-                      {isLocalDarkMode ? (
+                      {theme.isDark ? (
                         <svg
                           className="w-4 h-4"
                           fill="none"
@@ -1029,17 +1005,27 @@ const Information: React.FC<InformationProps> = ({
                     </div>
                   </div>
                 </div>
-                <Switch
-                  checked={isLocalDarkMode}
-                  onChange={handleToggleDarkMode}
-                  checkedChildren={
-                    <MoonOutlined style={{ fontSize: "12px" }} />
-                  }
-                  unCheckedChildren={
-                    <SunOutlined style={{ fontSize: "12px" }} />
-                  }
-                  className="bg-gray-300 dark:bg-gray-600"
-                />
+                <div className="glass-segmented">
+                  {THEME_MODES.map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => theme.setMode(mode)}
+                      className="glass-segmented-item !px-3 !py-1 text-xs"
+                      data-active={theme.mode === mode}
+                      title={mode === "auto" ? t("themeAutoHint") : undefined}
+                    >
+                      {theme.mode === mode && (
+                        <motion.span
+                          layoutId="profile-theme"
+                          transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                          className="glass-segmented-pill"
+                        />
+                      )}
+                      <span className="relative">{t(THEME_LABELS[mode])}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

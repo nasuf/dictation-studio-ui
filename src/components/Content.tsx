@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Dropdown, Layout, message } from "antd";
+import { Dropdown, Layout, message, Modal } from "antd";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
   CloudUploadOutlined,
@@ -59,8 +59,6 @@ interface AppContentProps {
   siderCollapsed?: boolean;
   setSiderCollapsed?: (collapsed: boolean) => void;
   isMobile?: boolean;
-  isDarkMode?: boolean;
-  toggleDarkMode?: () => void;
   // The user's saved interface language
   language?: string;
 }
@@ -69,8 +67,6 @@ const AppContent: React.FC<AppContentProps> = ({
   siderCollapsed: propSiderCollapsed,
   setSiderCollapsed: propSetSiderCollapsed,
   isMobile: propIsMobile,
-  isDarkMode = false,
-  toggleDarkMode = () => {},
   language = DEFAULT_LANGUAGE,
 }) => {
   const location = useLocation();
@@ -339,9 +335,17 @@ const AppContent: React.FC<AppContentProps> = ({
   };
 
   const handleResetProgress = () => {
-    if (videoMainRef.current) {
-      videoMainRef.current.resetProgress();
-    }
+    if (!videoMainRef.current) return;
+    Modal.confirm({
+      title: t("resetProgress"),
+      content: t("resetProgressConfirm"),
+      okText: t("resetProgress"),
+      cancelText: t("cancel"),
+      okButtonProps: { danger: true },
+      onOk() {
+        videoMainRef.current?.resetProgress();
+      },
+    });
   };
 
   const showVocabularyModal = () => {
@@ -468,8 +472,6 @@ const AppContent: React.FC<AppContentProps> = ({
     <div className="h-full flex overflow-hidden">
       <div className="hidden md:flex relative z-10 h-full">
         <AppRail
-          isDarkMode={isDarkMode}
-          toggleDarkMode={toggleDarkMode}
           language={language}
           showLoginModal={() => dispatch(setIsLoginModalVisible(true))}
           compact={isVideoPage || isProfilePage}

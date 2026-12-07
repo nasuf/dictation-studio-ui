@@ -20,6 +20,7 @@ import { supabase } from "@/utils/supabaseClient";
 import PaymentSuccess from "@/components/PaymentSuccess";
 import MobileBottomNavigation from "@/components/MobileBottomNavigation";
 import MobileLoginPage from "@/components/MobileLoginPage";
+import { useThemeMode } from "@/hooks/useThemeMode";
 
 const { Content } = Layout;
 
@@ -29,10 +30,7 @@ const App: React.FC = () => {
   );
   const dispatch = useDispatch();
   const { t } = useTranslation();
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    const savedMode = localStorage.getItem("darkMode");
-    return savedMode ? JSON.parse(savedMode) : false;
-  });
+  const { isDark: isDarkMode } = useThemeMode();
   const language = useSelector(
     (state: RootState) => state.user.userInfo?.language ?? DEFAULT_LANGUAGE
   );
@@ -55,17 +53,8 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("darkMode", JSON.stringify(isDarkMode));
-    if (isDarkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
+    document.documentElement.classList.toggle("dark", isDarkMode);
   }, [isDarkMode]);
-
-  const toggleDarkMode = () => {
-    setIsDarkMode(!isDarkMode);
-  };
 
   // Access token of the Supabase session we last exchanged for our own JWT
   const syncedSessionTokenRef = useRef<string | null>(null);
@@ -156,8 +145,6 @@ const App: React.FC = () => {
                   siderCollapsed={siderCollapsed}
                   setSiderCollapsed={setSiderCollapsed}
                   isMobile={isMobile}
-                  isDarkMode={isDarkMode}
-                  toggleDarkMode={toggleDarkMode}
                   language={language}
                 />
               </Content>

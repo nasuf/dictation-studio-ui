@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Layout, Menu, Empty } from "antd";
 import { api } from "@/api/api";
 import {
@@ -8,6 +8,8 @@ import {
 import VideoCard from "@/components/dictation/video/VideoCard";
 import { ProgressData } from "@/utils/type";
 import { useTranslation } from "react-i18next";
+import GlideHighlight from "@/components/GlideHighlight";
+import ScrollingText from "@/components/ScrollingText";
 
 const { Content, Sider } = Layout;
 
@@ -19,6 +21,7 @@ const UserProgress: React.FC = () => {
   );
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const fetchAllProgress = async () => {
@@ -86,13 +89,24 @@ const UserProgress: React.FC = () => {
           <Sider
             className="modern-sider"
             width={200}
+            // The selected row's glow may spill past the sider's edge, as on the dictation pages
             style={{
-              overflow: "hidden",
+              overflow: "visible",
               height: "100%",
             }}
           >
-            {/* Background Pattern */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar relative z-10" style={{ height: 'calc(100% - 2rem)', padding: '1rem 0' }}>
+            {/* Pulled out by its own padding: a scrolling box clips at its edge, and the selected
+                row's glow needs room on the left */}
+            <div
+              ref={menuRef}
+              className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar relative z-10 -ml-6"
+              style={{ height: "calc(100% - 2rem)", padding: "1rem 0 1rem 1.5rem" }}
+            >
+              <GlideHighlight
+                containerRef={menuRef}
+                itemSelector="li.ant-menu-item"
+                activeSelector="li.ant-menu-item-selected"
+              />
               <Menu
                 mode="inline"
                 selectedKeys={[selectedChannel || ""]}
@@ -101,13 +115,16 @@ const UserProgress: React.FC = () => {
                   border: "none",
                   minHeight: "auto",
                 }}
-                className="bg-transparent"
+                className="sider-menu glide-list bg-transparent"
+                theme="light"
                 onSelect={({ key }) => setSelectedChannel(key)}
               >
                 {channels.map((channelId) => (
-                  <Menu.Item key={channelId} className="modern-menu-item-sider no-link">
-                    {allProgress.find((item) => item.channelId === channelId)
-                      ?.channelName || channelId}
+                  <Menu.Item key={channelId} className="modern-menu-item-sider sider-video-item no-link">
+                    <ScrollingText
+                      text={allProgress.find((item) => item.channelId === channelId)?.channelName || channelId}
+                      className="flex-1 min-w-0"
+                    />
                   </Menu.Item>
                 ))}
               </Menu>

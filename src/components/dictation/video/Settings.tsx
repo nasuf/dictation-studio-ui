@@ -78,7 +78,7 @@ const Settings: React.FC<SettingsProps> = ({
           step={0.1}
           value={playbackSpeed}
           onChange={handleSpeedChange}
-          tooltip={{ formatter: (value) => `${value}x` }}
+          tooltip={{ formatter: (value) => `${value}x`, arrow: false }}
         />
         <div className="flex justify-between text-xs text-gray-400 dark:text-gray-500 -mt-1">
           <span>0.5x</span>
