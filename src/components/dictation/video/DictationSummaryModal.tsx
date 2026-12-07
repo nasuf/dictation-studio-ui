@@ -253,7 +253,11 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
           <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100 mb-2">{t("weakPointsTitle")}</h3>
           {analysis.weakPoints.length === 0 ? (
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              {analysis.answered > 0 ? t("weakPointsNone") : t("summaryNothingAnswered")}
+              {analysis.answered === 0
+                ? t("summaryNothingAnswered")
+                : analysis.wrong.length > 0
+                ? t("weakPointsUncategorized")
+                : t("weakPointsNone")}
             </p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
