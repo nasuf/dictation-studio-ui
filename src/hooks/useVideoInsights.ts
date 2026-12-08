@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import { VideoInsights } from "@/utils/type";
 
-// While the first viewer's generation fills in, check again this often
-const POLL_MS = 4000;
+// While the first viewer's generation fills in, check again this often (the overview takes a few
+// seconds, each batch of sentences about ten)
+const POLL_MS = 1500;
 
 // The video's AI insights in the interface language, loaded once per video and language and shared by
 // the overview popover and the per-sentence analysis buttons. The first viewer of a video starts the
