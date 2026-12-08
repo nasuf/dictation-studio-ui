@@ -194,6 +194,8 @@ const Information: React.FC = () => {
     { label: "English", value: "en" },
     { label: "简体中文", value: "zh" },
     { label: "繁體中文", value: "zhTraditional" },
+    { label: "日本語", value: "ja" },
+    { label: "한국어", value: "ko" },
   ];
 
   const formatDuration = (seconds: number): string => {

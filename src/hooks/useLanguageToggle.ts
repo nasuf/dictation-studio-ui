@@ -1,9 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useState, useCallback } from "react";
 
-// The interface languages offered for now. Japanese and Korean are hidden until the AI analysis
-// speaks them too; an account saved with one of them shows English.
-export const UI_LANGUAGES = ["en", "zh", "zhTraditional"];
+// The interface languages offered. An account saved with anything else shows English.
+export const UI_LANGUAGES = ["en", "zh", "zhTraditional", "ja", "ko"];
 
 export const supportedUiLanguage = (lang: string) => (UI_LANGUAGES.includes(lang) ? lang : "en");
 
