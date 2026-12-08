@@ -259,7 +259,6 @@ const enTranslations = {
   homePageDescription:
     "Improve your foreign language listening with daily dictation exercises.",
   startDictation: "Start Dictation",
-  homeEyebrow: "Video dictation · AI listening coach",
   selectAll: "Select All",
   filterPrepositions: "Remove Prepositions",
   filterPronouns: "Remove Pronouns",
@@ -1039,7 +1038,6 @@ const zhTranslations = {
   dictationProgress: "听写进度",
   homePageDescription: "通过每日听写练习提高您的英语听力。",
   startDictation: "开始听写",
-  homeEyebrow: "视频听写 · AI 听力教练",
   selectAll: "全选",
   filterPrepositions: "移除介词",
   filterPronouns: "移除代词",
@@ -1782,7 +1780,6 @@ const zhTraditionalTranslations = {
   dictationProgress: "聽寫的進度",
   homePageDescription: "通過每日聽寫練習提高您的英語聽力和書寫能力。",
   startDictation: "開始聽寫",
-  homeEyebrow: "影片聽寫 · AI 聽力教練",
   selectAll: "全選",
   filterPrepositions: "移除介詞",
   filterPronouns: "移除代詞",
@@ -2534,7 +2531,6 @@ const jaTranslations = {
   homePageDescription:
     "毎日の聞き取り練習で英語の聞き取りと書き取りの能力を向上させましょう。",
   startDictation: "聞き取りを開始",
-  homeEyebrow: "動画ディクテーション · AI リスニングコーチ",
   selectAll: "全て選択",
   filterPrepositions: "前置詞を除外",
   filterPronouns: "代名詞を除外",
@@ -3199,7 +3195,6 @@ const koTranslations = {
   homePageDescription:
     "매일 듣기 연습을 통해 영어 듣기와 쓰기 능력을 향상하세요.",
   startDictation: "듣기 시작",
-  homeEyebrow: "영상 받아쓰기 · AI 듣기 코치",
   selectAll: "전체 선택",
   filterPrepositions: "전치사 제외",
   filterPronouns: "대명사 제외",
