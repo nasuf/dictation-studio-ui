@@ -51,6 +51,7 @@ import AdminScope from "@/components/admin/AdminScope";
 import UserVideoErrorReports from "@/components/profile/VideoErrorReports";
 import Reward from "@/components/profile/Reward";
 import RandomVideoModal from "@/components/RandomVideoModal";
+import SignInGate from "@/components/dictation/video/SignInGate";
 
 const DEFAULT_SHORTCUTS = { repeat: "Tab", prev: "ControlLeft", next: "Enter" };
 
@@ -143,6 +144,10 @@ const AppContent: React.FC<AppContentProps> = ({
 
   // 从Redux中获取用户信息
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  // Signed-out visitors may browse the video lists; opening a video asks them to sign in
+  const isSignedOut = useSelector((state: RootState) => state.user.authStatus === "anonymous");
+  const openRandomVideo = () =>
+    isSignedOut ? dispatch(setIsLoginModalVisible(true)) : setIsRandomVideoModalVisible(true);
   // The settings modal reads these straight from the store: values read through the video's
   // ref during this render are one change behind
   const dictationConfig = userInfo?.dictation_config;
@@ -503,7 +508,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 {languageDropdown("glass-btn !px-3 !py-1 !text-xs gap-1.5")}
                 {/* 移动端随机视频按钮 - 只显示图标 */}
                 <button
-                  onClick={() => setIsRandomVideoModalVisible(true)}
+                  onClick={openRandomVideo}
                   className="glass-btn glass-btn-accent !p-2"
                   title={t("randomDictation")}
                 >
@@ -544,7 +549,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 {languageDropdown("glass-btn !h-[38px] !py-0 min-w-[150px] justify-between gap-3")}
                 {/* 随机视频按钮 */}
                 <button
-                  onClick={() => setIsRandomVideoModalVisible(true)}
+                  onClick={openRandomVideo}
                   className="group glass-btn glass-btn-accent !h-[38px] !py-0"
                   title={t("randomDictation")}
                 >
@@ -617,7 +622,7 @@ const AppContent: React.FC<AppContentProps> = ({
               </div>
             )}
 
-            {isVideoPage && (
+            {isVideoPage && !isSignedOut && (
               <div className="flex flex-row gap-1 md:gap-4 w-auto button-container">
                 {/* Mobile: Icon-only buttons, Desktop: Full buttons */}
                 <button
@@ -730,7 +735,13 @@ const AppContent: React.FC<AppContentProps> = ({
               />
               <Route
                 path="/dictation/video/:channelId/:videoId"
-                element={<VideoMain ref={videoMainRef} onComplete={() => {}} onSummaryStateChange={setSummaryState} />}
+                element={
+                  isSignedOut ? (
+                    <SignInGate />
+                  ) : (
+                    <VideoMain ref={videoMainRef} onComplete={() => {}} onSummaryStateChange={setSummaryState} />
+                  )
+                }
               />
               <Route
                 path="/dictation/word"

@@ -141,8 +141,15 @@ export const api = {
     axiosInstance.get(
       `/user/progress?channelId=${channelId}&videoId=${videoId}`
     ),
-  getChannelProgress: (channelId: string) =>
-    axiosInstance.get(`/user/progress/channel?channelId=${channelId}`),
+  // Signed-out visitors browse without progress: no token, or one that has expired, gives none
+  // rather than failing the video list
+  getChannelProgress: (channelId: string) => {
+    const none = { data: { channelId, progress: {} as Record<string, number> } };
+    if (!localStorage.getItem(JWT_ACCESS_TOKEN_KEY)) return Promise.resolve(none);
+    return axiosInstance
+      .get(`/user/progress/channel?channelId=${channelId}`)
+      .catch((error) => (error?.response?.status === 401 ? none : Promise.reject(error)));
+  },
 
   getAllUsers: () => axiosInstance.get("/user/all"),
   getUserProgressByEmail: (userEmail: string) =>

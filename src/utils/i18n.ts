@@ -259,6 +259,7 @@ const enTranslations = {
   homePageDescription:
     "Improve your foreign language listening with daily dictation exercises.",
   startDictation: "Start Dictation",
+  signInToDictate: "Sign in to dictate this video. Browsing stays free.",
   homeBrowseFirst: "Browse videos first",
   selectAll: "Select All",
   filterPrepositions: "Remove Prepositions",
@@ -1039,6 +1040,7 @@ const zhTranslations = {
   dictationProgress: "听写进度",
   homePageDescription: "通过每日听写练习提高您的英语听力。",
   startDictation: "开始听写",
+  signInToDictate: "登录后即可听写这个视频，浏览无需登录。",
   homeBrowseFirst: "先看看视频",
   selectAll: "全选",
   filterPrepositions: "移除介词",
@@ -1782,6 +1784,7 @@ const zhTraditionalTranslations = {
   dictationProgress: "聽寫的進度",
   homePageDescription: "通過每日聽寫練習提高您的英語聽力和書寫能力。",
   startDictation: "開始聽寫",
+  signInToDictate: "登入後即可聽寫這個影片，瀏覽無需登入。",
   homeBrowseFirst: "先看看影片",
   selectAll: "全選",
   filterPrepositions: "移除介詞",
@@ -2534,6 +2537,7 @@ const jaTranslations = {
   homePageDescription:
     "毎日の聞き取り練習で英語の聞き取りと書き取りの能力を向上させましょう。",
   startDictation: "聞き取りを開始",
+  signInToDictate: "この動画を書き取るにはログインしてください。閲覧はログイン不要です。",
   homeBrowseFirst: "まず動画を見る",
   selectAll: "全て選択",
   filterPrepositions: "前置詞を除外",
@@ -3199,6 +3203,7 @@ const koTranslations = {
   homePageDescription:
     "매일 듣기 연습을 통해 영어 듣기와 쓰기 능력을 향상하세요.",
   startDictation: "듣기 시작",
+  signInToDictate: "이 영상을 받아쓰려면 로그인하세요. 둘러보기는 로그인 없이 가능합니다.",
   homeBrowseFirst: "먼저 영상 둘러보기",
   selectAll: "전체 선택",
   filterPrepositions: "전치사 제외",
