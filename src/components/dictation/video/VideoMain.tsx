@@ -51,6 +51,8 @@ import { useVoiceInput } from "@/hooks/useVoiceInput";
 
 const VOICE_AUTO_KEY = "voiceInputAuto";
 import { useVideoInsights } from "@/hooks/useVideoInsights";
+import { useChannel } from "@/hooks/useChannel";
+import ChannelBadge from "./ChannelBadge";
 import { VideoInsights } from "@/utils/type";
 import {
   SentenceInsightButton,
@@ -189,6 +191,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   const activeRepeatTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const playbackSessionIdRef = useRef<number>(0);
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  const channel = useChannel(channelId);
   // The video's difficulty level, from the channel's video list (loaded by the sidebar)
   const videoDifficulty = useSelector(
     (state: RootState) =>
@@ -1669,6 +1672,11 @@ const VideoMain: React.ForwardRefRenderFunction<
 
           {/* Video Player with Controls */}
           <div className="px-4 pt-3">
+            {channel && (
+              <div className="mb-2">
+                <ChannelBadge channel={channel} />
+              </div>
+            )}
             <div className="relative">
               {channelId && videoId && !isLoadingTranscript && (
                 <InsightsPanel
@@ -2009,7 +2017,9 @@ const VideoMain: React.ForwardRefRenderFunction<
                 )}
 
               {videoTitle && (
-                <div className="flex-shrink-0 w-full flex items-center justify-center gap-2.5 min-w-0">
+                <div className="flex-shrink-0 w-full flex flex-col items-center gap-1.5 min-w-0">
+                {channel && <ChannelBadge channel={channel} />}
+                <div className="w-full flex items-center justify-center gap-2.5 min-w-0">
                   <h1 className="min-w-0 text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200">
                     <ScrollingText text={videoTitle} />
                   </h1>
@@ -2022,6 +2032,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                       {t("difficultyLevel", { level: videoDifficulty })}
                     </span>
                   )}
+                </div>
                 </div>
               )}
 
