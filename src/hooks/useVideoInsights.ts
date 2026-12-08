@@ -1,25 +1,41 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import { VideoInsights } from "@/utils/type";
 
-// The video's AI insights, loaded once per video and shared by the overview popover
-// and the per-sentence analysis buttons.
+// While the first viewer's generation fills in, check again this often
+const POLL_MS = 4000;
+
+// The video's AI insights in the interface language, loaded once per video and language and shared by
+// the overview popover and the per-sentence analysis buttons. The first viewer of a video starts the
+// generation; this keeps polling until it is done, showing what has come back so far.
 export function useVideoInsights(channelId?: string, videoId?: string, enabled = true) {
+  const { i18n } = useTranslation();
+  const lang = i18n.language;
   const [insights, setInsights] = useState<VideoInsights | null>(null);
 
   useEffect(() => {
     setInsights(null);
     if (!channelId || !videoId || !enabled) return;
     let cancelled = false;
-    api
-      .getVideoInsights(channelId, videoId)
-      .then((response) => !cancelled && setInsights(response.data))
-      .catch(() => !cancelled && setInsights(null));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = () =>
+      api
+        .getVideoInsights(channelId, videoId, lang)
+        .then((response) => {
+          if (cancelled) return;
+          setInsights(response.data);
+          if (response.data?.status === "generating") timer = setTimeout(load, POLL_MS);
+        })
+        .catch(() => !cancelled && setInsights(null));
+    load();
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [channelId, videoId, enabled]);
+  }, [channelId, videoId, enabled, lang]);
 
-  const ready = insights?.status === "ready" && insights.access ? insights : null;
-  return { insights: ready, setInsights };
+  const shown =
+    (insights?.status === "ready" || insights?.status === "generating") && insights.access ? insights : null;
+  return { insights: shown, setInsights };
 }

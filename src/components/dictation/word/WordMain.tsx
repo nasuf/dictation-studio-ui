@@ -33,7 +33,7 @@ export const Word: React.FC<WordProps> = ({
   onWordsToDeleteChange,
   shouldReset,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   // 从Redux获取用户信息和结构化的missed_words数据
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
@@ -75,13 +75,13 @@ export const Word: React.FC<WordProps> = ({
     }
     let cancelled = false;
     api
-      .getWordGlossary(allWords)
+      .getWordGlossary(allWords, i18n.language)
       .then((response) => !cancelled && setGlossary(response.data))
       .catch((error) => console.error("Error loading word meanings:", error));
     return () => {
       cancelled = true;
     };
-  }, [allWords, userInfo]);
+  }, [allWords, userInfo, i18n.language]);
 
   const userInputRef = useRef<InputRef>(null);
   const [wordsToDelete, setWordsToDelete] = useState<Set<string>>(new Set());
@@ -218,7 +218,7 @@ export const Word: React.FC<WordProps> = ({
                           {glossary.entries[word].pos}
                         </span>
                       )}
-                      {glossary.entries[word].meaning_zh}
+                      {glossary.entries[word].meaning}
                     </div>
                   ) : (
                     glossary?.locked.includes(word) && (

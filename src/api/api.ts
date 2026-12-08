@@ -256,16 +256,18 @@ export const api = {
   },
 
   // AI video insights
-  getVideoInsights: (channelId: string, videoId: string) =>
-    axiosInstance.get(`/ai/insights/${channelId}/${videoId}`),
-  unlockVideoOverview: (channelId: string, videoId: string) =>
-    axiosInstance.post(`/ai/insights/${channelId}/${videoId}/unlock-overview`),
+  // lang is the interface language: it picks the language the explanations are written in
+  getVideoInsights: (channelId: string, videoId: string, lang: string) =>
+    axiosInstance.get(`/ai/insights/${channelId}/${videoId}`, { params: { lang } }),
+  unlockVideoOverview: (channelId: string, videoId: string, lang: string) =>
+    axiosInstance.post(`/ai/insights/${channelId}/${videoId}/unlock-overview`, null, { params: { lang } }),
   getAiAccess: () => axiosInstance.get("/ai/access"),
   // A short-lived DashScope token for one voice-input answer (counts one use)
   getVoiceToken: () => axiosInstance.post("/ai/voice-token"),
   // The voice-input quota as it stands (uses none)
   getVoiceQuota: () => axiosInstance.get("/ai/voice-quota"),
-  getWordGlossary: (words: string[]) => axiosInstance.post("/ai/glossary", { words }),
+  getWordGlossary: (words: string[], lang: string) =>
+    axiosInstance.post("/ai/glossary", { words }, { params: { lang } }),
   // The AI-written review of one attempt, in the interface language (counts one use)
   getDictationSummary: (
     channelId: string,

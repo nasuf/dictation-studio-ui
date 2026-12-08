@@ -251,25 +251,26 @@ export interface InsightWord {
   pos?: string;
   ipa?: string;
   reading?: string;
-  meaning_zh: string;
+  meaning: string;
 }
 
 export interface SentenceInsight {
-  translation_zh: string;
+  translation: string;
   words: InsightWord[];
-  note_zh: string;
+  note: string;
 }
 
 export interface VideoOverview {
-  summary_zh: string;
+  summary: string;
   topics?: string[];
-  key_vocabulary?: { word: string; meaning_zh: string; example?: string }[];
-  difficulty?: { cefr?: string; jlpt?: string; reason_zh?: string };
-  listening_tips_zh?: string[];
+  key_vocabulary?: { word: string; meaning: string; example?: string }[];
+  difficulty?: { cefr?: string; jlpt?: string; reason?: string };
+  listening_tips?: string[];
 }
 
 export interface VideoInsights {
-  status: "ready" | "unavailable";
+  // generating: the first viewer started it and it fills in batch by batch, so poll again
+  status: "ready" | "generating" | "failed" | "unavailable";
   access?: {
     full: boolean;
     overview: { allowed: boolean; used: number; limit: number };
@@ -280,6 +281,8 @@ export interface VideoInsights {
   // One entry per transcript sentence; null when hidden by the trial or not generated
   sentences?: (SentenceInsight | null)[];
   language?: string;
+  // The language the explanations are written in
+  outputLanguage?: "zh" | "en";
 }
 
 // A plan the user can buy, from GET /payment/zpay/products
@@ -299,7 +302,7 @@ export interface GlossaryEntry {
   pos?: string;
   ipa?: string;
   reading?: string;
-  meaning_zh: string;
+  meaning: string;
 }
 
 export interface WordGlossary {

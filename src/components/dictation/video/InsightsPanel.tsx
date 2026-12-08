@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, Tag } from "antd";
-import { CloseOutlined, CrownOutlined, LockOutlined, RobotOutlined } from "@ant-design/icons";
+import { CloseOutlined, CrownOutlined, LoadingOutlined, LockOutlined, RobotOutlined } from "@ant-design/icons";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -72,7 +72,7 @@ export const QuotaDots: React.FC<{ used: number; limit: number }> = ({ used, lim
 // The video overview as a popover floating over the top-left corner of the video.
 // Place it inside a `relative` wrapper around the player.
 const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insights, onChange }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const reduceMotion = useReducedMotion();
   const [unlocking, setUnlocking] = useState(false);
   const [open, setOpen] = useState(false);
@@ -101,7 +101,7 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insig
   const unlockOverview = async () => {
     setUnlocking(true);
     try {
-      const response = await api.unlockVideoOverview(channelId, videoId);
+      const response = await api.unlockVideoOverview(channelId, videoId, i18n.language);
       onChange(response.data);
     } catch (error: any) {
       if (error.response?.status === 403 && error.response.data?.access) {
@@ -120,32 +120,39 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insig
   const body = overview ? (
     <motion.div className="space-y-2" initial="hidden" animate="show" transition={{ staggerChildren: 0.05, delayChildren: 0.1 }}>
       <motion.p variants={item} className="leading-relaxed">
-        {overview.summary_zh}
+        {overview.summary}
       </motion.p>
       {overview.difficulty && (
         <motion.p variants={item} className="text-gray-600 dark:text-gray-400">
           <Tag color="purple">{overview.difficulty.cefr || overview.difficulty.jlpt}</Tag>
-          {overview.difficulty.reason_zh}
+          {overview.difficulty.reason}
         </motion.p>
       )}
       {overview.key_vocabulary?.map((v) => (
         <motion.div key={v.word} variants={item} className="rounded-lg bg-purple-100/70 dark:bg-purple-900/40 px-2.5 py-1.5">
           <span className="font-semibold text-purple-800 dark:text-purple-200">{v.word}</span>
-          <span className="ml-1.5">{v.meaning_zh}</span>
+          <span className="ml-1.5">{v.meaning}</span>
         </motion.div>
       ))}
-      {!!overview.listening_tips_zh?.length && (
+      {!!overview.listening_tips?.length && (
         <motion.div variants={item}>
           <p className="font-medium text-purple-700 dark:text-purple-300">{t("aiListeningTips")}</p>
           <ul className="list-disc pl-5 space-y-1">
-            {overview.listening_tips_zh.map((tip) => (
+            {overview.listening_tips.map((tip) => (
               <li key={tip}>{tip}</li>
             ))}
           </ul>
         </motion.div>
       )}
     </motion.div>
-  ) : access.overview.allowed ? null : (
+  ) : access.overview.allowed ? (
+    insights.status === "generating" && (
+      <p className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+        <LoadingOutlined className="text-purple-500" />
+        {t("aiGenerating")}
+      </p>
+    )
+  ) : (
     <div className="space-y-3">
       <p className="leading-relaxed text-gray-600 dark:text-gray-400">
         {access.overview.used < access.overview.limit

@@ -26,7 +26,7 @@ const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu, "
 
 interface Entry {
   word: string;
-  meaning_zh: string;
+  meaning: string;
   ipa?: string;
   reading?: string;
   pos?: string;
@@ -72,18 +72,18 @@ const collect = ({ insights, sentences }: VocabularyContext): Entry[] => {
   };
   insights?.overview?.key_vocabulary?.forEach((v) => {
     const sentence = sentenceOf(v.word);
-    if (sentence !== undefined) add({ word: v.word, meaning_zh: v.meaning_zh, key: true, sentence });
+    if (sentence !== undefined) add({ word: v.word, meaning: v.meaning, key: true, sentence });
   });
   insights?.sentences?.forEach((sentence, index) => {
     if (!answered(index)) return;
     sentence?.words.forEach((w) =>
-      add({ word: w.word, meaning_zh: w.meaning_zh, ipa: w.ipa, reading: w.reading, pos: w.pos, key: false, sentence: index })
+      add({ word: w.word, meaning: w.meaning, ipa: w.ipa, reading: w.reading, pos: w.pos, key: false, sentence: index })
     );
   });
   // Words the user missed that the AI didn't explain still belong in the list
   sentences.forEach((sentence, index) =>
     sentence.missed.forEach((word) => {
-      if (!FUNCTION_WORDS.has(bare(word))) add({ word, meaning_zh: "", key: false, sentence: index });
+      if (!FUNCTION_WORDS.has(bare(word))) add({ word, meaning: "", key: false, sentence: index });
     })
   );
   const list = [...entries.values()];
@@ -101,7 +101,7 @@ interface Props {
 // sentence analyses, with the ones the user's own answers missed marked. Words can be ticked
 // and saved to the notebook.
 const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dispatch = useDispatch();
   const reduceMotion = useReducedMotion();
   const [filter, setFilter] = useState<Filter>("key");
@@ -119,13 +119,13 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
   // covers every word explained anywhere in the library.
   const [glossary, setGlossary] = useState<Record<string, GlossaryEntry>>({});
   const [lockedWords, setLockedWords] = useState<string[]>([]);
-  const unexplained = entries.filter((entry) => !entry.meaning_zh).map((entry) => entry.word);
+  const unexplained = entries.filter((entry) => !entry.meaning).map((entry) => entry.word);
   const missingKey = unexplained.join(" ");
   useEffect(() => {
     if (!visible || !missingKey) return;
     let cancelled = false;
     api
-      .getWordGlossary(missingKey.split(" "))
+      .getWordGlossary(missingKey.split(" "), i18n.language)
       .then((response) => {
         if (cancelled) return;
         setGlossary(response.data.entries ?? {});
@@ -135,12 +135,12 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
     return () => {
       cancelled = true;
     };
-  }, [visible, missingKey]);
+  }, [visible, missingKey, i18n.language]);
   const explain = (entry: Entry) => {
-    if (entry.meaning_zh) return entry;
+    if (entry.meaning) return entry;
     const found = glossary[entry.word];
     if (!found) return entry;
-    return { ...entry, meaning_zh: found.meaning_zh, ipa: entry.ipa ?? found.ipa, pos: entry.pos ?? found.pos };
+    return { ...entry, meaning: found.meaning, ipa: entry.ipa ?? found.ipa, pos: entry.pos ?? found.pos };
   };
   const answered = context?.sentences.some((sentence) => sentence.answered) ?? false;
   const locked = !!context?.insights && !context.insights.access?.full;
@@ -289,8 +289,8 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
                         </Tag>
                       )}
                     </div>
-                    {entry.meaning_zh ? (
-                      <p className="mt-0.5 text-sm text-gray-700 dark:text-gray-300">{entry.meaning_zh}</p>
+                    {entry.meaning ? (
+                      <p className="mt-0.5 text-sm text-gray-700 dark:text-gray-300">{entry.meaning}</p>
                     ) : lockedWords.includes(entry.word) ? (
                       <p className="mt-0.5 text-sm text-gray-400 dark:text-gray-500">
                         <LockOutlined className="mr-1" />

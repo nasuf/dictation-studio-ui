@@ -204,7 +204,7 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
                   transition={{ staggerChildren: 0.05, delayChildren: 0.08 }}
                 >
                   <motion.p variants={item} className="leading-relaxed text-gray-700 dark:text-gray-300">
-                    {sentence.translation_zh}
+                    {sentence.translation}
                   </motion.p>
                   {sentence.words.map((w) => (
                     <motion.div
@@ -217,12 +217,12 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
                         <span className="text-gray-500 dark:text-gray-400 ml-1.5">{w.ipa || w.reading}</span>
                       )}
                       {w.pos && <span className="text-gray-500 dark:text-gray-400 ml-1.5">{w.pos}</span>}
-                      <span className="ml-1.5">{w.meaning_zh}</span>
+                      <span className="ml-1.5">{w.meaning}</span>
                     </motion.div>
                   ))}
-                  {sentence.note_zh && (
+                  {sentence.note && (
                     <motion.p variants={item} className="text-gray-600 dark:text-gray-400">
-                      💡 {sentence.note_zh}
+                      💡 {sentence.note}
                     </motion.p>
                   )}
                   {!insights.access!.full && (
