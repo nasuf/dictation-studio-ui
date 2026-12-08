@@ -1672,9 +1672,10 @@ const VideoMain: React.ForwardRefRenderFunction<
 
           {/* Video Player with Controls */}
           <div className="px-4 pt-3">
-            {channel && (
-              <div className="mb-2">
-                <ChannelBadge channel={channel} />
+            {videoTitle && (
+              <div className="mb-2 flex items-center gap-2 min-w-0">
+                {channel && <ChannelBadge channel={channel} size={24} />}
+                <h1 className="min-w-0 truncate text-sm font-semibold text-gray-800 dark:text-gray-200">{videoTitle}</h1>
               </div>
             )}
             <div className="relative">
@@ -2017,9 +2018,8 @@ const VideoMain: React.ForwardRefRenderFunction<
                 )}
 
               {videoTitle && (
-                <div className="flex-shrink-0 w-full flex flex-col items-center gap-1.5 min-w-0">
-                {channel && <ChannelBadge channel={channel} />}
-                <div className="w-full flex items-center justify-center gap-2.5 min-w-0">
+                <div className="flex-shrink-0 w-full flex items-center justify-center gap-2.5 min-w-0">
+                  {channel && <ChannelBadge channel={channel} />}
                   <h1 className="min-w-0 text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200">
                     <ScrollingText text={videoTitle} />
                   </h1>
@@ -2032,7 +2032,6 @@ const VideoMain: React.ForwardRefRenderFunction<
                       {t("difficultyLevel", { level: videoDifficulty })}
                     </span>
                   )}
-                </div>
                 </div>
               )}
 

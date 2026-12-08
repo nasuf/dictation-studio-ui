@@ -105,7 +105,12 @@ const HomePage: React.FC = () => {
     );
   } else {
     // After an email sign-in, open the video list; the full load picks up the new session
-    card = <AuthForm afterSignIn={() => window.location.assign("/dictation/video")} />;
+    card = (
+      <AuthForm
+        afterSignIn={() => window.location.assign("/dictation/video")}
+        redirectPath="/dictation/video"
+      />
+    );
   }
 
   return (

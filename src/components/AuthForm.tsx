@@ -26,9 +26,11 @@ interface AuthFormProps {
   onDone?: () => void;
   // Runs a moment after a sign-in; reloads the page by default
   afterSignIn?: () => void;
+  // Where Google sends the user back to; the current page by default
+  redirectPath?: string;
 }
 
-const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn }) => {
+const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }) => {
   const [isRegistering, setIsRegistering] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [avatar, setAvatar] = useState<string>("");
@@ -245,7 +247,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn }) => {
       await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${UI_HOST}/dictation/video`,
+          redirectTo: `${UI_HOST}${redirectPath ?? window.location.pathname}`,
         },
       });
       onDone?.();
