@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Button,
@@ -9,21 +9,14 @@ import {
   Modal,
   message,
   Form,
-  Input,
 } from "antd";
 import {
   EditOutlined,
-  PlusOutlined,
   UndoOutlined,
   CloudDownloadOutlined,
   MergeCellsOutlined,
   EyeOutlined,
   EyeInvisibleOutlined,
-  CaretRightOutlined,
-  StopOutlined,
-  StepForwardOutlined,
-  RollbackOutlined,
-  MinusCircleOutlined,
   ArrowLeftOutlined,
 } from "@ant-design/icons";
 import YouTube, { YouTubePlayer } from "react-youtube";
@@ -33,6 +26,7 @@ import {
   TranscriptSegment,
 } from "@/utils/videoPlaybackUtils";
 import { Video, TranscriptItem } from "@/utils/type";
+import TranscriptSegmentRow from "./TranscriptSegmentRow";
 
 const { Option } = Select;
 
@@ -83,326 +77,6 @@ interface EnhancedTranscriptEditorProps {
   onClose: () => void;
   isMobile: boolean;
 }
-
-// Enhanced Transcript Item Component
-const TranscriptItemCard: React.FC<{
-  item: TranscriptItem;
-  index: number;
-  isEditing: boolean;
-  isPlaying: boolean;
-  isPlayerReady: boolean;
-  isSelected: boolean;
-  timeRecord: {
-    start?: number;
-    end?: number;
-    userRecordedStart?: boolean;
-    userRecordedEnd?: boolean;
-  };
-  onEdit: () => void;
-  onSave: (transcript: string) => void;
-  onCancel: () => void;
-  onPlay: () => void;
-  onPlayFromHere: () => void;
-  onSeekToStart: () => void;
-  onSeekToEnd: () => void;
-  onRecordStart: () => void;
-  onRecordEnd: () => void;
-  onUndoStart: () => void;
-  onUndoEnd: () => void;
-  onFineTuneStart: (delta: number) => void;
-  onFineTuneEnd: (delta: number) => void;
-  onAddRow: () => void;
-  onDeleteRow: () => void;
-  onSelect: (selected: boolean) => void;
-}> = ({
-  item,
-  index,
-  isEditing,
-  isPlaying,
-  isPlayerReady,
-  isSelected,
-  timeRecord,
-  onEdit,
-  onSave,
-  onCancel,
-  onPlay,
-  onPlayFromHere,
-  onSeekToStart,
-  onSeekToEnd,
-  onRecordStart,
-  onRecordEnd,
-  onUndoStart,
-  onUndoEnd,
-  onFineTuneStart,
-  onFineTuneEnd,
-  onAddRow,
-  onDeleteRow,
-  onSelect,
-}) => {
-  const [editingText, setEditingText] = useState(item.transcript);
-
-  useEffect(() => {
-    setEditingText(item.transcript);
-  }, [item.transcript, isEditing]);
-
-  const handleSave = () => {
-    onSave(editingText);
-  };
-
-  const handleDoubleClick = () => {
-    if (!isEditing) {
-      onEdit();
-    }
-  };
-
-  const formatTimeDisplay = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    const ms = Math.floor((seconds % 1) * 100);
-    return `${mins.toString().padStart(2, "0")}:${secs
-      .toString()
-      .padStart(2, "0")}.${ms.toString().padStart(2, "0")}`;
-  };
-
-  return (
-    <div
-      data-selected={isSelected}
-      data-playing={isPlaying}
-      className="admin-segment p-4 mb-4"
-    >
-      {/* Header with selection checkbox and index */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center space-x-2">
-          <input
-            type="checkbox"
-            checked={isSelected}
-            onChange={(e) => onSelect(e.target.checked)}
-            className="w-4 h-4 accent-indigo-500 rounded focus:ring-blue-500 dark:focus:ring-blue-600 focus:ring-2"
-          />
-          <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
-            #{index + 1}
-          </span>
-          {isPlaying && (
-            <span className="admin-count" data-tone="green">
-              Playing
-            </span>
-          )}
-        </div>
-
-        {/* Action buttons */}
-        <div className="flex items-center space-x-1">
-          <Button
-            size="small"
-            type="text"
-            icon={isPlaying ? <StopOutlined /> : <CaretRightOutlined />}
-            onClick={onPlay}
-            disabled={!isPlayerReady}
-            className="text-blue-600 dark:text-blue-400"
-          />
-          <Button
-            size="small"
-            type="text"
-            icon={<StepForwardOutlined />}
-            onClick={onPlayFromHere}
-            disabled={!isPlayerReady}
-            className="text-green-600 dark:text-green-400"
-          />
-          <Button
-            size="small"
-            type="text"
-            icon={<EditOutlined />}
-            onClick={onEdit}
-            className="text-orange-600 dark:text-orange-400"
-          />
-          <Button
-            size="small"
-            type="text"
-            icon={<PlusOutlined />}
-            onClick={onAddRow}
-            className="text-purple-600 dark:text-purple-400"
-          />
-          <Button
-            size="small"
-            type="text"
-            icon={<MinusCircleOutlined />}
-            onClick={onDeleteRow}
-            className="text-red-600 dark:text-red-400"
-          />
-        </div>
-      </div>
-
-      {/* Time controls */}
-      <div className="grid grid-cols-12 gap-2 mb-3">
-        {/* Start time */}
-        <div className="col-span-5">
-          <div className="admin-panel p-2 rounded">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
-                Start
-              </span>
-              <div className="flex items-center space-x-1">
-                <Button
-                  size="small"
-                  type="text"
-                  className={`p-0 w-5 h-5 ${
-                    timeRecord.userRecordedStart
-                      ? "text-green-600 dark:text-green-400"
-                      : "text-blue-600 dark:text-blue-400"
-                  }`}
-                  onClick={onRecordStart}
-                >
-                  <div className="w-2 h-2 bg-current rounded-full"></div>
-                </Button>
-                <Button
-                  size="small"
-                  type="text"
-                  icon={<RollbackOutlined />}
-                  onClick={onUndoStart}
-                  className="text-gray-600 dark:text-gray-400 p-0 w-4 h-4"
-                />
-              </div>
-            </div>
-            <div className="font-mono text-sm font-bold text-gray-900 dark:text-gray-100">
-              {formatTimeDisplay(
-                timeRecord.start !== undefined ? timeRecord.start : item.start
-              )}
-            </div>
-            <div className="flex items-center justify-between mt-1">
-              <Button
-                size="small"
-                type="text"
-                onClick={onSeekToStart}
-                disabled={!isPlayerReady}
-                className="text-xs text-blue-600 dark:text-blue-400"
-              >
-                Go
-              </Button>
-              <div className="flex space-x-1">
-                <Button
-                  size="small"
-                  type="text"
-                  onClick={() => onFineTuneStart(-0.05)}
-                  className="text-xs px-1 py-0 h-5 text-red-600 dark:text-red-400"
-                >
-                  -0.05
-                </Button>
-                <Button
-                  size="small"
-                  type="text"
-                  onClick={() => onFineTuneStart(0.05)}
-                  className="text-xs px-1 py-0 h-5 text-green-600 dark:text-green-400"
-                >
-                  +0.05
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* End time */}
-        <div className="col-span-5">
-          <div className="admin-panel p-2 rounded">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
-                End
-              </span>
-              <div className="flex items-center space-x-1">
-                <Button
-                  size="small"
-                  type="text"
-                  className={`p-0 w-5 h-5 ${
-                    timeRecord.userRecordedEnd
-                      ? "text-green-600 dark:text-green-400"
-                      : "text-blue-600 dark:text-blue-400"
-                  }`}
-                  onClick={onRecordEnd}
-                >
-                  <div className="w-2 h-2 bg-current rounded-full"></div>
-                </Button>
-                <Button
-                  size="small"
-                  type="text"
-                  icon={<RollbackOutlined />}
-                  onClick={onUndoEnd}
-                  className="text-gray-600 dark:text-gray-400 p-0 w-4 h-4"
-                />
-              </div>
-            </div>
-            <div className="font-mono text-sm font-bold text-gray-900 dark:text-gray-100">
-              {formatTimeDisplay(
-                timeRecord.end !== undefined ? timeRecord.end : item.end
-              )}
-            </div>
-            <div className="flex items-center justify-between mt-1">
-              <Button
-                size="small"
-                type="text"
-                onClick={onSeekToEnd}
-                disabled={!isPlayerReady}
-                className="text-xs text-blue-600 dark:text-blue-400"
-              >
-                Go
-              </Button>
-              <div className="flex space-x-1">
-                <Button
-                  size="small"
-                  type="text"
-                  onClick={() => onFineTuneEnd(-0.05)}
-                  className="text-xs px-1 py-0 h-5 text-red-600 dark:text-red-400"
-                >
-                  -0.05
-                </Button>
-                <Button
-                  size="small"
-                  type="text"
-                  onClick={() => onFineTuneEnd(0.05)}
-                  className="text-xs px-1 py-0 h-5 text-green-600 dark:text-green-400"
-                >
-                  +0.05
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Transcript text */}
-      <div className="mb-2">
-        {isEditing ? (
-          <div className="space-y-2">
-            <Input.TextArea
-              value={editingText}
-              onChange={(e) => setEditingText(e.target.value)}
-              autoSize={{ minRows: 2, maxRows: 8 }}
-              className="border border-blue-300 dark:border-blue-600"
-            />
-            <div className="flex justify-end space-x-2">
-              <Button size="small" onClick={onCancel}>
-                Cancel
-              </Button>
-              <Button size="small" type="primary" onClick={handleSave}>
-                Save
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div
-            className="admin-panel p-3 rounded cursor-pointer"
-            onDoubleClick={handleDoubleClick}
-          >
-            <p className="text-gray-900 dark:text-gray-100 leading-relaxed">
-              {item.transcript || (
-                <span className="text-gray-400 dark:text-gray-500 italic">
-                  Double-click to edit transcript
-                </span>
-              )}
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
 
 const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
   state,
@@ -945,7 +619,7 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
         <Form form={form} component={false} className="flex-1 flex flex-col">
           {/* Card-Based Transcript Editor */}
           <div
-            className={`flex-1 min-h-0 overflow-y-auto py-2 space-y-4 ${isMobile ? 'px-2' : 'px-4'}`}
+            className="ts-list flex-1 min-h-0 overflow-y-auto"
           >
             {state.isLoading ? (
               <div className="flex items-center justify-center py-8">
@@ -968,7 +642,7 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
                 const isItemPlaying = state.currentPlayingIndex === index;
 
                 return (
-                  <TranscriptItemCard
+                  <TranscriptSegmentRow
                     key={segmentKey}
                     item={item}
                     index={index}
@@ -1001,7 +675,7 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
                       }
                     }}
                     onCancel={cancel}
-                    onPlay={() => {
+                    onTogglePlay={() => {
                       if (isItemPlaying) {
                         stopPlayback();
                       } else {
@@ -1009,30 +683,22 @@ const EnhancedTranscriptEditor: React.FC<EnhancedTranscriptEditorProps> = ({
                       }
                     }}
                     onPlayFromHere={() => playFromHere(index)}
-                    onSeekToStart={() =>
-                      seekToTime(
-                        timeRecord.start !== undefined
-                          ? timeRecord.start
-                          : item.start
-                      )
+                    onSeek={(edge) =>
+                      seekToTime(timeRecord[edge] ?? item[edge])
                     }
-                    onSeekToEnd={() =>
-                      seekToTime(
-                        timeRecord.end !== undefined ? timeRecord.end : item.end
-                      )
+                    onRecord={(edge) =>
+                      edge === "start"
+                        ? startTimeRecording(segmentKey)
+                        : endTimeRecording(segmentKey)
                     }
-                    onRecordStart={() => startTimeRecording(segmentKey)}
-                    onRecordEnd={() => endTimeRecording(segmentKey)}
-                    onUndoStart={() => undoTimeRecording(segmentKey, "start")}
-                    onUndoEnd={() => undoTimeRecording(segmentKey, "end")}
-                    onFineTuneStart={(delta) =>
-                      fineTuneStartTime(segmentKey, delta)
-                    }
-                    onFineTuneEnd={(delta) =>
-                      fineTuneEndTime(segmentKey, delta)
+                    onUndoRecord={(edge) => undoTimeRecording(segmentKey, edge)}
+                    onNudge={(edge, delta) =>
+                      edge === "start"
+                        ? fineTuneStartTime(segmentKey, delta)
+                        : fineTuneEndTime(segmentKey, delta)
                     }
                     onAddRow={() => addNewRowBelow(item)}
-                    onDeleteRow={() => deleteCurrentRow(item)}
+                    onDelete={() => deleteCurrentRow(item)}
                     onSelect={(selected) =>
                       handleTranscriptSelection(item, selected)
                     }

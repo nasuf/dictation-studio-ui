@@ -3895,14 +3895,45 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   color: #c7d2fe !important;
 }
 
-/* Select fields and their dropdowns (dictation language, and any other) */
+/* Select fields and their dropdowns (dictation language, and any other). The field and its
+   box share one height: antd centres the arrow on the field, so a box taller than the field
+   left the text below the arrow. */
+.ant-select-single {
+  height: 38px;
+}
+
 .ant-select-single .ant-select-selector {
-  height: 38px !important;
+  height: 100% !important;
 }
 
 .ant-select-single .ant-select-selector .ant-select-selection-item,
 .ant-select-single .ant-select-selector .ant-select-selection-placeholder {
   line-height: 36px !important;
+}
+
+/* Admin forms and tables keep antd's sizes, so selects match the inputs beside them */
+:is(.admin-glass, .admin-glass-modal) .ant-select-single {
+  height: 32px;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-select-single.ant-select-sm {
+  height: 24px;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-select-single.ant-select-lg {
+  height: 40px;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-select-single .ant-select-selector :is(.ant-select-selection-item, .ant-select-selection-placeholder) {
+  line-height: 30px !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-select-single.ant-select-sm .ant-select-selector :is(.ant-select-selection-item, .ant-select-selection-placeholder) {
+  line-height: 22px !important;
+}
+
+:is(.admin-glass, .admin-glass-modal) .ant-select-single.ant-select-lg .ant-select-selector :is(.ant-select-selection-item, .ant-select-selection-placeholder) {
+  line-height: 38px !important;
 }
 
 .dark .ant-select:not(.ant-select-disabled) .ant-select-selector {
@@ -5113,6 +5144,7 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   --admin-inset: rgb(255 255 255 / 0.45);
   --admin-hairline: rgb(0 0 0 / 0.06);
   --admin-rim: rgb(var(--glass-border) / var(--glass-border-alpha));
+  --admin-field-border: rgb(0 0 0 / 0.1);
   --admin-text: #262626;
   --admin-muted: #737373;
 }
@@ -5124,6 +5156,7 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   --admin-pane-strong: rgb(var(--glass-tint) / 0.7);
   --admin-inset: rgb(255 255 255 / 0.04);
   --admin-hairline: rgb(255 255 255 / 0.07);
+  --admin-field-border: rgb(255 255 255 / 0.1);
   --admin-text: #e5e5e5;
   --admin-muted: #a3a3a3;
 }
@@ -5524,7 +5557,7 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
 .admin-glass .ant-pagination-options-quick-jumper input,
 .dark .admin-glass .ant-pagination-options-quick-jumper input {
   background: rgb(var(--glass-tint) / 0.6);
-  border-color: var(--admin-rim);
+  border-color: var(--admin-field-border);
   border-radius: 10px;
   color: var(--admin-text);
 }
@@ -5703,7 +5736,7 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
 :is(.admin-glass, .admin-glass-modal, .admin-panel) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-picker),
 .dark :is(.admin-glass, .admin-glass-modal, .admin-panel) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-picker) {
   background: rgb(var(--glass-tint) / 0.55) !important;
-  border: 1px solid var(--admin-rim) !important;
+  border: 1px solid var(--admin-field-border) !important;
   border-radius: 10px !important;
   color: var(--admin-text) !important;
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.03) !important;
@@ -5747,7 +5780,7 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
 :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-select:not(.ant-select-customize-input) .ant-select-selector,
 .dark :is(.admin-glass, .admin-glass-modal, .admin-panel) .ant-select:not(.ant-select-customize-input) .ant-select-selector {
   background: rgb(var(--glass-tint) / 0.55) !important;
-  border: 1px solid var(--admin-rim) !important;
+  border: 1px solid var(--admin-field-border) !important;
   border-radius: 10px !important;
   color: var(--admin-text) !important;
 }
@@ -6308,8 +6341,655 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   }
 }
 
+/* --- Transcript editor: tools on the left, one compact row per segment ------ */
+.admin-glass-modal.transcript-modal .ts-editor {
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.ts-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--admin-hairline);
+  scrollbar-width: thin;
+}
+
+.ts-player {
+  position: relative;
+  flex-shrink: 0;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.5);
+}
+
+.ts-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ts-label {
+  font-size: 12px;
+  color: var(--admin-muted);
+}
+
+.ts-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--admin-hairline);
+}
+
+.ts-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--admin-muted);
+}
+
+.ts-group-count {
+  padding: 0 6px;
+  border-radius: 9999px;
+  font-size: 11px;
+  letter-spacing: 0;
+  background: rgb(var(--glass-tint) / 0.6);
+  border: 1px solid var(--admin-field-border);
+}
+
+.ts-group-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ts-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 10px;
+  background: rgb(99 102 241 / 0.07);
+  border: 1px solid rgb(99 102 241 / 0.22);
+}
+
+.ts-pick[data-empty="true"] {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--admin-field-border);
+}
+
+.ts-pick-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--admin-text);
+}
+
+.ts-pick[data-empty="true"] .ts-pick-text {
+  font-size: 12px;
+  color: var(--admin-muted);
+}
+
+.ts-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 96px;
+  overflow-y: auto;
+}
+
+.ts-filters .ant-tag {
+  margin: 0;
+}
+
+.ts-side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--admin-hairline);
+}
+
+.ts-main {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The list and its header share one grid, so the header labels sit over their columns */
+.ts-list-head,
+.seg-row {
+  display: grid;
+  grid-template-columns: 76px 340px minmax(0, 1fr) auto;
+  grid-template-areas: "lead times text actions";
+  column-gap: 12px;
+  align-items: start;
+}
+
+.ts-list-head {
+  flex-shrink: 0;
+  align-items: center;
+  padding: 8px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--admin-muted);
+  border-bottom: 1px solid var(--admin-hairline);
+  background: rgb(var(--glass-tint) / 0.4);
+}
+
+.ts-list-head > .seg-check {
+  grid-area: lead;
+  margin-left: 2px;
+}
+
+.ts-list-head > :nth-child(2) {
+  grid-area: times;
+  padding-left: 30px;
+}
+
+.ts-list-head > :nth-child(3) {
+  grid-area: text;
+  padding-left: 8px;
+}
+
+.ts-list-tip {
+  grid-area: text / text / text / actions;
+  justify-self: end;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  padding-left: 48px;
+}
+
+.ts-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 0 24px;
+  scrollbar-width: thin;
+  container-type: inline-size;
+}
+
+/* One segment */
+.seg-row {
+  position: relative;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--admin-hairline);
+  transition: background 0.25s ease;
+}
+
+.seg-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: transparent;
+  transition: background 0.25s ease, box-shadow 0.3s ease;
+}
+
+.seg-row:hover {
+  background: rgb(var(--glass-tint) / 0.45);
+}
+
+.dark .seg-row:hover {
+  background: rgb(255 255 255 / 0.03);
+}
+
+.seg-row[data-selected="true"] {
+  background: rgb(99 102 241 / 0.07);
+}
+
+.dark .seg-row[data-selected="true"] {
+  background: rgb(129 140 248 / 0.09);
+}
+
+.seg-row[data-selected="true"]::before {
+  background: rgb(99 102 241 / 0.55);
+}
+
+.seg-row[data-playing="true"] {
+  background: rgb(var(--lg-halo) / 0.1);
+}
+
+.seg-row[data-playing="true"]::before {
+  background: rgb(var(--lg-halo));
+  box-shadow: 0 0 10px rgb(var(--lg-halo) / 0.7);
+}
+
+.seg-row[data-editing="true"] {
+  background: rgb(var(--glass-tint) / 0.7);
+}
+
+.dark .seg-row[data-editing="true"] {
+  background: rgb(255 255 255 / 0.05);
+}
+
+.seg-row-lead {
+  grid-area: lead;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+}
+
+.seg-check {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  accent-color: #6366f1;
+  cursor: pointer;
+}
+
+.seg-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  font-size: 12px;
+  color: rgb(67 56 202);
+  background: rgb(99 102 241 / 0.12);
+  border: 1px solid rgb(99 102 241 / 0.25);
+  transition: background 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .seg-play {
+  color: rgb(199 210 254);
+  background: rgb(129 140 248 / 0.16);
+  border-color: rgb(129 140 248 / 0.3);
+}
+
+.seg-play:not(:disabled):hover {
+  background: rgb(99 102 241 / 0.22);
+  transform: scale(1.06);
+}
+
+.seg-play[data-on="true"],
+.dark .seg-play[data-on="true"] {
+  color: #fff;
+  background: linear-gradient(180deg, rgb(99 102 241), rgb(79 70 229));
+  border-color: rgb(255 255 255 / 0.25);
+  box-shadow: 0 0 0 3px rgb(99 102 241 / 0.2);
+}
+
+.seg-play:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.seg-index {
+  min-width: 2.5ch;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--admin-muted);
+}
+
+/* Start → end on one line; stacked when the list is narrower (see the container queries) */
+.seg-row-times {
+  grid-area: times;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+}
+
+.seg-time-sep {
+  padding: 0 2px;
+  font-size: 12px;
+  color: var(--admin-muted);
+}
+
+.seg-time {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: 26px;
+}
+
+.seg-time-label {
+  display: none;
+  width: 34px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--admin-muted);
+}
+
+.seg-time-value {
+  min-width: 70px;
+  padding: 1px 6px;
+  border-radius: 7px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--admin-text);
+  text-align: center;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.seg-time-value:not(:disabled):hover {
+  background: rgb(16 185 129 / 0.12);
+  color: rgb(4 120 87);
+}
+
+.dark .seg-time-value:not(:disabled):hover {
+  color: rgb(110 231 183);
+}
+
+/* A time changed in this session (recorded or nudged) and not saved yet */
+.seg-time[data-recorded="true"] .seg-time-value {
+  color: rgb(67 56 202);
+  background: rgb(99 102 241 / 0.1);
+  font-weight: 600;
+}
+
+.dark .seg-time[data-recorded="true"] .seg-time-value {
+  color: rgb(199 210 254);
+  background: rgb(129 140 248 / 0.14);
+}
+
+.seg-time-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--admin-muted);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.seg-time-btn:not(:disabled):hover {
+  background: rgb(var(--glass-tint) / 0.8);
+  color: var(--admin-text);
+}
+
+.dark .seg-time-btn:not(:disabled):hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.seg-time-btn[data-role="record"] {
+  margin-left: 2px;
+  font-size: 13px;
+}
+
+.seg-time-btn[data-role="record"]:not(:disabled):hover {
+  background: rgb(99 102 241 / 0.14);
+  color: rgb(79 70 229);
+}
+
+.dark .seg-time-btn[data-role="record"]:not(:disabled):hover {
+  color: rgb(165 180 252);
+}
+
+.seg-time-btn[data-role="undo"]:not(:disabled):hover {
+  background: rgb(239 68 68 / 0.12);
+  color: rgb(220 38 38);
+}
+
+/* Undo only means something after a change; it keeps its place so the rows stay aligned */
+.seg-time[data-recorded="false"] .seg-time-btn[data-role="undo"] {
+  visibility: hidden;
+}
+
+.seg-time-btn:disabled,
+.seg-time-value:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* The text: reads as plain text, edits in place */
+.seg-row-text {
+  grid-area: text;
+  min-width: 0;
+}
+
+.seg-text {
+  margin: 0;
+  min-height: 28px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--admin-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.seg-text:hover {
+  background: rgb(var(--glass-tint) / 0.7);
+  box-shadow: inset 0 0 0 1px var(--admin-field-border);
+}
+
+.dark .seg-text:hover {
+  background: rgb(255 255 255 / 0.04);
+}
+
+.seg-text-empty {
+  font-style: italic;
+  color: var(--admin-muted);
+}
+
+.seg-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.seg-editor .ant-input {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.seg-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.seg-editor-hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--admin-muted);
+}
+
+/* Row actions: icons, quiet until the row is hovered or focused */
+.seg-row-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+}
+
+.seg-icon {
+  --tone: 115 115 115;
+  --tone-text: 64 64 64;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--admin-muted);
+  transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+
+.seg-icon:not(:disabled):hover,
+.seg-icon:focus-visible {
+  outline: none;
+  color: rgb(var(--tone-text));
+  background: rgb(var(--tone) / 0.14);
+}
+
+.seg-icon:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .seg-row .seg-row-actions,
+  .seg-row .seg-time-btn {
+    opacity: 0.45;
+    transition: opacity 0.2s ease;
+  }
+  .seg-row:hover :is(.seg-row-actions, .seg-time-btn),
+  .seg-row:focus-within :is(.seg-row-actions, .seg-time-btn),
+  .seg-row[data-editing="true"] :is(.seg-row-actions, .seg-time-btn) {
+    opacity: 1;
+  }
+}
+
+/* A mid-width list: start and end stacked, each with its label */
+@container (max-width: 900px) {
+  .ts-list-head,
+  .seg-row {
+    grid-template-columns: 76px 218px minmax(0, 1fr) auto;
+  }
+  .seg-row-times {
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+  }
+  .seg-time-sep {
+    display: none;
+  }
+  .seg-time-label {
+    display: inline;
+  }
+  .seg-text {
+    min-height: 54px;
+  }
+}
+
+/* A narrow list: times and actions on the first line, the text full width below */
+@container (max-width: 620px) {
+  .seg-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "lead times actions"
+      "text text text";
+    row-gap: 6px;
+    padding: 10px 12px;
+  }
+  .seg-row-times {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+  }
+  .seg-time-label {
+    width: auto;
+    margin-right: 2px;
+  }
+  .seg-text {
+    min-height: 0;
+  }
+  .seg-editor-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 1279px) {
+  .ts-list-tip {
+    display: none;
+  }
+  .admin-glass-modal.transcript-modal .ts-editor {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+
+/* Below a laptop width the tools go above the list */
+@media (max-width: 1023px) {
+  .admin-glass-modal.transcript-modal .ts-editor {
+    display: flex;
+    flex-direction: column;
+  }
+  .ts-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    flex-shrink: 0;
+    max-height: 46%;
+    border-right: 0;
+    border-bottom: 1px solid var(--admin-hairline);
+  }
+  .ts-side > .ts-player {
+    width: min(320px, 100%);
+  }
+  .ts-side > .ts-meta {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .ts-side > .ts-group,
+  .ts-side > .ts-side-foot {
+    flex: 1 1 220px;
+    margin-top: 0;
+  }
+  .ts-list-head {
+    display: none;
+  }
+}
+
+/* Phones: one scroll for the whole editor */
+@media (max-width: 767px) {
+  .admin-glass-modal.transcript-modal .ts-editor {
+    height: auto;
+  }
+  .ts-side {
+    max-height: none;
+    overflow: visible;
+    padding: 12px;
+  }
+  .ts-side > .ts-player {
+    width: 100%;
+  }
+  .ts-main,
+  .ts-list {
+    overflow: visible;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .seg-btn,
+  .seg-play,
   .admin-segment,
   :is(.admin-glass, .admin-glass-modal) .ant-btn {
     transition: none !important;

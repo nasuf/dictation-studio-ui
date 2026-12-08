@@ -40,20 +40,15 @@ import {
   FilterOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
-  PlayCircleOutlined,
-  PauseCircleOutlined,
-  FieldTimeOutlined,
-  RollbackOutlined,
-  CloseOutlined,
   EyeOutlined,
   EyeInvisibleOutlined,
   BarChartOutlined,
-  ScissorOutlined,
 } from "@ant-design/icons";
 import { api } from "@/api/api";
 import getYoutubeId from "get-youtube-id";
 import VideoManagementMobile from "./VideoManagementMobile";
 import AnalyticsDisplay from "./AnalyticsDisplay";
+import TranscriptSegmentRow from "./TranscriptSegmentRow";
 import {
   Channel,
   TranscriptItem,
@@ -578,410 +573,6 @@ const AddVideosForm: React.FC<{
         </Button>
       </Form.Item>
     </Form>
-  );
-};
-
-// Enhanced Transcript Item Component with Double-Click Editing
-const TranscriptItemCard: React.FC<{
-  item: TranscriptItem;
-  index: number;
-  isEditing: boolean;
-  isPlaying: boolean;
-  isPlayerReady: boolean;
-  isSelected: boolean;
-  timeRecord: { start?: number; end?: number };
-  onEdit: () => void;
-  onSave: (transcript: string) => void;
-  onCancel: () => void;
-  onPlay: () => void;
-  onStop: () => void;
-  onPlayFromHere: () => void;
-  onSeekToStart: () => void;
-  onSeekToEnd: () => void;
-  onRecordStart: () => void;
-  onRecordEnd: () => void;
-  onUndoStart: () => void;
-  onUndoEnd: () => void;
-  onFineTuneStart: (delta: number) => void;
-  onFineTuneEnd: (delta: number) => void;
-  onAddRow: () => void;
-  onDeleteRow: () => void;
-  onSelect: (selected: boolean) => void;
-  onSplit: (head: string, tail: string) => void;
-  onSplitAtPlayhead: () => void;
-}> = ({
-  item,
-  index,
-  isEditing,
-  isPlaying,
-  isPlayerReady,
-  isSelected,
-  timeRecord,
-  onEdit,
-  onSave,
-  onCancel,
-  onPlay,
-  onStop,
-  onPlayFromHere,
-  onSeekToStart,
-  onSeekToEnd,
-  onRecordStart,
-  onRecordEnd,
-  onUndoStart,
-  onUndoEnd,
-  onFineTuneStart,
-  onFineTuneEnd,
-  onAddRow,
-  onDeleteRow,
-  onSelect,
-  onSplit,
-  onSplitAtPlayhead,
-}) => {
-  const [editingText, setEditingText] = useState(item.transcript);
-  // Caret offset inside the textarea, used as the split point
-  const [caretPos, setCaretPos] = useState<number | null>(null);
-
-  useEffect(() => {
-    setEditingText(item.transcript);
-    setCaretPos(null);
-  }, [item.transcript, isEditing]);
-
-  const handleSave = () => {
-    onSave(editingText);
-  };
-
-  const handleDoubleClick = () => {
-    if (!isEditing) {
-      onEdit();
-    }
-  };
-
-  // Split at the caret: text before it stays, text after it moves to a new row
-  const splitAtCaret = () => {
-    if (caretPos === null) return;
-    const head = editingText.slice(0, caretPos).trim();
-    const tail = editingText.slice(caretPos).trim();
-    if (!head || !tail) {
-      message.warning("Place the cursor where both sides have text");
-      return;
-    }
-    onSplit(head, tail);
-  };
-
-  const canSplit =
-    caretPos !== null &&
-    editingText.slice(0, caretPos).trim().length > 0 &&
-    editingText.slice(caretPos).trim().length > 0;
-
-  // Outside edit mode the split point comes from the playhead instead of a
-  // caret, so the row only needs enough text to divide in two.
-  const canSplitAtPlayhead = item.transcript.trim().split(/\s+/).length > 1 ||
-    item.transcript.trim().length > 1;
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    const ms = Math.floor((seconds % 1) * 100);
-    return `${mins.toString().padStart(2, "0")}:${secs
-      .toString()
-      .padStart(2, "0")}.${ms.toString().padStart(2, "0")}`;
-  };
-
-  return (
-    <div
-      data-segment-key={`${item.start}-${item.end}`}
-      data-selected={isSelected}
-      data-playing={isPlaying}
-      className="admin-segment p-4 mb-4"
-    >
-      {/* Header with selection checkbox and index */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center space-x-2">
-          <input
-            type="checkbox"
-            checked={isSelected}
-            onChange={(e) => onSelect(e.target.checked)}
-            className="w-4 h-4 accent-indigo-500 rounded focus:ring-blue-500 dark:focus:ring-blue-600 focus:ring-2"
-          />
-          <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
-            #{index + 1}
-          </span>
-        </div>
-        {isSelected && (
-          <span className="admin-count" data-tone="indigo">
-            Selected
-          </span>
-        )}
-      </div>
-
-      {/* Time Controls Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-        {/* Start Time Section */}
-        <div className="space-y-2">
-          <div className="flex items-center space-x-2">
-            <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
-              Start Time:
-            </span>
-            <span className="text-lg font-mono text-green-600 dark:text-green-400">
-              {timeRecord.start !== undefined
-                ? formatTime(timeRecord.start)
-                : formatTime(item.start)}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1">
-            <button
-              onClick={onRecordStart}
-              disabled={!isPlayerReady}
-              data-tone={timeRecord.start !== undefined ? "indigo" : "neutral"}
-              data-on={timeRecord.start !== undefined}
-              className="seg-btn seg-btn-xs"
-            >
-              <FieldTimeOutlined className="mr-1" />
-              Record
-            </button>
-            {timeRecord.start !== undefined && (
-              <button
-                onClick={onUndoStart}
-                data-tone="red"
-                className="seg-btn seg-btn-xs"
-              >
-                <RollbackOutlined className="mr-1" />
-                Undo
-              </button>
-            )}
-            <button
-              onClick={onSeekToStart}
-              disabled={!isPlayerReady}
-              data-tone="green"
-              className="seg-btn seg-btn-xs"
-            >
-              Go
-            </button>
-          </div>
-          {/* Fine-tune buttons for start time */}
-          <div className="flex gap-1">
-            <button
-              onClick={() => onFineTuneStart(-0.05)}
-              data-tone="amber"
-              className="seg-btn seg-btn-xs"
-            >
-              -0.05s
-            </button>
-            <button
-              onClick={() => onFineTuneStart(0.05)}
-              data-tone="amber"
-              className="seg-btn seg-btn-xs"
-            >
-              +0.05s
-            </button>
-          </div>
-        </div>
-
-        {/* End Time Section */}
-        <div className="space-y-2">
-          <div className="flex items-center space-x-2">
-            <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
-              End Time:
-            </span>
-            <span className="text-lg font-mono text-green-600 dark:text-green-400">
-              {timeRecord.end !== undefined
-                ? formatTime(timeRecord.end)
-                : formatTime(item.end)}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1">
-            <button
-              onClick={onRecordEnd}
-              disabled={!isPlayerReady}
-              data-tone={timeRecord.end !== undefined ? "indigo" : "neutral"}
-              data-on={timeRecord.end !== undefined}
-              className="seg-btn seg-btn-xs"
-            >
-              <FieldTimeOutlined className="mr-1" />
-              Record
-            </button>
-            {timeRecord.end !== undefined && (
-              <button
-                onClick={onUndoEnd}
-                data-tone="red"
-                className="seg-btn seg-btn-xs"
-              >
-                <RollbackOutlined className="mr-1" />
-                Undo
-              </button>
-            )}
-            <button
-              onClick={onSeekToEnd}
-              disabled={!isPlayerReady}
-              data-tone="green"
-              className="seg-btn seg-btn-xs"
-            >
-              Go
-            </button>
-          </div>
-          {/* Fine-tune buttons for end time */}
-          <div className="flex gap-1">
-            <button
-              onClick={() => onFineTuneEnd(-0.05)}
-              data-tone="amber"
-              className="seg-btn seg-btn-xs"
-            >
-              -0.05s
-            </button>
-            <button
-              onClick={() => onFineTuneEnd(0.05)}
-              data-tone="amber"
-              className="seg-btn seg-btn-xs"
-            >
-              +0.05s
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Transcript Section */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
-            Transcript
-          </span>
-        </div>
-
-        {/* Transcript Text with Double-Click Editing */}
-        <div
-          onDoubleClick={handleDoubleClick}
-          data-editing={isEditing}
-          className="admin-field min-h-[80px] p-3"
-        >
-          {isEditing ? (
-            <textarea
-              value={editingText}
-              onChange={(e) => {
-                setEditingText(e.target.value);
-                setCaretPos(e.target.selectionStart);
-              }}
-              onSelect={(e) =>
-                setCaretPos((e.target as HTMLTextAreaElement).selectionStart)
-              }
-              onKeyUp={(e) =>
-                setCaretPos((e.target as HTMLTextAreaElement).selectionStart)
-              }
-              onClick={(e) =>
-                setCaretPos((e.target as HTMLTextAreaElement).selectionStart)
-              }
-              className="w-full h-20 p-2 border-none outline-none resize-none bg-transparent text-gray-900 dark:text-gray-100"
-              placeholder="Enter transcript text..."
-              autoFocus
-            />
-          ) : (
-            <div className="text-gray-900 dark:text-gray-100 whitespace-pre-wrap leading-relaxed">
-              {item.transcript || (
-                <span className="text-gray-400 italic">
-                  Double-click to edit transcript
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Consolidated Action Buttons */}
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-black/[0.06] dark:border-white/10">
-          {isEditing ? (
-            <>
-              <button
-                onClick={handleSave}
-                data-tone="green"
-                className="seg-btn"
-              >
-                <CheckOutlined className="mr-1" />
-                Save
-              </button>
-              <button
-                onClick={splitAtCaret}
-                disabled={!canSplit}
-                title="Place the cursor at the break point, then split this row in two"
-                data-tone="amber"
-                className="seg-btn"
-              >
-                <ScissorOutlined className="mr-1" />
-                Split Here
-              </button>
-              <button
-                onClick={onCancel}
-                data-tone="neutral"
-                className="seg-btn"
-              >
-                <CloseOutlined className="mr-1" />
-                Cancel
-              </button>
-            </>
-          ) : (
-            <>
-              {/* Playback Controls */}
-              <button
-                onClick={isPlaying ? onStop : onPlay}
-                disabled={!isPlayerReady}
-                data-tone={isPlaying ? "red" : "indigo"}
-                data-on
-                className="seg-btn"
-              >
-                {isPlaying ? (
-                  <PauseCircleOutlined className="mr-1" />
-                ) : (
-                  <PlayCircleOutlined className="mr-1" />
-                )}
-                {isPlaying ? "Stop" : "Play"}
-              </button>
-              <button
-                onClick={onPlayFromHere}
-                disabled={!isPlayerReady}
-                data-tone="violet"
-                className="seg-btn"
-              >
-                <PlayCircleOutlined className="mr-1" />
-                Play From Here
-              </button>
-
-              {/* Editing Controls */}
-              <button
-                onClick={onEdit}
-                data-tone="indigo"
-                className="seg-btn"
-              >
-                <EditOutlined className="mr-1" />
-                Edit
-              </button>
-              <button
-                onClick={onSplitAtPlayhead}
-                disabled={!canSplitAtPlayhead}
-                title="Split this row at the current playback position"
-                data-tone="amber"
-                className="seg-btn"
-              >
-                <ScissorOutlined className="mr-1" />
-                Split
-              </button>
-              <button
-                onClick={onAddRow}
-                data-tone="green"
-                className="seg-btn"
-              >
-                <PlusOutlined className="mr-1" />
-                Add Row
-              </button>
-              <button
-                onClick={onDeleteRow}
-                data-tone="red"
-                className="seg-btn"
-              >
-                <MinusCircleOutlined className="mr-1" />
-                Delete
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
   );
 };
 
@@ -4382,160 +3973,80 @@ const VideoManagement: React.FC = () => {
         }}
         className="transcript-modal"
       >
-        <div className="h-full flex flex-col">
-          {/* Top Section: Player + Controls */}
-          <div className="flex-shrink-0 p-4 border-b border-black/[0.06] dark:border-white/10">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {/* Left Column: YouTube Player */}
-              {currentVideoLink && (
-                <div className="admin-panel rounded-lg p-3">
-                  <div className="mb-2 flex justify-between items-center">
-                    <Typography.Text
-                      strong
-                      className="text-gray-900 dark:text-white text-sm"
-                    >
-                      Video Player
-                    </Typography.Text>
-                    <Space size="small">
-                      {/* Transcript Count Display */}
-                      <div className="flex items-center space-x-2">
-                        <span className="admin-count" data-tone="indigo">
-                          {currentTranscript.length} items
-                        </span>
-                        {selectedRows.length > 0 && (
-                          <span className="admin-count" data-tone="green">
-                            {selectedRows.length} selected
-                          </span>
-                        )}
-                      </div>
-
-                      <Typography.Text className="text-gray-700 dark:text-gray-300 text-xs">
-                        Speed:
-                      </Typography.Text>
-                      <Select
-                        value={playbackSpeed}
-                        onChange={handlePlaybackSpeedChange}
-                        size="small"
-                        style={{ width: 70 }}
-                      >
-                        <Option value={0.25}>0.25x</Option>
-                        <Option value={0.5}>0.5x</Option>
-                        <Option value={0.75}>0.75x</Option>
-                        <Option value={1}>1x</Option>
-                        <Option value={1.25}>1.25x</Option>
-                        <Option value={1.5}>1.5x</Option>
-                        <Option value={2}>2x</Option>
-                      </Select>
-                      {youtubePlayer && (
-                        <Typography.Text className="text-xs text-gray-600 dark:text-gray-400">
-                          {formatTime(getCurrentVideoTime())}
-                        </Typography.Text>
-                      )}
-                    </Space>
-                  </div>
-                  <div className="relative w-full h-[180px] overflow-hidden rounded-lg">
-                    <YouTube
-                      videoId={extractVideoId(currentVideoLink)}
-                      onReady={onYouTubeReady}
-                      opts={{
-                        width: "100%",
-                        height: "180",
-                        playerVars: {
-                          autoplay: 0,
-                          controls: 1,
-                          disablekb: 0,
-                          fs: 1,
-                          iv_load_policy: 3,
-                          modestbranding: 1,
-                          rel: 0,
-                          showinfo: 0,
-                          cc_load_policy: 0,
-                        },
-                      }}
-                      className="absolute top-0 left-0 w-full h-full"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Right Column: Filters and Controls */}
-              <div className="space-y-3">
-                {/* Quick Guide */}
-                <div className="admin-hint p-2">
-                  <Typography.Text
-                    strong
-                    className="text-blue-800 dark:text-blue-200 text-sm"
-                  >
-                    Quick Guide:
-                  </Typography.Text>
-                  <Typography.Text className="ml-2 text-xs text-blue-700 dark:text-blue-300">
-                    ⏰ Record times • Go = Seek • Play = Preview • Green =
-                    Recorded • Apply = Save changes • 🔄 = Undo recording
-                  </Typography.Text>
-                </div>
-
-                {/* Filter Status */}
-                <div className="admin-panel p-3 rounded-lg">
-                  <div className="mb-2">
-                    <Typography.Text
-                      strong
-                      className="text-gray-900 dark:text-white text-sm"
-                    >
-                      Selected Text:
-                    </Typography.Text>
-                    <Typography.Text
-                      code
-                      className="ml-2 text-gray-800 dark:text-gray-200 text-xs"
-                    >
-                      {selectedText || "None"}
-                    </Typography.Text>
-                  </div>
-
-                  <div className="mb-2">
-                    <Typography.Text
-                      strong
-                      className="text-gray-900 dark:text-white text-sm"
-                    >
-                      Filters:
-                    </Typography.Text>
-                    <Typography.Text className="ml-2 text-xs text-gray-600 dark:text-gray-400">
-                      ({filters.length} filters)
-                    </Typography.Text>
-                  </div>
-
-                  <div className="max-h-16 overflow-y-auto">
-                    {filters.length > 0 ? (
-                      filters.map((filter, index) => (
-                        <Tag
-                          key={index}
-                          closable
-                          onClose={() => removeFilter(filter)}
-                          color="blue"
-                          className="mb-1 mr-1 text-xs"
-                        >
-                          {filter}
-                        </Tag>
-                      ))
-                    ) : (
-                      <Typography.Text className="text-xs text-gray-500 dark:text-gray-400">
-                        No filters found
-                      </Typography.Text>
-                    )}
-                  </div>
-                </div>
+        <div className="ts-editor">
+          {/* Left: the video and the tools that act on the whole transcript */}
+          <aside className="ts-side">
+            {currentVideoLink && (
+              <div className="ts-player">
+                <YouTube
+                  videoId={extractVideoId(currentVideoLink)}
+                  onReady={onYouTubeReady}
+                  opts={{
+                    width: "100%",
+                    height: "100%",
+                    playerVars: {
+                      autoplay: 0,
+                      controls: 1,
+                      disablekb: 0,
+                      fs: 1,
+                      iv_load_policy: 3,
+                      modestbranding: 1,
+                      rel: 0,
+                      showinfo: 0,
+                      cc_load_policy: 0,
+                    },
+                  }}
+                  className="absolute inset-0"
+                  iframeClassName="w-full h-full"
+                />
               </div>
+            )}
+
+            <div className="ts-meta">
+              <span className="admin-count" data-tone="indigo">
+                {currentTranscript.length} rows
+              </span>
+              {selectedRows.length > 0 && (
+                <span className="admin-count" data-tone="green">
+                  {selectedRows.length} selected
+                </span>
+              )}
+              <span className="flex-1" />
+              <span className="ts-label">Speed</span>
+              <Select
+                value={playbackSpeed}
+                onChange={handlePlaybackSpeedChange}
+                size="small"
+                style={{ width: 76 }}
+              >
+                {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((speed) => (
+                  <Option key={speed} value={speed}>
+                    {speed}x
+                  </Option>
+                ))}
+              </Select>
             </div>
 
-            {/* Action Buttons */}
-            <div className="mt-4 flex flex-wrap gap-2 justify-between items-center">
-              {/* Left Side: Transcript Operations */}
-              <Space wrap>
+            <section className="ts-group">
+              <h4 className="ts-group-title">Rows</h4>
+              <div className="ts-group-btns">
                 <Button
-                  onClick={loadOriginalTranscript}
-                  icon={<CloudDownloadOutlined />}
+                  onClick={mergeTranscripts}
+                  disabled={selectedRows.length < 2}
+                  icon={<MergeCellsOutlined />}
                   size="small"
                 >
-                  Restore
+                  Merge selected
+                </Button>
+                <Button
+                  onClick={autoMergeTranscripts}
+                  icon={<MergeCellsOutlined />}
+                  size="small"
+                >
+                  Auto merge
+                </Button>
+                <Button onClick={trimSpaces} size="small">
+                  Trim spaces
                 </Button>
                 <Button
                   onClick={undoMerge}
@@ -4546,30 +4057,56 @@ const VideoManagement: React.FC = () => {
                   Undo
                 </Button>
                 <Button
-                  onClick={autoMergeTranscripts}
-                  icon={<MergeCellsOutlined />}
+                  onClick={loadOriginalTranscript}
+                  icon={<CloudDownloadOutlined />}
                   size="small"
                 >
-                  Auto Merge
+                  Restore original
                 </Button>
-                <Button
-                  onClick={mergeTranscripts}
-                  disabled={selectedRows.length < 2}
-                  icon={<MergeCellsOutlined />}
-                  size="small"
-                >
-                  Merge Selected
-                </Button>
-              </Space>
+              </div>
+            </section>
 
-              {/* Right Side: Filter Operations & Update */}
-              <Space wrap>
+            <section className="ts-group">
+              <h4 className="ts-group-title">
+                Filters
+                <span className="ts-group-count">{filters.length}</span>
+              </h4>
+              <div className="ts-pick" data-empty={!selectedText}>
+                <span className="ts-pick-text">
+                  {selectedText || "Highlight words in a row to pick them"}
+                </span>
                 <Button
                   onClick={addToFilters}
                   disabled={!selectedText}
+                  icon={<PlusOutlined />}
                   size="small"
                 >
-                  Add to Filter
+                  Add
+                </Button>
+              </div>
+              {filters.length > 0 && (
+                <div className="ts-filters">
+                  {filters.map((filter) => (
+                    <Tag
+                      key={filter}
+                      closable
+                      onClose={() => removeFilter(filter)}
+                      color="blue"
+                    >
+                      {filter}
+                    </Tag>
+                  ))}
+                </div>
+              )}
+              <div className="ts-group-btns">
+                <Button
+                  onClick={applyAllFilters}
+                  loading={isApplyingFilters}
+                  disabled={filters.length === 0}
+                  icon={<FilterOutlined />}
+                  size="small"
+                >
+                  Apply to rows
                 </Button>
                 <Button
                   onClick={saveFilters}
@@ -4577,32 +4114,22 @@ const VideoManagement: React.FC = () => {
                   disabled={filters.length === 0}
                   size="small"
                 >
-                  Save Filters ({filters.length})
+                  Save list
                 </Button>
-                <Button
-                  onClick={applyAllFilters}
-                  loading={isApplyingFilters}
-                  disabled={filters.length === 0}
-                  size="small"
-                >
-                  Apply Filters ({filters.length})
-                </Button>
-                <Button
-                  onClick={trimSpaces}
-                  icon={<MergeCellsOutlined />}
-                  size="small"
-                >
-                  Trim Spaces
-                </Button>
+              </div>
+            </section>
+
+            <div className="ts-side-foot">
+              <div className="ts-group-btns">
                 <Button
                   onClick={toggleVideoRefinedStatus}
                   loading={isMarkingRefined}
-                  type={isVideoRefined ? "default" : "primary"}
                   size="small"
-                  data-tone="green"
-                  className={isVideoRefined ? "admin-btn-tone" : undefined}
+                  data-tone={isVideoRefined ? "green" : "neutral"}
+                  className="admin-btn-tone"
+                  icon={<CheckOutlined />}
                 >
-                  {isVideoRefined ? "Refined ✓" : "Mark as Refined"}
+                  {isVideoRefined ? "Refined" : "Mark as refined"}
                 </Button>
                 <Button
                   onClick={toggleVideoVisibility}
@@ -4620,30 +4147,55 @@ const VideoManagement: React.FC = () => {
                 >
                   {currentVideoVisibility === "public" ? "Public" : "Private"}
                 </Button>
-                <Button
-                  loading={isUpdatingTranscript}
-                  onClick={updateFullTranscript}
-                  type="primary"
-                  size="small"
-                >
-                  Update
-                </Button>
-              </Space>
-            </div>
-          </div>
-
-          {/* Bottom Section: Transcript Table */}
-          <div className="flex-1 flex flex-col overflow-hidden">
-            <Form
-              form={form}
-              component={false}
-              className="flex-1 flex flex-col"
-            >
-              {/* Card-Based Transcript Editor */}
-              <div
-                ref={transcriptListRef}
-                className="flex-1 min-h-0 overflow-y-auto px-4 py-2 space-y-4"
+              </div>
+              <Button
+                loading={isUpdatingTranscript}
+                onClick={updateFullTranscript}
+                type="primary"
+                block
               >
+                Save transcript
+              </Button>
+            </div>
+          </aside>
+
+          {/* Right: one compact row per segment */}
+          <div className="ts-main">
+            <div className="ts-list-head">
+              <input
+                type="checkbox"
+                className="seg-check"
+                aria-label="Select all rows"
+                checked={
+                  currentTranscript.length > 0 &&
+                  selectedRowKeys.length === currentTranscript.length
+                }
+                ref={(el) => {
+                  if (el)
+                    el.indeterminate =
+                      selectedRowKeys.length > 0 &&
+                      selectedRowKeys.length < currentTranscript.length;
+                }}
+                onChange={(e) => {
+                  if (e.target.checked) {
+                    setSelectedRowKeys(
+                      currentTranscript.map((row) => `${row.start}-${row.end}`)
+                    );
+                    setSelectedRows([...currentTranscript]);
+                  } else {
+                    setSelectedRowKeys([]);
+                    setSelectedRows([]);
+                  }
+                }}
+              />
+              <span>Times</span>
+              <span>Text</span>
+              <span className="ts-list-tip">
+                Click a time to jump · ‹ › nudge 0.05s · ⏱ set to playhead · click text to edit
+              </span>
+            </div>
+            <Form form={form} component={false}>
+              <div ref={transcriptListRef} className="ts-list">
                 {isTranscriptLoading ? (
                   <div className="flex items-center justify-center py-8">
                     <div className="text-center">
@@ -4665,7 +4217,7 @@ const VideoManagement: React.FC = () => {
                     const isItemPlaying = currentPlayingIndex === index;
 
                     return (
-                      <TranscriptItemCard
+                      <TranscriptSegmentRow
                         key={segmentKey}
                         item={item}
                         index={index}
@@ -4674,12 +4226,36 @@ const VideoManagement: React.FC = () => {
                         isPlayerReady={isPlayerReady}
                         isSelected={isItemSelected(item)}
                         timeRecord={timeRecord}
+                        onSelect={(selected) =>
+                          handleTranscriptSelection(item, selected)
+                        }
+                        onTogglePlay={() => {
+                          if (isItemPlaying) {
+                            stopPlayback();
+                          } else {
+                            playTranscriptSegment(item, index);
+                          }
+                        }}
+                        onPlayFromHere={() => playFromHere(index)}
+                        onSeek={(edge) =>
+                          seekToTime(timeRecord[edge] ?? item[edge])
+                        }
+                        onRecord={(edge) =>
+                          edge === "start"
+                            ? startTimeRecording(segmentKey)
+                            : endTimeRecording(segmentKey)
+                        }
+                        onUndoRecord={(edge) =>
+                          undoTimeRecording(segmentKey, edge)
+                        }
+                        onNudge={(edge, delta) =>
+                          edge === "start"
+                            ? fineTuneStartTime(segmentKey, delta)
+                            : fineTuneEndTime(segmentKey, delta)
+                        }
                         onEdit={() => edit(item)}
                         onSave={(transcript) => {
-                          // Update the form field value and save
                           form.setFieldsValue({ transcript });
-
-                          // Manually update the transcript instead of using the original saveTranscript
                           const newData = [...currentTranscript];
                           const segmentIndex = newData.findIndex(
                             (segment) =>
@@ -4695,50 +4271,13 @@ const VideoManagement: React.FC = () => {
                           }
                         }}
                         onCancel={cancel}
-                        onPlay={() => {
-                          if (isItemPlaying) {
-                            stopPlayback();
-                          } else {
-                            playTranscriptSegment(item, index);
-                          }
-                        }}
-                        onStop={stopPlayback}
-                        onPlayFromHere={() => playFromHere(index)}
-                        onSeekToStart={() =>
-                          seekToTime(
-                            timeRecord.start !== undefined
-                              ? timeRecord.start
-                              : item.start
-                          )
-                        }
-                        onSeekToEnd={() =>
-                          seekToTime(
-                            timeRecord.end !== undefined
-                              ? timeRecord.end
-                              : item.end
-                          )
-                        }
-                        onRecordStart={() => startTimeRecording(segmentKey)}
-                        onRecordEnd={() => endTimeRecording(segmentKey)}
-                        onUndoStart={() =>
-                          undoTimeRecording(segmentKey, "start")
-                        }
-                        onUndoEnd={() => undoTimeRecording(segmentKey, "end")}
-                        onFineTuneStart={(delta) =>
-                          fineTuneStartTime(segmentKey, delta)
-                        }
-                        onFineTuneEnd={(delta) =>
-                          fineTuneEndTime(segmentKey, delta)
-                        }
                         onAddRow={() => addNewRowBelow(item)}
+                        onDelete={() => deleteCurrentRow(item)}
+                        onSelectText={setSelectedText}
                         onSplit={(head, tail) =>
                           splitRowAtCaret(item, head, tail)
                         }
                         onSplitAtPlayhead={() => splitRowAtPlayhead(item)}
-                        onDeleteRow={() => deleteCurrentRow(item)}
-                        onSelect={(selected) =>
-                          handleTranscriptSelection(item, selected)
-                        }
                       />
                     );
                   })
