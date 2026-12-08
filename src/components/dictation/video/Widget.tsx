@@ -663,17 +663,29 @@ export const DualProgressBar: React.FC<{
   const accurateWidth = (completionPercentage * accuracyPercentage) / 100;
 
   return (
-    <div className="w-full h-12 flex items-center">
-      <div className="glass-progress relative w-full h-7 rounded-full overflow-hidden">
+    <div className="w-full flex flex-col gap-1.5">
+      <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="glass-progress-dot glass-progress-dot-completion" />
+          {t("completionRate")}
+          <span className="tabular-nums font-semibold text-gray-800 dark:text-gray-100">
+            {Math.round(completionPercentage)}%
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="tabular-nums font-semibold text-gray-800 dark:text-gray-100">
+            {Math.round(accuracyPercentage)}%
+          </span>
+          {t("accuracyRate")}
+          <span className="glass-progress-dot glass-progress-dot-accuracy" />
+        </span>
+      </div>
+      <div className="glass-progress relative w-full h-2.5 rounded-full overflow-hidden">
         <div
           className={`glass-progress-fill glass-progress-completion ${isCompleted ? "glass-progress-done" : ""}`}
           style={{ width: `${completionPercentage}%` }}
         />
         <div className="glass-progress-fill glass-progress-accuracy" style={{ width: `${accurateWidth}%` }} />
-        <div className="absolute inset-0 flex items-center justify-between px-3 text-xs font-semibold text-gray-800 dark:text-gray-100">
-          <span>{`${t("completionRate")}: ${Math.round(completionPercentage)}%`}</span>
-          <span>{`${t("accuracyRate")}: ${Math.round(accuracyPercentage)}%`}</span>
-        </div>
       </div>
     </div>
   );
