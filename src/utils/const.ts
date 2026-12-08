@@ -27,9 +27,10 @@ const MEMBERSHIP_FEATURES = [
   "unlimitedRedictations",
   "planAiOverviewAll",
   "planAiSentenceAll",
+  "planSummaryFull",
   "planVoiceFull",
 ];
-const AI_PACK_FEATURES = ["planAiOverviewAll", "planAiSentenceAll", "planVoiceFull"];
+const AI_PACK_FEATURES = ["planAiOverviewAll", "planAiSentenceAll", "planSummaryFull", "planVoiceFull"];
 
 // The Free plan card; paid plans and prices come from GET /payment/zpay/products
 export const FREE_PLAN_CARD = {
@@ -42,6 +43,7 @@ export const FREE_PLAN_CARD = {
     "unlimitedRedictations",
     "planAiOverviewTrial",
     "planAiSentenceTrial",
+    "planSummaryTrial",
     "planVoiceTrial",
   ].map((feature) => ({ feature, included: true })),
 };
@@ -59,6 +61,7 @@ export const PRODUCT_CARDS: Record<string, { title: string; duration: string; fe
       "unlimitedRedictations",
       "planAiOverviewAll",
       "planAiSentenceAll",
+      "planSummaryFull",
       "planVoiceFull",
       "planNoRenewal",
     ],
