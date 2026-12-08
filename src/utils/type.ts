@@ -3,6 +3,8 @@ export interface UserInfo {
   email: string;
   avatar: string;
   language: string;
+  // The language AI explanations are written in (see hooks/useExplanationLanguage.ts)
+  explanation_language?: "zh" | "zhTraditional" | "en";
   plan: Plan;
   role: string;
   dictation_config: DictationConfig;

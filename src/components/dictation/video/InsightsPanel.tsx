@@ -1,9 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Button, Tag } from "antd";
+import { Button, Tag, message } from "antd";
 import { CloseOutlined, CrownOutlined, LoadingOutlined, LockOutlined, RobotOutlined } from "@ant-design/icons";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import {
+  EXPLANATION_LANGUAGE_OPTIONS,
+  ExplanationLanguage,
+  useExplanationLanguage,
+  useSaveExplanationLanguage,
+} from "@/hooks/useExplanationLanguage";
 import { api } from "@/api/api";
 import { VideoInsights } from "@/utils/type";
 
@@ -72,8 +78,10 @@ export const QuotaDots: React.FC<{ used: number; limit: number }> = ({ used, lim
 // The video overview as a popover floating over the top-left corner of the video.
 // Place it inside a `relative` wrapper around the player.
 const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insights, onChange }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
+  const explanationLanguage = useExplanationLanguage();
+  const saveExplanationLanguage = useSaveExplanationLanguage();
   const [unlocking, setUnlocking] = useState(false);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -101,7 +109,7 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insig
   const unlockOverview = async () => {
     setUnlocking(true);
     try {
-      const response = await api.unlockVideoOverview(channelId, videoId, i18n.language);
+      const response = await api.unlockVideoOverview(channelId, videoId);
       onChange(response.data);
     } catch (error: any) {
       if (error.response?.status === 403 && error.response.data?.access) {
@@ -240,6 +248,25 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insig
                 </button>
               </div>
               <div className="px-3 py-3 max-h-[min(60vh,420px)] overflow-y-auto custom-scrollbar">{body}</div>
+              {/* Saved on the account; the insights reload in the new language */}
+              <label className="flex items-center justify-between gap-2 px-3 py-2 border-t border-purple-100 dark:border-purple-800/60 text-xs text-gray-500 dark:text-gray-400">
+                {t("explanationLanguage")}
+                <select
+                  value={explanationLanguage}
+                  onChange={(e) =>
+                    saveExplanationLanguage(e.target.value as ExplanationLanguage).catch(() =>
+                      message.error(t("updateUserFailed"))
+                    )
+                  }
+                  className="rounded-md bg-purple-50 dark:bg-purple-900/40 text-purple-800 dark:text-purple-200 border-none px-2 py-1"
+                >
+                  {EXPLANATION_LANGUAGE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
           </motion.div>
         )}

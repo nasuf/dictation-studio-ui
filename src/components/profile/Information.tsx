@@ -5,6 +5,7 @@ import { RootState } from "@/redux/store";
 import { api } from "@/api/api";
 import { useTranslation } from "react-i18next";
 import { message, Modal } from "antd";
+import { RobotOutlined } from "@ant-design/icons";
 import CalendarHeatmap from "react-calendar-heatmap";
 import "react-calendar-heatmap/dist/styles.css";
 import { subYears, format } from "date-fns";
@@ -17,6 +18,12 @@ import { clearUser, setLanguage, setUser } from "@/redux/userSlice";
 import { supabase } from "@/utils/supabaseClient";
 import { useLanguageToggle } from "@/hooks/useLanguageToggle";
 import { THEME_MODES, useThemeMode } from "@/hooks/useThemeMode";
+import {
+  EXPLANATION_LANGUAGE_OPTIONS,
+  ExplanationLanguage,
+  useExplanationLanguage,
+  useSaveExplanationLanguage,
+} from "@/hooks/useExplanationLanguage";
 
 const THEME_LABELS = { auto: "themeAuto", light: "themeLight", dark: "themeDark" } as const;
 
@@ -188,6 +195,11 @@ const Information: React.FC = () => {
       api.saveUserConfig({ language: lang });
     }
   };
+
+  const explanationLanguage = useExplanationLanguage();
+  const saveExplanationLanguage = useSaveExplanationLanguage();
+  const handleExplanationLanguageChange = (value: ExplanationLanguage) =>
+    saveExplanationLanguage(value).catch(() => message.error(t("updateUserFailed")));
 
   // Language options
   const languageOptions = [
@@ -956,6 +968,34 @@ const Information: React.FC = () => {
                   className="bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-white text-sm rounded-lg border-none px-3 py-1.5 min-w-[100px]"
                 >
                   {languageOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* AI explanation language: separate from the interface language */}
+              <div className="flex items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div className="flex items-center min-w-0">
+                  <div className="w-8 h-8 mr-3 flex-shrink-0 flex items-center justify-center bg-purple-100/70 dark:bg-purple-900/30 rounded-lg text-purple-600 dark:text-purple-400">
+                    <RobotOutlined />
+                  </div>
+                  <div className="text-left min-w-0">
+                    <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                      {t("explanationLanguage")}
+                    </div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">
+                      {t("explanationLanguageHint")}
+                    </div>
+                  </div>
+                </div>
+                <select
+                  value={explanationLanguage}
+                  onChange={(e) => handleExplanationLanguageChange(e.target.value as ExplanationLanguage)}
+                  className="flex-shrink-0 bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-white text-sm rounded-lg border-none px-3 py-1.5 min-w-[100px]"
+                >
+                  {EXPLANATION_LANGUAGE_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
                     </option>

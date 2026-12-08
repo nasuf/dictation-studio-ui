@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { api, UI_HOST } from "@/api/api";
+import { guessExplanationLanguage } from "@/hooks/useExplanationLanguage";
 import { useDispatch } from "react-redux";
 import { clearUser, setUser } from "@/redux/userSlice";
 import { EMAIL_VERIFIED_KEY } from "@/utils/const";
@@ -24,7 +25,7 @@ const MobileLoginPage: React.FC = () => {
   const [isRegistering, setIsRegistering] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [avatar, setAvatar] = useState<string>("");
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -54,6 +55,7 @@ const MobileLoginPage: React.FC = () => {
           data: {
             full_name: values.username,
             avatar_url: avatar,
+            explanation_language: guessExplanationLanguage(i18n.language),
           },
         },
       });
@@ -133,7 +135,8 @@ const MobileLoginPage: React.FC = () => {
         const response = await api.login(
           userData.email,
           userData.full_name,
-          userData.avatar_url
+          userData.avatar_url,
+          userData.explanation_language
         );
 
         if (response.status === 200) {

@@ -124,11 +124,13 @@ export const api = {
   loadUserInfo: (email: string) => axiosInstance.get(`/auth/userinfo/${email}`),
   logout: () => axiosInstance.post("/auth/logout"),
 
-  login: async (email: string, username: string, avatar: string) =>
+  // explanationLanguage is only kept for a new account (picked at sign-up)
+  login: async (email: string, username: string, avatar: string, explanationLanguage?: string) =>
     axiosInstance.post("/auth/login", {
       email,
       username,
       avatar,
+      explanation_language: explanationLanguage,
       supabase_access_token: await getSupabaseAccessToken(),
     }),
   checkEmail: (email: string) =>
@@ -262,24 +264,22 @@ export const api = {
     return axiosInstance.post("/payment/generate-custom-code", { days });
   },
 
-  // AI video insights
-  // lang is the interface language: it picks the language the explanations are written in
-  getVideoInsights: (channelId: string, videoId: string, lang: string) =>
-    axiosInstance.get(`/ai/insights/${channelId}/${videoId}`, { params: { lang } }),
-  unlockVideoOverview: (channelId: string, videoId: string, lang: string) =>
-    axiosInstance.post(`/ai/insights/${channelId}/${videoId}/unlock-overview`, null, { params: { lang } }),
+  // AI video insights, written in the user's explanation language (stored on the account)
+  getVideoInsights: (channelId: string, videoId: string) =>
+    axiosInstance.get(`/ai/insights/${channelId}/${videoId}`),
+  unlockVideoOverview: (channelId: string, videoId: string) =>
+    axiosInstance.post(`/ai/insights/${channelId}/${videoId}/unlock-overview`),
   getAiAccess: () => axiosInstance.get("/ai/access"),
   // A short-lived DashScope token for one voice-input answer (counts one use)
   getVoiceToken: () => axiosInstance.post("/ai/voice-token"),
   // The voice-input quota as it stands (uses none)
   getVoiceQuota: () => axiosInstance.get("/ai/voice-quota"),
-  getWordGlossary: (words: string[], lang: string) =>
-    axiosInstance.post("/ai/glossary", { words }, { params: { lang } }),
-  // The AI-written review of one attempt, in the interface language (counts one use)
+  getWordGlossary: (words: string[]) => axiosInstance.post("/ai/glossary", { words }),
+  // The AI-written review of one attempt, in the explanation language (counts one use)
   getDictationSummary: (
     channelId: string,
     videoId: string,
-    body: { wrong: { correct: string; typed: string }[]; weakPoints: Record<string, number>; language: string }
+    body: { wrong: { correct: string; typed: string }[]; weakPoints: Record<string, number> }
   ) => axiosInstance.post(`/ai/dictation-summary/${channelId}/${videoId}`, body),
   getDictationSummaryQuota: () => axiosInstance.get("/ai/dictation-summary-quota"),
   // Videos to dictate next: easier, same and harder (or similar when the video isn't graded)

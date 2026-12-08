@@ -138,6 +138,8 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
   const locked = !!insights?.access && index >= 0 && isLocked(insights, index);
   const sentence = index >= 0 ? insights?.sentences?.[index] ?? null : null;
   const original = index >= 0 ? originals[index] : undefined;
+  // Explained in the video's own language there is nothing to translate (older rows restated it)
+  const showTranslation = !!sentence?.translation && insights?.language !== insights?.outputLanguage;
   const item = { hidden: { opacity: 0, y: reduceMotion ? 0 : 8 }, show: { opacity: 1, y: 0 } };
 
   return createPortal(
@@ -203,9 +205,11 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
                   animate="show"
                   transition={{ staggerChildren: 0.05, delayChildren: 0.08 }}
                 >
-                  <motion.p variants={item} className="leading-relaxed text-gray-700 dark:text-gray-300">
-                    {sentence.translation}
-                  </motion.p>
+                  {showTranslation && (
+                    <motion.p variants={item} className="leading-relaxed text-gray-700 dark:text-gray-300">
+                      {sentence.translation}
+                    </motion.p>
+                  )}
                   {sentence.words.map((w) => (
                     <motion.div
                       key={w.word}

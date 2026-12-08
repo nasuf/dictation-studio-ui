@@ -788,6 +788,8 @@ const enTranslations = {
   recommendNone: "No other videos to recommend right now.",
   recommendUngradedNote: "This video has no difficulty level yet, so these are from the same language.",
   toggleSidebar: "Toggle Sidebar",
+  explanationLanguage: "AI explanation language",
+  explanationLanguageHint: "AI summaries, sentence analysis and word meanings are written in this language. You can change it any time in your profile.",
 };
 
 const zhTranslations = {
@@ -1546,6 +1548,8 @@ const zhTranslations = {
   recommendUngradedNote: "该视频暂无难度分级，以下为同语言的视频。",
   toggleSidebar: "切换侧边栏",
   availableChannels: "可用频道",
+  explanationLanguage: "AI 解析语言",
+  explanationLanguageHint: "AI 总结、逐句解析和生词释义都会用这个语言。之后可以随时在个人信息中修改。",
 };
 
 const zhTraditionalTranslations = {
@@ -2311,6 +2315,8 @@ const zhTraditionalTranslations = {
   languageDistribution: "語言分佈",
   availableChannels: "可用頻道",
   noWordsInSelectedLanguage: "所選語言下暫無單詞",
+  explanationLanguage: "AI 解析語言",
+  explanationLanguageHint: "AI 總結、逐句解析和生詞釋義都會用這個語言。之後可以隨時在個人資訊中修改。",
 };
 
 const jaTranslations = {
@@ -3086,6 +3092,8 @@ const jaTranslations = {
   allStatus: "すべてのステータス",
   videoErrorReports: "動画のエラー報告",
   noVideoErrorReportsYet: "動画のエラー報告はまだありません",
+  explanationLanguage: "AI解説の言語",
+  explanationLanguageHint: "AIの総括、文ごとの解説、単語の意味はこの言語で表示されます。プロフィールでいつでも変更できます。",
 };
 
 const koTranslations = {
@@ -3856,6 +3864,8 @@ const koTranslations = {
   allStatus: "모든 상태",
   videoErrorReports: "동영상 오류 신고",
   noVideoErrorReportsYet: "아직 동영상 오류 신고가 없습니다",
+  explanationLanguage: "AI 해설 언어",
+  explanationLanguageHint: "AI 요약, 문장 분석, 단어 뜻이 이 언어로 표시됩니다. 프로필에서 언제든지 바꿀 수 있습니다.",
 };
 
 i18n.use(initReactI18next).init({

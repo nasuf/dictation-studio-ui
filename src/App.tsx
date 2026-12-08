@@ -21,6 +21,7 @@ import PaymentSuccess from "@/components/PaymentSuccess";
 import MobileBottomNavigation from "@/components/MobileBottomNavigation";
 import MobileLoginPage from "@/components/MobileLoginPage";
 import { useThemeMode } from "@/hooks/useThemeMode";
+import { guessExplanationLanguage } from "@/hooks/useExplanationLanguage";
 
 const { Content } = Layout;
 
@@ -83,6 +84,9 @@ const App: React.FC = () => {
             email: user_metadata.email,
             avatar: user_metadata.avatar_url,
             username: user_metadata.full_name,
+            // Picked at email sign-up, guessed for Google; only used when this creates the account
+            explanation_language:
+              user_metadata.explanation_language ?? guessExplanationLanguage(i18n.language),
           };
 
           if (

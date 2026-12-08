@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useExplanationLanguage } from "@/hooks/useExplanationLanguage";
 import { api } from "@/api/api";
 import { setChannelName, setVideoName } from "@/redux/navigationSlice";
 import { AiQuota, DictationSummary, RecommendedVideo, VideoRecommendations } from "@/utils/type";
@@ -48,7 +49,8 @@ const accuracyTone = (accuracy: number) =>
 // What a dictation showed: accuracy, weak points (free), an AI-written review (AI pack, with a small
 // trial) and videos to try next at an easier, the same and a harder level
 const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, videoId, analysis }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const explanationLanguage = useExplanationLanguage();
   const reduceMotion = useReducedMotion();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -61,8 +63,8 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
 
   // The review belongs to one attempt in one language: a new answer or language asks for a new one
   const attemptKey = useMemo(
-    () => JSON.stringify([channelId, videoId, i18n.language, analysis.wrong.map((w) => [w.index, w.typed])]),
-    [channelId, videoId, i18n.language, analysis]
+    () => JSON.stringify([channelId, videoId, explanationLanguage, analysis.wrong.map((w) => [w.index, w.typed])]),
+    [channelId, videoId, explanationLanguage, analysis]
   );
   const summaryKeyRef = useRef<string | null>(null);
 
@@ -74,7 +76,6 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
       const response = await api.getDictationSummary(channelId, videoId, {
         wrong: analysis.wrong.slice(0, MAX_WRONG_SENT).map(({ correct, typed }) => ({ correct, typed })),
         weakPoints: Object.fromEntries(analysis.weakPoints.map((w) => [w.key, w.count])),
-        language: i18n.language,
       });
       setSummary(response.data);
       setQuota(response.data.quota);

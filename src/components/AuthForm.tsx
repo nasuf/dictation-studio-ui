@@ -10,6 +10,11 @@ import {
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { api, UI_HOST } from "@/api/api";
+import {
+  EXPLANATION_LANGUAGE_OPTIONS,
+  ExplanationLanguage,
+  guessExplanationLanguage,
+} from "@/hooks/useExplanationLanguage";
 import { useDispatch } from "react-redux";
 import { clearUser, setUser } from "@/redux/userSlice";
 import { EMAIL_VERIFIED_KEY } from "@/utils/const";
@@ -36,9 +41,10 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
   const [avatar, setAvatar] = useState<string>("");
   const [isAvatarModalVisible, setIsAvatarModalVisible] = useState(false);
   const [avatarOptions, setAvatarOptions] = useState<string[]>([]);
+  const [explanationLanguage, setExplanationLanguage] = useState<ExplanationLanguage>("en");
   const maxAvatars = 100;
   const initialAvatarCount = 8;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -50,7 +56,8 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
       (_, i) => `https://api.dicebear.com/6.x/adventurer/svg?seed=${i}`,
     );
     setAvatarOptions(initialAvatars);
-  }, []);
+    setExplanationLanguage(guessExplanationLanguage(i18n.language));
+  }, [i18n.language]);
 
   const handleRegister = async (values: any) => {
     setIsLoading(true);
@@ -67,9 +74,11 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
         password: encryptedPassword, // Use encrypted password
         options: {
           emailRedirectTo: `${UI_HOST}/signup-success`,
+          // Kept with the account until its first login creates our user record
           data: {
             full_name: values.username,
             avatar_url: avatar,
+            explanation_language: explanationLanguage,
           },
         },
       });
@@ -187,6 +196,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
           userData.email,
           userData.full_name,
           userData.avatar_url,
+          userData.explanation_language,
         );
 
         if (response.status === 200) {
@@ -420,6 +430,25 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
                   autoComplete="new-password"
                 />
               </Form.Item>
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                  {t("explanationLanguage")}
+                </label>
+                <select
+                  value={explanationLanguage}
+                  onChange={(e) => setExplanationLanguage(e.target.value as ExplanationLanguage)}
+                  className="auth-select w-full h-12 px-3.5 rounded-xl text-[15px]"
+                >
+                  {EXPLANATION_LANGUAGE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                  {t("explanationLanguageHint")}
+                </p>
+              </div>
               <Button
                 type="primary"
                 htmlType="submit"

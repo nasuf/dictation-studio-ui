@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { InputRef, Layout, Empty } from "antd";
 import { SoundOutlined, DeleteOutlined, LockOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
+import { useExplanationLanguage } from "@/hooks/useExplanationLanguage";
 import { useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { ScrollableContainer } from "@/components/dictation/video/Widget";
@@ -33,7 +34,8 @@ export const Word: React.FC<WordProps> = ({
   onWordsToDeleteChange,
   shouldReset,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const explanationLanguage = useExplanationLanguage();
 
   // 从Redux获取用户信息和结构化的missed_words数据
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
@@ -75,13 +77,13 @@ export const Word: React.FC<WordProps> = ({
     }
     let cancelled = false;
     api
-      .getWordGlossary(allWords, i18n.language)
+      .getWordGlossary(allWords)
       .then((response) => !cancelled && setGlossary(response.data))
       .catch((error) => console.error("Error loading word meanings:", error));
     return () => {
       cancelled = true;
     };
-  }, [allWords, userInfo, i18n.language]);
+  }, [allWords, userInfo, explanationLanguage]);
 
   const userInputRef = useRef<InputRef>(null);
   const [wordsToDelete, setWordsToDelete] = useState<Set<string>>(new Set());

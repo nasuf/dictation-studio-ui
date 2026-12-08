@@ -4,6 +4,7 @@ import { BookOutlined, LockOutlined, PlayCircleOutlined, RobotOutlined } from "@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
+import { useExplanationLanguage } from "@/hooks/useExplanationLanguage";
 import { api } from "@/api/api";
 import { setMissedWords } from "@/redux/userSlice";
 import { GlossaryEntry } from "@/utils/type";
@@ -101,7 +102,8 @@ interface Props {
 // sentence analyses, with the ones the user's own answers missed marked. Words can be ticked
 // and saved to the notebook.
 const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const explanationLanguage = useExplanationLanguage();
   const dispatch = useDispatch();
   const reduceMotion = useReducedMotion();
   const [filter, setFilter] = useState<Filter>("key");
@@ -125,7 +127,7 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
     if (!visible || !missingKey) return;
     let cancelled = false;
     api
-      .getWordGlossary(missingKey.split(" "), i18n.language)
+      .getWordGlossary(missingKey.split(" "))
       .then((response) => {
         if (cancelled) return;
         setGlossary(response.data.entries ?? {});
@@ -135,7 +137,7 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
     return () => {
       cancelled = true;
     };
-  }, [visible, missingKey, i18n.language]);
+  }, [visible, missingKey, explanationLanguage]);
   const explain = (entry: Entry) => {
     if (entry.meaning) return entry;
     const found = glossary[entry.word];
