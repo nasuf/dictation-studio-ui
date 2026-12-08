@@ -2018,9 +2018,9 @@ const VideoMain: React.ForwardRefRenderFunction<
                 )}
 
               {videoTitle && (
-                <div className="flex-shrink-0 w-full flex items-center justify-center gap-2.5 min-w-0">
+                <div className="flex-shrink-0 w-full flex items-center gap-2.5 min-w-0">
                   {channel && <ChannelBadge channel={channel} />}
-                  <h1 className="min-w-0 text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200">
+                  <h1 className="flex-1 min-w-0 text-left text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200">
                     <ScrollingText text={videoTitle} />
                   </h1>
                   {videoDifficulty && (
