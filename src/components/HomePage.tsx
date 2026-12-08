@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { message } from "antd";
-import { ArrowRightOutlined } from "@ant-design/icons";
+import { useSelector } from "react-redux";
+import { Avatar, message } from "antd";
+import { ArrowRightOutlined, LoadingOutlined } from "@ant-design/icons";
 import { useReducedMotion } from "framer-motion";
 import { supabase } from "@/utils/supabaseClient";
 import { EMAIL_VERIFIED_KEY } from "@/utils/const";
+import { RootState } from "@/redux/store";
+import AuthForm from "@/components/AuthForm";
 
 const TITLE = "Dictation Studio";
 const TYPE_MS = 150;
@@ -42,6 +45,8 @@ const TypewriterTitle: React.FC<{ text: string }> = ({ text }) => {
 const HomePage: React.FC = () => {
   const { t } = useTranslation();
   const location = useLocation();
+  const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  const authStatus = useSelector((state: RootState) => state.user.authStatus);
   const [isSignUpPendingConfirmation, setIsSignUpPendingConfirmation] = useState(false);
   const [confirmationUrl, setConfirmationUrl] = useState("");
 
@@ -59,6 +64,50 @@ const HomePage: React.FC = () => {
     }
   }, [location, t]);
 
+  // The glass card: confirm the email, sign in or up, or, once signed in, go straight to practice
+  let card: React.ReactNode;
+  if (isSignUpPendingConfirmation) {
+    card = (
+      <div className="home-card-center">
+        <p className="home-card-text">Please confirm your email to complete registration</p>
+        <button
+          type="button"
+          className="home-cta"
+          onClick={() => {
+            localStorage.setItem(EMAIL_VERIFIED_KEY, "true");
+            supabase.auth.refreshSession();
+            window.open(confirmationUrl, "_blank");
+          }}
+        >
+          Confirm Email
+          <ArrowRightOutlined />
+        </button>
+      </div>
+    );
+  } else if (authStatus === "restoring") {
+    card = (
+      <div className="home-card-center" aria-busy>
+        <LoadingOutlined className="text-2xl text-indigo-500" />
+      </div>
+    );
+  } else if (userInfo) {
+    card = (
+      <div className="home-card-center">
+        <Avatar src={userInfo.avatar} size={72} className="home-avatar" />
+        <p className="home-card-title">
+          {t("authWelcomeTitle")}, {userInfo.username || userInfo.email}
+        </p>
+        <Link to="/dictation/video" className="home-cta">
+          {t("startDictation")}
+          <ArrowRightOutlined />
+        </Link>
+      </div>
+    );
+  } else {
+    // After an email sign-in, open the video list; the full load picks up the new session
+    card = <AuthForm afterSignIn={() => window.location.assign("/dictation/video")} />;
+  }
+
   return (
     <div className="home">
       <div className="home-bg" aria-hidden>
@@ -67,35 +116,18 @@ const HomePage: React.FC = () => {
       </div>
 
       <main className="home-stage">
-        <section className="home-panel">
+        <section className="home-intro">
           <TypewriterTitle text={TITLE} />
-
-          {isSignUpPendingConfirmation ? (
-            <>
-              <p className="home-lead">Please confirm your email to complete registration</p>
-              <button
-                type="button"
-                className="home-cta"
-                onClick={() => {
-                  localStorage.setItem(EMAIL_VERIFIED_KEY, "true");
-                  supabase.auth.refreshSession();
-                  window.open(confirmationUrl, "_blank");
-                }}
-              >
-                Confirm Email
-                <ArrowRightOutlined />
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="home-lead">{t("homePageDescription")}</p>
-              <Link to="/dictation/video" className="home-cta">
-                {t("startDictation")}
-                <ArrowRightOutlined />
-              </Link>
-            </>
+          <p className="home-lead">{t("homePageDescription")}</p>
+          {!userInfo && !isSignUpPendingConfirmation && (
+            <Link to="/dictation/video" className="home-link">
+              {t("homeBrowseFirst")}
+              <ArrowRightOutlined />
+            </Link>
           )}
         </section>
+
+        <section className="home-card">{card}</section>
       </main>
     </div>
   );

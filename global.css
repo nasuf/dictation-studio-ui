@@ -6920,42 +6920,45 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   }
 }
 
-/* ===== Home page: one frosted glass panel over two soft colour fields ===== */
+/* ===== Home page: the typed title beside a frosted glass sign-in card ===== */
 .home {
   --home-bg: #f5f6fb;
+  --home-ink: #0f172a;
   --home-muted: #64748b;
-  --home-glass: rgb(255 255 255 / 0.45);
+  --home-glass: rgb(255 255 255 / 0.5);
   --home-rim: linear-gradient(160deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.2) 45%, rgb(255 255 255 / 0.7));
-  --home-shadow: 0 24px 60px -28px rgb(30 27 75 / 0.25);
+  --home-shadow: 0 24px 60px -28px rgb(30 27 75 / 0.28);
   --home-inner: inset 0 1px 0 rgb(255 255 255 / 0.9);
   position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
-  overflow: hidden;
+  height: 100%;
+  overflow-y: auto;
   isolation: isolate;
   background: var(--home-bg);
+  color: var(--home-ink);
 }
 
 .dark .home {
   --home-bg: #05060c;
+  --home-ink: #f8fafc;
   --home-muted: #94a3b8;
-  --home-glass: rgb(255 255 255 / 0.04);
+  --home-glass: rgb(255 255 255 / 0.045);
   --home-rim: linear-gradient(160deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.03) 45%, rgb(255 255 255 / 0.1));
   --home-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.8);
   --home-inner: inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
 .home-bg {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
   pointer-events: none;
 }
 
 .home-aurora {
   position: absolute;
-  width: 42vmax;
-  height: 42vmax;
+  width: 40vmax;
+  height: 40vmax;
   border-radius: 9999px;
   filter: blur(90px);
   opacity: 0.45;
@@ -6963,18 +6966,19 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
 }
 
 .dark .home-aurora {
-  opacity: 0.35;
+  opacity: 0.32;
 }
 
+/* One field behind the title, one behind the card, so the glass has colour to frost */
 .home-aurora-a {
-  left: calc(50% - 36vmax);
-  top: calc(50% - 30vmax);
+  left: -8vmax;
+  top: -10vmax;
   background: radial-gradient(circle, #6366f1, transparent 70%);
 }
 
 .home-aurora-b {
-  right: calc(50% - 36vmax);
-  bottom: calc(50% - 30vmax);
+  right: -6vmax;
+  bottom: -12vmax;
   background: radial-gradient(circle, #22d3ee, transparent 70%);
   animation-delay: -12s;
 }
@@ -6984,56 +6988,26 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
 }
 
 .home-stage {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
   align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: 40px 20px;
+  gap: 72px;
+  width: min(1120px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 48px 32px;
 }
 
-/* The rim is a 1px gradient border drawn by a masked ::before */
-.home-panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: min(720px, 100%);
-  padding: 64px 48px 56px;
-  border-radius: 32px;
-  text-align: center;
-  background: var(--home-glass);
-  backdrop-filter: blur(32px) saturate(160%);
-  -webkit-backdrop-filter: blur(32px) saturate(160%);
-  box-shadow: var(--home-inner), var(--home-shadow);
+.home-intro {
   animation: home-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.home-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background: var(--home-rim);
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  -webkit-mask-composite: xor;
-  pointer-events: none;
-}
-
-@keyframes home-rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
 }
 
 /* The invisible full title and the typed text share one grid cell, so the line never
    changes width while typing */
 .home-title {
-  display: grid;
+  display: inline-grid;
   margin: 0;
-  font-size: clamp(2.4rem, 7.5vw, 5rem);
+  font-size: clamp(2.4rem, 5.2vw, 4.5rem);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.035em;
@@ -7049,7 +7023,6 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
 }
 
 .home-title-text {
-  text-align: left;
   background: linear-gradient(90deg, #4f46e5, #0891b2);
   -webkit-background-clip: text;
   background-clip: text;
@@ -7083,11 +7056,97 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
 }
 
 .home-lead {
-  max-width: 460px;
+  max-width: 440px;
   margin: 20px 0 0;
-  font-size: clamp(1rem, 2vw, 1.125rem);
-  line-height: 1.6;
-  text-wrap: balance;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  line-height: 1.65;
+  color: var(--home-muted);
+}
+
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 28px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #4f46e5;
+}
+
+.dark .home-link {
+  color: #a5b4fc;
+}
+
+.home-link:hover {
+  color: #4338ca;
+}
+
+.dark .home-link:hover {
+  color: #c7d2fe;
+}
+
+.home-link .anticon {
+  transition: transform 0.2s ease;
+}
+
+.home-link:hover .anticon {
+  transform: translateX(3px);
+}
+
+/* The frosted card. The rim is a 1px gradient border drawn by a masked ::before. */
+.home-card {
+  position: relative;
+  padding: 32px;
+  border-radius: 28px;
+  background: var(--home-glass);
+  backdrop-filter: blur(32px) saturate(160%);
+  -webkit-backdrop-filter: blur(32px) saturate(160%);
+  box-shadow: var(--home-inner), var(--home-shadow);
+  animation: home-rise 0.8s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.home-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--home-rim);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  pointer-events: none;
+}
+
+@keyframes home-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.home-card-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  text-align: center;
+}
+
+.home-avatar {
+  border: 3px solid rgb(255 255 255 / 0.8);
+  box-shadow: 0 8px 20px -8px rgb(30 27 75 / 0.4);
+}
+
+.home-card-title {
+  margin: 16px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.home-card-text {
+  margin: 6px 0 0;
+  font-size: 14px;
   color: var(--home-muted);
 }
 
@@ -7095,8 +7154,8 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 50px;
-  margin-top: 36px;
+  height: 48px;
+  margin-top: 24px;
   padding: 0 28px;
   border: 0;
   border-radius: 9999px;
@@ -7121,30 +7180,50 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   outline-offset: 3px;
 }
 
-.home-cta .anticon {
-  transition: transform 0.2s ease;
+@media (max-width: 959px) {
+  .home-stage {
+    grid-template-columns: minmax(0, 440px);
+    justify-content: center;
+    align-content: center;
+    gap: 36px;
+    padding: 40px 20px;
+  }
+
+  .home-intro {
+    text-align: center;
+  }
+
+  .home-title {
+    font-size: clamp(2.2rem, 10vw, 3.6rem);
+  }
+
+  .home-lead {
+    margin-inline: auto;
+  }
+
+  /* The card's form already offers a way in; browsing stays one tap away under it */
+  .home-link {
+    margin-top: 16px;
+  }
 }
 
-.home-cta:hover .anticon {
-  transform: translateX(3px);
-}
-
-@media (max-width: 640px) {
-  .home-panel {
-    padding: 44px 22px 36px;
-    border-radius: 26px;
+@media (max-width: 480px) {
+  .home-card {
+    padding: 24px 18px;
+    border-radius: 24px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .home-aurora,
-  .home-panel,
+  .home-intro,
+  .home-card,
   .home-caret {
     animation: none !important;
   }
 
   .home-cta,
-  .home-cta .anticon {
+  .home-link .anticon {
     transition: none;
   }
 }
