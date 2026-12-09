@@ -287,8 +287,8 @@ const VideoErrorReportManagement: React.FC = () => {
             </Button>
           ),
         ]}
-        width={window.innerWidth < 768 ? "95%" : 800}
-        style={{ top: window.innerWidth < 768 ? 20 : undefined }}
+        width={window.innerWidth < 744 ? "95%" : 800}
+        style={{ top: window.innerWidth < 744 ? 20 : undefined }}
       >
         {selectedReport && (
           <Card>
@@ -466,8 +466,8 @@ const VideoErrorReportManagement: React.FC = () => {
             {t("submit")}
           </Button>,
         ]}
-        width={window.innerWidth < 768 ? "95%" : 600}
-        style={{ top: window.innerWidth < 768 ? 20 : undefined }}
+        width={window.innerWidth < 744 ? "95%" : 600}
+        style={{ top: window.innerWidth < 744 ? 20 : undefined }}
       >
         {selectedReport && (
           <div className="space-y-4">

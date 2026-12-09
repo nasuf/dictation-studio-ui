@@ -791,6 +791,8 @@ const enTranslations = {
   explanationLanguage: "AI explanation language",
   explanationLanguageHint: "AI summaries, sentence analysis and word meanings are written in this language. You can change it any time in your profile.",
   explanationLanguageProfileHint: "AI summaries, sentence analysis and word meanings use this language. It doesn't change with the interface language.",
+  windowTooSmall: "Window too small",
+  windowTooSmallHint: "Dictation Studio needs a wider screen. Please widen your browser window or use a tablet or computer.",
 };
 
 const zhTranslations = {
@@ -1552,6 +1554,8 @@ const zhTranslations = {
   explanationLanguage: "AI 解析语言",
   explanationLanguageHint: "AI 总结、逐句解析和生词释义都会用这个语言。之后可以随时在个人信息中修改。",
   explanationLanguageProfileHint: "AI 总结、逐句解析和生词释义都用这个语言，不随界面语言变化。",
+  windowTooSmall: "窗口太小",
+  windowTooSmallHint: "Dictation Studio 需要更宽的屏幕。请拉宽浏览器窗口，或使用平板、电脑。",
 };
 
 const zhTraditionalTranslations = {
@@ -2320,6 +2324,8 @@ const zhTraditionalTranslations = {
   explanationLanguage: "AI 解析語言",
   explanationLanguageHint: "AI 總結、逐句解析和生詞釋義都會用這個語言。之後可以隨時在個人資訊中修改。",
   explanationLanguageProfileHint: "AI 總結、逐句解析和生詞釋義都用這個語言，不隨介面語言變化。",
+  windowTooSmall: "視窗太小",
+  windowTooSmallHint: "Dictation Studio 需要更寬的螢幕。請拉寬瀏覽器視窗，或使用平板、電腦。",
 };
 
 const jaTranslations = {
@@ -3098,6 +3104,8 @@ const jaTranslations = {
   explanationLanguage: "AI解説の言語",
   explanationLanguageHint: "AIの総括、文ごとの解説、単語の意味はこの言語で表示されます。プロフィールでいつでも変更できます。",
   explanationLanguageProfileHint: "AIの総括、文ごとの解説、単語の意味はこの言語で表示されます。画面の言語とは連動しません。",
+  windowTooSmall: "ウィンドウが小さすぎます",
+  windowTooSmallHint: "Dictation Studio はより広い画面が必要です。ブラウザの幅を広げるか、タブレットやパソコンをご利用ください。",
 };
 
 const koTranslations = {
@@ -3871,6 +3879,8 @@ const koTranslations = {
   explanationLanguage: "AI 해설 언어",
   explanationLanguageHint: "AI 요약, 문장 분석, 단어 뜻이 이 언어로 표시됩니다. 프로필에서 언제든지 바꿀 수 있습니다.",
   explanationLanguageProfileHint: "AI 요약, 문장 분석, 단어 뜻이 이 언어로 표시됩니다. 화면 언어와는 별개입니다.",
+  windowTooSmall: "창이 너무 작습니다",
+  windowTooSmallHint: "Dictation Studio는 더 넓은 화면이 필요합니다. 브라우저 창을 넓히거나 태블릿 또는 컴퓨터를 사용하세요.",
 };
 
 i18n.use(initReactI18next).init({

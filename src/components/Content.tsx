@@ -12,6 +12,7 @@ import {
   CheckCircleOutlined,
   CheckOutlined,
   DownOutlined,
+  UnorderedListOutlined,
 } from "@ant-design/icons";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
@@ -52,6 +53,7 @@ import UserVideoErrorReports from "@/components/profile/VideoErrorReports";
 import Reward from "@/components/profile/Reward";
 import RandomVideoModal from "@/components/RandomVideoModal";
 import SignInGate from "@/components/dictation/video/SignInGate";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 const DEFAULT_SHORTCUTS = { repeat: "Tab", prev: "ControlLeft", next: "Enter" };
 
@@ -172,12 +174,21 @@ const AppContent: React.FC<AppContentProps> = ({
   // The progress page draws its own channel list, whose selected row glows past its left edge
   const isProgressPage = location.pathname === "/dictation/progress";
 
+  // On tablet widths the side list (videos, channels, profile sub-nav) opens over the page
+  // from a button instead of sitting beside it. The dictation page needs room up to 1280px.
+  const isLargeScreen = useMediaQuery("(min-width: 1024px)");
+  const isWideScreen = useMediaQuery("(min-width: 1280px)");
+  const hasSideList =
+    isVideoPage || isVideoListPage || isProfilePage || location.pathname.startsWith("/admin");
+  const sideListOverlay =
+    hasSideList && !isMobile && (isVideoPage ? !isWideScreen : !isLargeScreen);
+
   // The list beside the page (channels, videos, profile sub-nav) stays open on desktop
   // whatever the rail is doing; only small screens hide it
   useEffect(() => {
-    if (!isMobile) setSiderCollapsed(false);
+    if (!isMobile) setSiderCollapsed(sideListOverlay);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname, isMobile]);
+  }, [location.pathname, isMobile, sideListOverlay]);
 
 
   // 获取所有频道数据
@@ -466,7 +477,7 @@ const AppContent: React.FC<AppContentProps> = ({
   useEffect(() => {
     if (propIsMobile === undefined) {
       const checkScreenSize = () => {
-        const mobile = window.innerWidth < 768;
+        const mobile = window.innerWidth < 744;
         setLocalIsMobile(mobile);
         setLocalSiderCollapsed(mobile);
       };
@@ -483,17 +494,27 @@ const AppContent: React.FC<AppContentProps> = ({
         <AppRail
           language={language}
           showLoginModal={() => dispatch(setIsLoginModalVisible(true))}
-          compact={isVideoPage || isProfilePage}
+          compact={isVideoPage || isProfilePage || !isLargeScreen}
         />
       </div>
       <div className={`app-main flex-1 min-w-0 h-full flex flex-col overflow-hidden ${isVideoPage ? "app-main-video" : ""}`}>
       {/* Hide Content header on mobile for channel list, video list and profile pages */}
       <div className={`flex-shrink-0 p-4 sm:p-6 ${isMobile && (isChannelListPage || isVideoListPage || isProfilePage) ? 'hidden' : ''}`}>
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <div className={`flex justify-between gap-4 ${isVideoPage ? "flex-row items-center" : "flex-col lg:flex-row items-start lg:items-center"}`}>
           <div className="flex items-center gap-2 w-full md:w-auto">
+            {sideListOverlay && (
+              <button
+                onClick={() => setSiderCollapsed(!siderCollapsed)}
+                className="glass-btn !px-3"
+                title={t("toggleSidebar")}
+                aria-label={t("toggleSidebar")}
+              >
+                <UnorderedListOutlined />
+              </button>
+            )}
             <button
               onClick={handleGoBack}
-              className="group glass-btn hidden md:flex"
+              className="group glass-btn hidden md:flex whitespace-nowrap"
             >
               <ArrowLeftOutlined className="mr-2 transition-transform duration-300 group-hover:-translate-x-0.5" />
               <span>{t("goBack")}</span>
@@ -623,70 +644,70 @@ const AppContent: React.FC<AppContentProps> = ({
             )}
 
             {isVideoPage && !isSignedOut && (
-              <div className="flex flex-row gap-1 md:gap-4 w-auto button-container">
+              <div className="flex flex-row gap-2 lg:gap-4 w-auto button-container">
                 {/* Mobile: Icon-only buttons, Desktop: Full buttons */}
                 <button
                   onClick={() => setIsVideoErrorReportModalVisible(true)}
-                  className="glass-btn !p-2 md:!px-4 md:!py-2 text-red-600 dark:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="glass-btn !p-2 lg:!px-4 lg:!py-2 text-red-600 dark:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("reportError")}
                 >
-                  <ExclamationCircleOutlined className="md:mr-2" />
-                  <span className="hidden md:inline">{t("reportError")}</span>
+                  <ExclamationCircleOutlined className="lg:mr-2" />
+                  <span className="hidden lg:inline">{t("reportError")}</span>
                 </button>
                 <button
                   onClick={showVocabularyModal}
                   disabled={!isDictationStarted}
-                  className="glass-btn !p-2 md:!px-4 md:!py-2 text-purple-600 dark:text-purple-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="glass-btn !p-2 lg:!px-4 lg:!py-2 text-purple-600 dark:text-purple-300 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("videoVocabulary")}
                 >
-                  <BookOutlined className="md:mr-2" />
-                  <span className="hidden md:inline">{t("videoVocabulary")}</span>
+                  <BookOutlined className="lg:mr-2" />
+                  <span className="hidden lg:inline">{t("videoVocabulary")}</span>
                 </button>
                 <button
                   onClick={handleResetProgress}
                   disabled={!isDictationStarted}
-                  className="glass-btn !p-2 md:!px-4 md:!py-2 text-amber-600 dark:text-amber-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="glass-btn !p-2 lg:!px-4 lg:!py-2 text-amber-600 dark:text-amber-400 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("resetProgress")}
                 >
-                  <ReloadOutlined className="md:mr-2" />
-                  <span className="hidden md:inline">{t("resetProgress")}</span>
+                  <ReloadOutlined className="lg:mr-2" />
+                  <span className="hidden lg:inline">{t("resetProgress")}</span>
                 </button>
                 <button
                   onClick={handleSaveProgress}
                   disabled={!isDictationStarted}
-                  className="glass-btn !p-2 md:!px-4 md:!py-2 text-emerald-600 dark:text-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="glass-btn !p-2 lg:!px-4 lg:!py-2 text-emerald-600 dark:text-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("saveProgressBtnText")}
                 >
                   {isSavingProgress ? (
-                    <LoadingOutlined className="md:mr-2" />
+                    <LoadingOutlined className="lg:mr-2" />
                   ) : (
-                    <CloudUploadOutlined className="md:mr-2" />
+                    <CloudUploadOutlined className="lg:mr-2" />
                   )}
-                  <span className="hidden md:inline">
+                  <span className="hidden lg:inline">
                     {t("saveProgressBtnText")}
                   </span>
                 </button>
                 <button
                   onClick={() => videoMainRef.current?.openSummary()}
                   disabled={!summaryState.available}
-                  className="glass-btn glass-btn-accent !p-2 md:!px-4 md:!py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="glass-btn glass-btn-accent !p-2 lg:!px-4 lg:!py-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={summaryState.available ? undefined : t("summaryFromHalfway")}
                 >
-                  <CheckCircleOutlined className="md:mr-2" />
-                  <span className="hidden md:inline">
+                  <CheckCircleOutlined className="lg:mr-2" />
+                  <span className="hidden lg:inline">
                     {summaryState.viewed ? t("viewSummary") : t("finishAndSummarize")}
                   </span>
                 </button>
                 <button
                   onClick={() => setIsSettingsModalVisible(true)}
-                  className="glass-btn !p-2 md:!px-4 md:!py-2 text-gray-700 dark:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="glass-btn !p-2 lg:!px-4 lg:!py-2 text-gray-700 dark:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("playerSettings")}
                 >
-                  <svg className="w-4 h-4 md:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 lg:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                   </svg>
-                  <span className="hidden md:inline">{t("settings")}</span>
+                  <span className="hidden lg:inline">{t("settings")}</span>
                 </button>
               </div>
             )}
@@ -694,8 +715,11 @@ const AppContent: React.FC<AppContentProps> = ({
         </div>
       </div>
       <div className="flex-grow overflow-hidden mx-2 sm:mx-4 md:mx-0 md:px-6 mb-2 sm:mb-4 md:mb-6">
-        <Layout className="h-full bg-transparent">
-          <AppSider collapsed={siderCollapsed} onCollapse={setSiderCollapsed} />
+        <Layout className="relative h-full bg-transparent">
+          <AppSider collapsed={siderCollapsed} onCollapse={setSiderCollapsed} overlay={sideListOverlay} />
+          {sideListOverlay && !siderCollapsed && (
+            <div className="absolute inset-0 z-30" onClick={() => setSiderCollapsed(true)} aria-hidden />
+          )}
           <Content className={`${isProgressPage ? "overflow-visible" : "overflow-hidden"} bg-transparent custom-scrollbar`}>
             <Routes>
               <Route

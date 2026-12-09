@@ -22,6 +22,8 @@ import MobileBottomNavigation from "@/components/MobileBottomNavigation";
 import MobileLoginPage from "@/components/MobileLoginPage";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { guessExplanationLanguage } from "@/hooks/useExplanationLanguage";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import WindowTooSmall from "@/components/WindowTooSmall";
 
 const { Content } = Layout;
 
@@ -36,6 +38,10 @@ const App: React.FC = () => {
     (state: RootState) => state.user.userInfo?.language ?? DEFAULT_LANGUAGE
   );
   
+  // Narrower than an iPad mini in portrait, or a phone held sideways
+  const tooNarrow = useMediaQuery("(max-width: 743.98px)");
+  const phoneLandscape = useMediaQuery("(pointer: coarse) and (max-height: 599.98px)");
+
   // Sider state management
   const [siderCollapsed, setSiderCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -43,9 +49,10 @@ const App: React.FC = () => {
   // Mobile detection
   useEffect(() => {
     const checkScreenSize = () => {
-      const mobile = window.innerWidth < 768;
+      const mobile = window.innerWidth < 744;
       setIsMobile(mobile);
-      setSiderCollapsed(mobile);
+      // Wider screens leave the list to the page: the dictation page keeps it closed below 1280px
+      if (mobile) setSiderCollapsed(true);
     };
 
     checkScreenSize();
@@ -165,7 +172,7 @@ const App: React.FC = () => {
           }
         />
       </Routes>
-      {/* <ChatBox /> */}
+      {(tooNarrow || phoneLandscape) && <WindowTooSmall />}
     </div>
   );
 };

@@ -125,7 +125,7 @@ export const ScrollableContainer = styled.div`
   box-sizing: border-box;
 
   /* Hide scrollbar on mobile */
-  @media (max-width: 768px) {
+  @media (max-width: 743.98px) {
     padding: 8px 8px 20px 8px;
     scrollbar-width: none; /* Firefox */
     -ms-overflow-style: none; /* Internet Explorer 10+ */
@@ -157,7 +157,7 @@ export const VideoCardGrid = styled.div`
     gap: 18px;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 743.98px) {
     grid-template-columns: 1fr 1fr;
     gap: 12px;
     padding: 0;
@@ -309,7 +309,7 @@ export const CustomHoverCard = styled(Card)`
     box-sizing: border-box;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 743.98px) {
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -364,7 +364,7 @@ export const ChannelGrid = styled.div`
     gap: 18px;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 743.98px) {
     grid-template-columns: 1fr 1fr;
     gap: 12px;
     padding: 0;
@@ -426,7 +426,7 @@ export const UniversalCard = styled(Card)<{ contentType?: 'channel' | 'video' }>
     box-sizing: border-box;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 743.98px) {
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -488,7 +488,7 @@ export const UniversalContentInfo = styled.div<{ contentType?: 'channel' | 'vide
     background: #262626 !important;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 743.98px) {
     padding: 10px !important;
     height: ${props => props.contentType === 'video' ? '95px' : '60px'} !important;
   }
@@ -532,7 +532,7 @@ export const UniversalContentTitle = styled(Title)<{ contentType?: 'channel' | '
     color: #e5e5e5;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 743.98px) {
     font-size: 13px !important;
     line-height: 1.25;
     max-height: ${props => props.contentType === 'video' ? '39px' : 'none'};
@@ -578,7 +578,7 @@ export const StatusIndicator = styled.div`
     white-space: nowrap;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 743.98px) {
     min-height: 15px;
     margin-bottom: 1px;
     
@@ -664,7 +664,7 @@ export const DualProgressBar: React.FC<{
 
   return (
     <div className="w-full flex flex-col gap-1.5">
-      <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
+      <div className="flex items-center justify-between gap-2 whitespace-nowrap text-xs font-medium text-gray-500 dark:text-gray-400">
         <span className="inline-flex items-center gap-1.5">
           <span className="glass-progress-dot glass-progress-dot-completion" />
           {t("completionRate")}

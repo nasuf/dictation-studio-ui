@@ -586,8 +586,8 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // The mobile and desktop layouts are both in the page, one hidden by CSS. Only the shown one gets
   // a player: with two, whichever loaded last was the one played, and when that was the hidden one
-  // the sound played while the video on screen stood still. md is 768px.
-  const isDesktop = useMediaQuery("(min-width: 768px)");
+  // the sound played while the video on screen stood still. md is 744px.
+  const isDesktop = useMediaQuery("(min-width: 744px)");
 
   // Crossing the breakpoint replaces the player: drop the old one until the new one is ready
   const layoutRef = useRef(isDesktop);
@@ -2014,10 +2014,11 @@ const VideoMain: React.ForwardRefRenderFunction<
           left.scrollTop += event.deltaY;
         }}
       >
-        <div className="flex justify-between w-full max-w-7xl h-full">
+        {/* Side by side from lg; narrower, the video and answer box sit above the subtitles */}
+        <div className="flex flex-col lg:flex-row lg:justify-between items-center lg:items-stretch w-full max-w-7xl h-full">
           <div
             ref={desktopLeftRef}
-            className="flex-1 flex flex-col items-center justify-center gap-3 pr-5 py-4 max-w-2xl h-full min-h-0 overflow-hidden"
+            className="flex-shrink-0 lg:flex-1 flex flex-col items-center justify-center gap-3 lg:pr-5 pb-4 lg:py-4 w-full max-w-2xl lg:h-full min-h-0 overflow-hidden"
           >
             <div className="w-full max-w-xl flex-shrink-0 min-h-0 flex flex-col gap-2">
               {/* Desktop quota info */}
@@ -2068,7 +2069,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                 )}
               {/* The player keeps its 16:9 shape but is capped by the viewport height, so the
                   answer box below it never needs scrolling */}
-              <div className="video-stage relative aspect-video w-full max-h-[min(45vh,20rem)] mx-auto bg-black rounded-xl overflow-hidden">
+              <div className="video-stage relative aspect-video w-full max-h-[min(30vh,20rem)] lg:max-h-[min(45vh,20rem)] mx-auto bg-black rounded-xl overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-full z-20" />
                 {isDesktop && (
                   <YouTube
@@ -2155,7 +2156,7 @@ const VideoMain: React.ForwardRefRenderFunction<
           </div>
 
           {/* Desktop Right Column */}
-          <div ref={desktopRightRef} className="flex-1 flex flex-col h-full max-w-2xl">
+          <div ref={desktopRightRef} className="flex-1 flex flex-col min-h-0 w-full lg:h-full max-w-2xl">
             {isLoadingTranscript || isCheckingQuota ? (
               <div className="flex items-center justify-center h-full">
                 <Spin size="large" />

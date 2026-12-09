@@ -530,7 +530,7 @@ const ChannelManagement: React.FC = () => {
     fetchChannels();
     // Check if mobile device
     const checkScreenSize = () => {
-      setIsMobile(window.innerWidth < 768);
+      setIsMobile(window.innerWidth < 744);
     };
     checkScreenSize();
     window.addEventListener("resize", checkScreenSize);
@@ -998,10 +998,10 @@ const ChannelManagement: React.FC = () => {
               rowKey="id"
               loading={isLoading}
               scroll={{
-                y: window.innerWidth < 768 ? 400 : 500,
-                x: window.innerWidth < 768 ? 800 : 1200,
+                y: window.innerWidth < 744 ? 400 : 500,
+                x: window.innerWidth < 744 ? 800 : 1200,
               }}
-              size={window.innerWidth < 768 ? "small" : "middle"}
+              size={window.innerWidth < 744 ? "small" : "middle"}
               className="w-full min-w-full dark:text-white"
               pagination={{
                 responsive: true,
@@ -1034,8 +1034,8 @@ const ChannelManagement: React.FC = () => {
         open={isAddChannelModalVisible}
         onCancel={() => setIsAddChannelModalVisible(false)}
         footer={null}
-        width={window.innerWidth < 768 ? "95%" : 1000}
-        style={{ top: window.innerWidth < 768 ? 20 : undefined }}
+        width={window.innerWidth < 744 ? "95%" : 1000}
+        style={{ top: window.innerWidth < 744 ? 20 : undefined }}
         maskClosable={false}
       >
         <div>

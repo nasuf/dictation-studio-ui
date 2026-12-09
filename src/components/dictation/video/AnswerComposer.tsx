@@ -301,7 +301,7 @@ const AnswerComposer: React.FC<Props> = ({
             ) : (
               <span className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300">
                 <Switch size="small" checked={auto} onChange={toggleAuto} />
-                <span className="cursor-pointer select-none" onClick={() => toggleAuto(!auto)}>
+                <span className="cursor-pointer select-none whitespace-nowrap" onClick={() => toggleAuto(!auto)}>
                   {t("voiceInputAuto")}
                 </span>
                 <Popover

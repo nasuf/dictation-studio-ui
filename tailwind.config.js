@@ -5,6 +5,10 @@ module.exports = {
   darkMode: "class",
   theme: {
     extend: {
+      // Desktop layout starts at the iPad mini's 744px width instead of 768px
+      screens: {
+        md: "744px",
+      },
       colors: {
         // Neutral graphite instead of Tailwind's blue-tinted grays
         gray: palette.neutral,

@@ -38,7 +38,7 @@
 }
 
 /* Responsive optimizations */
-@media (max-width: 768px) {
+@media (max-width: 743.98px) {
   .mobile-optimize {
     padding: 1rem;
   }
@@ -129,7 +129,7 @@
 }
 
 /* 响应式优化 */
-@media (max-width: 768px) {
+@media (max-width: 743.98px) {
   .qrContainer {
     transform: scale(0.9);
   }

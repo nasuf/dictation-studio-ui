@@ -30,11 +30,14 @@ import {
 interface AppSiderProps {
   collapsed?: boolean;
   onCollapse?: (collapsed: boolean) => void;
+  // Opens over the page instead of beside it
+  overlay?: boolean;
 }
 
 const AppSider: React.FC<AppSiderProps> = ({
   collapsed = false,
   onCollapse,
+  overlay = false,
 }) => {
   const location = useLocation();
   const { t } = useTranslation();
@@ -139,7 +142,7 @@ const AppSider: React.FC<AppSiderProps> = ({
   // 检测屏幕尺寸
   useEffect(() => {
     const checkScreenSize = () => {
-      const mobile = window.innerWidth < 768; // md breakpoint
+      const mobile = window.innerWidth < 744; // md breakpoint
       setIsMobile(mobile);
     };
 
@@ -623,7 +626,7 @@ const AppSider: React.FC<AppSiderProps> = ({
         isMobile
           ? "shadow-xl border-r border-slate-300 dark:border-slate-600"
           : ""
-      }`}
+      } ${overlay && !collapsed ? "sider-overlay" : ""}`}
       width={200}
       collapsedWidth={0}
       collapsed={collapsed}
@@ -634,10 +637,10 @@ const AppSider: React.FC<AppSiderProps> = ({
         // Open on desktop, the list's glow may spill past the sider's edge
         overflow: isMobile || collapsed ? "hidden" : "visible",
         height: isMobile ? "calc(100vh - 3rem)" : "100%", // 3rem = h-12 header height
-        position: isMobile ? "fixed" : "relative",
-        top: isMobile ? "3rem" : "auto", // Align with header bottom
+        position: isMobile ? "fixed" : overlay ? "absolute" : "relative",
+        top: isMobile ? "3rem" : overlay ? 0 : "auto", // Align with header bottom
         left: isMobile && collapsed ? -200 : 0,
-        zIndex: isMobile ? 1000 : "auto",
+        zIndex: isMobile ? 1000 : overlay ? 40 : "auto",
         transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
       }}
     >

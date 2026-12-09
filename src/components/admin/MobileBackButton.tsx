@@ -17,7 +17,7 @@ const MobileBackButton: React.FC<MobileBackButtonProps> = ({ title, onBack }) =>
       onBack();
     } else {
       // Default behavior: go to admin portal on mobile
-      const isMobile = window.innerWidth < 768;
+      const isMobile = window.innerWidth < 744;
       if (isMobile) {
         navigate("/admin/portal");
       } else {
