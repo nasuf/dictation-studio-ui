@@ -47,6 +47,7 @@ import InsightsPanel from "./InsightsPanel";
 import DictationSummaryModal from "./DictationSummaryModal";
 import { analyzeDictation, DictationAnalysis } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 
 const VOICE_AUTO_KEY = "voiceInputAuto";
@@ -582,6 +583,24 @@ const VideoMain: React.ForwardRefRenderFunction<
     }, 1000);
     return () => clearTimeout(timer);
   }, [currentSentenceIndex, scrollToCurrentSentence]);
+
+  // The mobile and desktop layouts are both in the page, one hidden by CSS. Only the shown one gets
+  // a player: with two, whichever loaded last was the one played, and when that was the hidden one
+  // the sound played while the video on screen stood still. md is 768px.
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+
+  // Crossing the breakpoint replaces the player: drop the old one until the new one is ready
+  const layoutRef = useRef(isDesktop);
+  useEffect(() => {
+    if (layoutRef.current === isDesktop) return;
+    layoutRef.current = isDesktop;
+    stopCurrentSentence();
+    playerRef.current = null;
+    setPlaybackController(null);
+    setIsVideoPlaying(false);
+    setIsPlayerPlaying(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDesktop]);
 
   const onVideoReady = (event: { target: YouTubePlayer }) => {
     playerRef.current = event.target;
@@ -1689,13 +1708,16 @@ const VideoMain: React.ForwardRefRenderFunction<
               )}
             <div className="relative pt-[42%] md:pt-[56.25%] bg-black rounded-lg overflow-hidden">
               <div className="absolute top-0 left-0 w-full h-full z-20" />
-              <YouTube
-                videoId={videoId}
-                opts={youtubeOpts}
-                onReady={onVideoReady}
-                onStateChange={onVideoStateChange}
-                className="absolute top-0 left-0 w-full h-full z-10"
-              />
+              {/* One player only: see isDesktop */}
+              {!isDesktop && (
+                <YouTube
+                  videoId={videoId}
+                  opts={youtubeOpts}
+                  onReady={onVideoReady}
+                  onStateChange={onVideoStateChange}
+                  className="absolute top-0 left-0 w-full h-full z-10"
+                />
+              )}
 
               {/* Video Control Buttons Overlay */}
               <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 z-30">
@@ -2048,13 +2070,15 @@ const VideoMain: React.ForwardRefRenderFunction<
                   answer box below it never needs scrolling */}
               <div className="video-stage relative aspect-video w-full max-h-[min(45vh,20rem)] mx-auto bg-black rounded-xl overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-full z-20" />
-                <YouTube
-                  videoId={videoId}
-                  opts={youtubeOpts}
-                  onReady={onVideoReady}
-                  onStateChange={onVideoStateChange}
-                  className="absolute top-0 left-0 w-full h-full z-10"
-                />
+                {isDesktop && (
+                  <YouTube
+                    videoId={videoId}
+                    opts={youtubeOpts}
+                    onReady={onVideoReady}
+                    onStateChange={onVideoStateChange}
+                    className="absolute top-0 left-0 w-full h-full z-10"
+                  />
+                )}
               </div>
               </div>
             </div>
