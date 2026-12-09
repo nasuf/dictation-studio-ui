@@ -7,6 +7,7 @@ import {
   MailOutlined,
   LockOutlined,
   ArrowRightOutlined,
+  GiftOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { api, UI_HOST } from "@/api/api";
@@ -20,6 +21,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { AvatarGrid } from "@/components/dictation/video/Widget";
 import { localStorageCleanup } from "@/utils/util";
 import { encryptPasswordDeterministic } from "@/utils/encryption";
+import { inviteCodeForLogin, normalizeInviteCode, pendingInviteCode, takeInviteResult } from "@/utils/invite";
 
 // Sign in and sign up: email and password or Google, with an avatar picked on sign-up.
 // Used by the login modal and the home page.
@@ -76,6 +78,8 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
             full_name: values.username,
             avatar_url: avatar,
             explanation_language: explanationLanguage,
+            // Applied at the first login, after the email is confirmed
+            invite_code: normalizeInviteCode(values.inviteCode) ?? undefined,
           },
         },
       });
@@ -189,15 +193,17 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
       }
 
       try {
+        const inviteCode = inviteCodeForLogin(userData.invite_code);
         const response = await api.login(
           userData.email,
           userData.full_name,
           userData.avatar_url,
           userData.explanation_language,
+          inviteCode,
         );
 
         if (response.status === 200) {
-          userInfoSetup(response.data.user);
+          userInfoSetup(takeInviteResult(response.data.user, inviteCode, userData.invite_code));
           message.success(t("loginSuccessful"));
           onDone?.();
 
@@ -425,6 +431,26 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
                   prefix={<LockOutlined />}
                   placeholder={t("registerFormConfirmPasswordPrompt")}
                   autoComplete="new-password"
+                />
+              </Form.Item>
+              <Form.Item
+                name="inviteCode"
+                initialValue={pendingInviteCode() ?? undefined}
+                rules={[
+                  {
+                    validator: (_, value) =>
+                      !value || normalizeInviteCode(value)
+                        ? Promise.resolve()
+                        : Promise.reject(new Error(t("inviteCodeInvalid"))),
+                  },
+                ]}
+              >
+                <Input
+                  className={field}
+                  prefix={<GiftOutlined />}
+                  placeholder={t("inviteCodeOptional")}
+                  maxLength={8}
+                  autoComplete="off"
                 />
               </Form.Item>
               <div className="mb-4">

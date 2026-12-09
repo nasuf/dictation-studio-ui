@@ -20,6 +20,8 @@ export const JWT_ACCESS_TOKEN_KEY = "ds_a_token";
 export const JWT_REFRESH_TOKEN_KEY = "ds_r_token";
 export const USER_KEY = "user";
 export const EMAIL_VERIFIED_KEY = "emailVerified";
+// An invite code from an invite link (?ref=CODE), kept until a login applies it
+export const INVITE_CODE_KEY = "ds_invite_code";
 
 // Every membership card lists the same rows in the same order, so the plans compare line by line
 const MEMBERSHIP_FEATURES = [

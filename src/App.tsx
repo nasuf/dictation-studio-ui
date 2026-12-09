@@ -20,6 +20,7 @@ import { supabase } from "@/utils/supabaseClient";
 import PaymentSuccess from "@/components/PaymentSuccess";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { guessExplanationLanguage } from "@/hooks/useExplanationLanguage";
+import { inviteCodeForLogin, takeInviteResult } from "@/utils/invite";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import WindowTooSmall from "@/components/WindowTooSmall";
 
@@ -77,6 +78,8 @@ const App: React.FC = () => {
             // Picked at email sign-up, guessed for Google; only used when this creates the account
             explanation_language:
               user_metadata.explanation_language ?? guessExplanationLanguage(i18n.language),
+            // Typed at email sign-up, or from an invite link
+            invite_code: inviteCodeForLogin(user_metadata.invite_code),
           };
 
           if (
@@ -89,7 +92,11 @@ const App: React.FC = () => {
                 session.access_token
               );
               if (response.status === 200) {
-                const user = response.data.user;
+                const user = takeInviteResult(
+                  response.data.user,
+                  userInfo.invite_code,
+                  user_metadata.invite_code
+                );
                 dispatch(setUser(user));
               } else {
                 throw new Error("Failed to update user info");

@@ -48,6 +48,7 @@ import ChannelRecommendation from "@/components/profile/ChannelRecommendation";
 import Feedback from "@/components/profile/Feedback";
 import FeedbackManagement from "@/components/admin/FeedbackManagement";
 import VideoErrorReportManagement from "@/components/admin/VideoErrorReportManagement";
+import BillingManagement from "@/components/admin/BillingManagement";
 import AdminScope from "@/components/admin/AdminScope";
 import UserVideoErrorReports from "@/components/profile/VideoErrorReports";
 import Reward from "@/components/profile/Reward";
@@ -733,6 +734,7 @@ const AppContent: React.FC<AppContentProps> = ({
               <Route path="/admin/video" element={<AdminScope><VideoManagement /></AdminScope>} />
               <Route path="/admin/user" element={<AdminScope><UserManagement /></AdminScope>} />
               <Route path="/admin/feedback" element={<AdminScope><FeedbackManagement /></AdminScope>} />
+              <Route path="/admin/billing" element={<AdminScope><BillingManagement /></AdminScope>} />
               <Route
                 path="/admin/video-error-reports"
                 element={<AdminScope><VideoErrorReportManagement /></AdminScope>}

@@ -2,6 +2,7 @@ import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { TranscriptItem } from "./type";
 import { detectLanguage } from "./languageUtils";
+import { INVITE_CODE_KEY } from "./const";
 
 export const resetScrollPosition = (e: React.MouseEvent<HTMLDivElement>) => {
   const innerText = e.currentTarget.querySelector(".inner-text") as HTMLElement;
@@ -40,8 +41,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+// Keeps an invite code from an invite link that no login has applied yet (see utils/invite.ts)
 export const localStorageCleanup = () => {
+  const inviteCode = localStorage.getItem(INVITE_CODE_KEY);
   localStorage.clear();
+  if (inviteCode) localStorage.setItem(INVITE_CODE_KEY, inviteCode);
 };
 
 // Simplified sentence completion check based on punctuation

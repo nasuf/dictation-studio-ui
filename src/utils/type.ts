@@ -5,6 +5,8 @@ export interface UserInfo {
   language: string;
   // The language AI explanations are written in (see hooks/useExplanationLanguage.ts)
   explanation_language?: "zh" | "zhTraditional" | "en";
+  // Only sent with a login, to apply an invite code
+  invite_code?: string;
   plan: Plan;
   role: string;
   dictation_config: DictationConfig;
@@ -147,8 +149,10 @@ export interface PlanProps {
   price: number;
   duration: string;
   features: PlanFeature[];
-  // Price before the first-year discount
+  // Price before the first-year or invite code discount
   regularPrice?: number;
+  // The invite code discount in price (e.g. "0.80"), if any
+  discount?: string;
   // A limited-time offer: when it stops being sold (ms)
   promoEndsAt?: number;
   // What a quarterly or yearly plan comes to per month
@@ -299,6 +303,147 @@ export interface ZPayProduct {
   // The limited-time lifetime membership, sold until endsAt (ms)
   lifetime?: boolean;
   endsAt?: number;
+  // Set when an invite code discounts this product (e.g. "0.80"); regularPrice is then the undiscounted price
+  discount?: string;
+}
+
+// The result of an invite code sent with a login
+export interface InviteLoginResult {
+  bound: boolean;
+  code?: string;
+  discount?: string;
+  error?: string;
+  reason?: string;
+}
+
+export interface InviteSummary {
+  code: string;
+  // What the code gives a friend on their first payment, e.g. "0.80"
+  discount: string;
+  // What a friend's first payment earns the owner now
+  reward: "membership" | "ai" | "none";
+  rewardDays: number;
+  invited: number;
+  paid: number;
+  membershipDays: number;
+  aiDays: number;
+  // The code applied to this account; discount is set while it still discounts the next order
+  applied: { code: string; used: boolean; discount: string | null } | null;
+  canApply: boolean;
+}
+
+export interface ReferralInfo {
+  inviter: string;
+  code: string;
+  discount: string;
+  regularAmount: string;
+}
+
+export type MembershipStatus = "lifetime_ai" | "lifetime" | "active" | "expired" | "free";
+
+export interface AdminBillingOverview {
+  paid_orders: number;
+  revenue: string;
+  invite_codes: number;
+  bindings: number;
+  converted: number;
+  membership_days: number;
+  ai_days: number;
+}
+
+export interface AdminOrder {
+  orderId: string;
+  email: string;
+  username: string;
+  planName: string;
+  duration: number;
+  amount: string;
+  payType: string;
+  status: "pending" | "paid" | "failed" | "expired";
+  createdAt: number;
+  paidAt: number | null;
+  tradeNo: string | null;
+  paidSource: string | null;
+  granted?: unknown;
+  referral: ReferralInfo | null;
+}
+
+export interface AdminMember {
+  email: string;
+  username: string;
+  plan: { name?: string; expireTime?: number; nextPaymentTime?: number; isRecurring?: boolean } | null;
+  aiExpireTime: number | null;
+  membership: MembershipStatus;
+  updatedAt: number;
+  lastSource: string | null;
+  lastGrantedAt: number | null;
+  paidOrders: number;
+  paidTotal: string;
+  inviteCode: string | null;
+}
+
+export interface AdminReferral {
+  invitee: string;
+  inviter: string;
+  inviteeName?: string;
+  inviterName?: string;
+  code: string;
+  bindSource: "signup" | "link" | "manual";
+  boundAt: number;
+  firstOrderId: string | null;
+  discount: number | null;
+  regularAmount: string | null;
+  paidAmount: string | null;
+  paidAt: number | null;
+  rewardType: "membership" | "ai" | "none" | null;
+  rewardDays: number | null;
+  rewardedAt: number | null;
+}
+
+export interface AdminInviter {
+  email: string;
+  username: string;
+  code: string;
+  createdAt: number;
+  invited: number;
+  paid: number;
+  membershipDays: number;
+  aiDays: number;
+  revenue: string;
+}
+
+export interface AdminReferralEvent {
+  id: number;
+  event: string;
+  invitee: string;
+  inviter: string | null;
+  code: string | null;
+  orderId: string | null;
+  detail: Record<string, unknown>;
+  createdAt: number;
+}
+
+export interface AdminHistoryEntry {
+  time: number;
+  daysAdded: number;
+  orderId: string | null;
+  code: string | null;
+  source: string | null;
+  feature?: string;
+}
+
+export interface AdminMemberDetail {
+  email: string;
+  username: string;
+  plan: AdminMember["plan"];
+  aiExpireTime: number | null;
+  membership: MembershipStatus;
+  inviteCode: string | null;
+  planHistory: AdminHistoryEntry[];
+  entitlementHistory: AdminHistoryEntry[];
+  orders: Omit<AdminOrder, "email" | "username" | "granted">[];
+  referrals: AdminReferral[];
+  events: AdminReferralEvent[];
 }
 
 export interface GlossaryEntry {

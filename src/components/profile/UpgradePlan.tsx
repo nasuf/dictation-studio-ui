@@ -31,6 +31,8 @@ import {
 } from "@ant-design/icons";
 import { ScrollableContainer } from "@/components/dictation/video/Widget";
 import { formatTimestamp } from "../../utils/util";
+import { discountParams } from "@/utils/invite";
+import { ApplyInviteCode } from "@/components/profile/InviteCard";
 
 // ZPAY order tracking: poll every 3s, give up after 15 minutes
 const ZPAY_POLL_INTERVAL_MS = 3000;
@@ -117,6 +119,7 @@ const PlanCard: React.FC<PlanProps> = ({
   duration,
   features,
   regularPrice,
+  discount,
   promoEndsAt,
   perMonth,
   purchasable,
@@ -184,7 +187,7 @@ const PlanCard: React.FC<PlanProps> = ({
         {regularPrice !== undefined && (
           <div className="mt-1 text-sm text-orange-600 dark:text-orange-400">
             <span className="line-through text-gray-400 mr-2">¥{regularPrice}</span>
-            {t("firstYearOffer")}
+            {discount ? t("inviteDiscountTag", discountParams(discount)) : t("firstYearOffer")}
           </div>
         )}
         {promoEndsAt !== undefined && <PromoEnds endsAt={promoEndsAt} className="mt-1" />}
@@ -745,8 +748,10 @@ export const UpgradePlan: React.FC = () => {
   // Lifetime members are sold AI only; null until the products load
   const [isLifetime, setIsLifetime] = useState<boolean | null>(null);
   const [aiPackExpireTime, setAiPackExpireTime] = useState<number | null>(null);
+  // An invite code can still be applied to this account (nothing bound, nothing paid)
+  const [canApplyInvite, setCanApplyInvite] = useState(false);
 
-  useEffect(() => {
+  const loadProducts = () =>
     api
       .getZPayProducts()
       .then((response) => {
@@ -757,6 +762,13 @@ export const UpgradePlan: React.FC = () => {
         console.error("Error loading plans:", error);
         setIsLifetime(false);
       });
+
+  useEffect(() => {
+    loadProducts();
+    api
+      .getInvite()
+      .then((response) => setCanApplyInvite(response.data.canApply))
+      .catch((error) => console.error("Error loading the invite code:", error));
     api
       .getAiAccess()
       .then((response) => setAiPackExpireTime(response.data.aiPackExpireTime || null))
@@ -772,6 +784,7 @@ export const UpgradePlan: React.FC = () => {
       title: card.title,
       price: Number(product.price),
       regularPrice: product.regularPrice ? Number(product.regularPrice) : undefined,
+      discount: product.discount,
       promoEndsAt: product.lifetime ? product.endsAt : undefined,
       perMonth: product.duration === 90 || product.duration === 365
         ? Math.round(Number(product.price) / (product.duration / 30))
@@ -807,6 +820,27 @@ export const UpgradePlan: React.FC = () => {
         </div>
       </div>
     </div>
+  );
+  // An invite code discounts every price of the first payment; without one, it can still be applied here
+  const inviteDiscount = products.find((product) => product.discount)?.discount;
+  const inviteBanner = inviteDiscount ? (
+    <div className="max-w-3xl mx-auto mt-4 mb-2 rounded-2xl px-5 py-3 text-sm bg-indigo-50 border border-indigo-200/70 text-indigo-700 dark:bg-indigo-900/20 dark:border-indigo-700/40 dark:text-indigo-200">
+      {t("inviteUpgradeBanner", discountParams(inviteDiscount))}
+    </div>
+  ) : (
+    canApplyInvite &&
+    products.length > 0 && (
+      <div className="max-w-3xl mx-auto mt-4 mb-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 rounded-2xl px-5 py-3 bg-gray-50 border border-gray-200/70 dark:bg-gray-800/60 dark:border-gray-700/60">
+        <span className="text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">{t("inviteHaveCode")}</span>
+        <ApplyInviteCode
+          className="flex-1 max-w-sm"
+          onApplied={() => {
+            setCanApplyInvite(false);
+            loadProducts();
+          }}
+        />
+      </div>
+    )
   );
   const selectedCard = planCards.find((card) => card.id === selectedPlan);
 
@@ -1268,6 +1302,7 @@ export const UpgradePlan: React.FC = () => {
                   className="mt-2 -mx-2 px-2 pt-4 pb-6 overflow-x-auto custom-scrollbar"
                 >
                   {lifetimeBanner}
+                  {inviteBanner}
                   <div
                     className="grid gap-3 [justify-content:safe_center] mt-4"
                     style={{ gridTemplateColumns: `repeat(${planCards.length}, minmax(152px, 270px))` }}

@@ -124,13 +124,20 @@ export const api = {
   loadUserInfo: (email: string) => axiosInstance.get(`/auth/userinfo/${email}`),
   logout: () => axiosInstance.post("/auth/logout"),
 
-  // explanationLanguage is only kept for a new account (picked at sign-up)
-  login: async (email: string, username: string, avatar: string, explanationLanguage?: string) =>
+  // explanationLanguage is only kept for a new account (picked at sign-up); inviteCode is applied if it can be
+  login: async (
+    email: string,
+    username: string,
+    avatar: string,
+    explanationLanguage?: string,
+    inviteCode?: string
+  ) =>
     axiosInstance.post("/auth/login", {
       email,
       username,
       avatar,
       explanation_language: explanationLanguage,
+      invite_code: inviteCode || undefined,
       supabase_access_token: await getSupabaseAccessToken(),
     }),
   checkEmail: (email: string) =>
@@ -297,6 +304,27 @@ export const api = {
     axiosInstance.get(`/payment/zpay/order-status/${orderId}`),
   getZPayUserOrders: () => axiosInstance.get("/payment/zpay/orders"),
   getZPayProducts: () => axiosInstance.get("/payment/zpay/products"),
+
+  // Invite codes
+  getInvite: () => axiosInstance.get("/payment/invite"),
+  checkInviteCode: (code: string) => axiosInstance.get("/payment/invite/check", { params: { code } }),
+  bindInviteCode: (code: string) => axiosInstance.post("/payment/invite/bind", { code }),
+
+  // Admin billing views (read-only)
+  getAdminBillingOverview: () => axiosInstance.get("/payment/admin/overview"),
+  getAdminOrders: (params: { status?: string; email?: string; limit?: number; offset?: number }) =>
+    axiosInstance.get("/payment/admin/orders", { params }),
+  getAdminMembers: (params: { all?: boolean; email?: string }) =>
+    axiosInstance.get("/payment/admin/members", {
+      params: { all: params.all ? "1" : undefined, email: params.email || undefined },
+    }),
+  getAdminMemberDetail: (email: string) =>
+    axiosInstance.get(`/payment/admin/members/${encodeURIComponent(email)}`),
+  getAdminReferrals: (email?: string) =>
+    axiosInstance.get("/payment/admin/referrals", { params: { email: email || undefined } }),
+  getAdminInviters: () => axiosInstance.get("/payment/admin/inviters"),
+  getAdminReferralEvents: (email?: string) =>
+    axiosInstance.get("/payment/admin/referral-events", { params: { email: email || undefined } }),
   updateUserDuration: (emails: string[], duration: number) => {
     return axiosInstance.post("/user/update-duration", { emails, duration });
   },

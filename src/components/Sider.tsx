@@ -14,6 +14,7 @@ import { VISIBILITY_OPTIONS, LANGUAGES } from "@/utils/const";
 import {
   BarChartOutlined,
   BookOutlined,
+  AccountBookOutlined,
   CrownOutlined,
   ExclamationCircleOutlined,
   HeartOutlined,
@@ -311,6 +312,12 @@ const AppSider: React.FC<AppSiderProps> = ({
       label: "Video",
       path: "/admin/video",
       icon: <VideoCameraOutlined />,
+    },
+    {
+      key: "BillingManagement",
+      label: "Billing",
+      path: "/admin/billing",
+      icon: <AccountBookOutlined />,
     },
     {
       key: "FeedbackManagement",
