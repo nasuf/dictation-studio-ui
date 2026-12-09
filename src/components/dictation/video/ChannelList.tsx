@@ -90,7 +90,8 @@ const ChannelList: React.FC<ChannelListProps> = ({
           </div>
         ) : (
           <ChannelGrid>
-            {channels
+            {/* A copy: the prop is the store's frozen array */}
+            {[...channels]
               .sort((a, b) => a.language.localeCompare(b.language))
               .map((channel) => (
                 <Link
