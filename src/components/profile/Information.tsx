@@ -260,6 +260,37 @@ const Information: React.FC = () => {
   );
 
   // 大屏幕渲染函数
+  // AI explanation language: separate from the interface language. Shown in both views; on desktop
+  // the interface language and theme live in the side rail.
+  const explanationLanguageRow = (
+    <div className="flex items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+      <div className="flex items-center min-w-0">
+        <div className="w-8 h-8 mr-3 flex-shrink-0 flex items-center justify-center bg-purple-100/70 dark:bg-purple-900/30 rounded-lg text-purple-600 dark:text-purple-400">
+          <RobotOutlined />
+        </div>
+        <div className="text-left min-w-0">
+          <div className="text-sm font-semibold text-gray-900 dark:text-white">
+            {t("explanationLanguage")}
+          </div>
+          <div className="text-xs text-gray-500 dark:text-gray-400">
+            {t("explanationLanguageProfileHint")}
+          </div>
+        </div>
+      </div>
+      <select
+        value={explanationLanguage}
+        onChange={(e) => handleExplanationLanguageChange(e.target.value as ExplanationLanguage)}
+        className="flex-shrink-0 bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-white text-sm rounded-lg border-none px-3 py-1.5 min-w-[100px]"
+      >
+        {EXPLANATION_LANGUAGE_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
   const renderDesktopView = () => (
     <ScrollableContainer className="h-full overflow-y-auto custom-scrollbar">
       <div className="flex items-center justify-center min-h-full p-6">
@@ -328,6 +359,16 @@ const Information: React.FC = () => {
                 />
               </div>
             </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6"
+          >
+            <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white">{t("preferences")}</h2>
+            {explanationLanguageRow}
           </motion.div>
 
           <motion.div
@@ -975,33 +1016,7 @@ const Information: React.FC = () => {
                 </select>
               </div>
 
-              {/* AI explanation language: separate from the interface language */}
-              <div className="flex items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                <div className="flex items-center min-w-0">
-                  <div className="w-8 h-8 mr-3 flex-shrink-0 flex items-center justify-center bg-purple-100/70 dark:bg-purple-900/30 rounded-lg text-purple-600 dark:text-purple-400">
-                    <RobotOutlined />
-                  </div>
-                  <div className="text-left min-w-0">
-                    <div className="text-sm font-semibold text-gray-900 dark:text-white">
-                      {t("explanationLanguage")}
-                    </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">
-                      {t("explanationLanguageHint")}
-                    </div>
-                  </div>
-                </div>
-                <select
-                  value={explanationLanguage}
-                  onChange={(e) => handleExplanationLanguageChange(e.target.value as ExplanationLanguage)}
-                  className="flex-shrink-0 bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-white text-sm rounded-lg border-none px-3 py-1.5 min-w-[100px]"
-                >
-                  {EXPLANATION_LANGUAGE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {explanationLanguageRow}
 
               {/* 主题切换 */}
               <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
