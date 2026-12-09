@@ -133,7 +133,9 @@ const InviteCard: React.FC = () => {
         </div>
       </div>
 
-      {summary.applied && (
+      {/* A bound code that no longer discounts anything without having been used (the account became a
+          member another way) says nothing */}
+      {(summary.applied?.used || summary.applied?.discount) && (
         <p className="mt-4 text-sm text-gray-600 dark:text-gray-300">
           {summary.applied.discount
             ? t("inviteAppliedPending", { code: summary.applied.code, ...discountParams(summary.applied.discount) })

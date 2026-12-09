@@ -307,7 +307,6 @@ export const api = {
 
   // Invite codes
   getInvite: () => axiosInstance.get("/payment/invite"),
-  checkInviteCode: (code: string) => axiosInstance.get("/payment/invite/check", { params: { code } }),
   bindInviteCode: (code: string) => axiosInstance.post("/payment/invite/bind", { code }),
 
   // Admin billing views (read-only)
