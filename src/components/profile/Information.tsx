@@ -14,11 +14,11 @@ import { USER_PLAN, USER_ROLE } from "@/utils/const";
 import { ScrollableContainer } from "@/components/dictation/video/Widget";
 import { formatTimestamp } from "../../utils/util";
 import {
-  EXPLANATION_LANGUAGE_OPTIONS,
   ExplanationLanguage,
   useExplanationLanguage,
   useSaveExplanationLanguage,
 } from "@/hooks/useExplanationLanguage";
+import ExplanationLanguageDropdown from "@/components/ExplanationLanguageDropdown";
 
 const Information: React.FC = () => {
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
@@ -127,17 +127,11 @@ const Information: React.FC = () => {
           </div>
         </div>
       </div>
-      <select
+      <ExplanationLanguageDropdown
         value={explanationLanguage}
-        onChange={(e) => handleExplanationLanguageChange(e.target.value as ExplanationLanguage)}
-        className="flex-shrink-0 bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-white text-sm rounded-lg border-none px-3 py-1.5 min-w-[100px]"
-      >
-        {EXPLANATION_LANGUAGE_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        onChange={handleExplanationLanguageChange}
+        triggerClassName="glass-btn !h-9 !py-0 flex-shrink-0 min-w-[130px] justify-between gap-3"
+      />
     </div>
   );
 

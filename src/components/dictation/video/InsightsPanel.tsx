@@ -4,12 +4,8 @@ import { CloseOutlined, CrownOutlined, LoadingOutlined, LockOutlined, RobotOutli
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  EXPLANATION_LANGUAGE_OPTIONS,
-  ExplanationLanguage,
-  useExplanationLanguage,
-  useSaveExplanationLanguage,
-} from "@/hooks/useExplanationLanguage";
+import { useExplanationLanguage, useSaveExplanationLanguage } from "@/hooks/useExplanationLanguage";
+import ExplanationLanguageDropdown from "@/components/ExplanationLanguageDropdown";
 import { api } from "@/api/api";
 import { VideoInsights } from "@/utils/type";
 
@@ -92,7 +88,10 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insig
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Element;
+      // The language menu renders outside the popover, at the end of the page
+      if (target.closest?.(".rail-dropdown")) return;
+      if (rootRef.current && !rootRef.current.contains(target)) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
     document.addEventListener("pointerdown", onPointerDown);
@@ -249,24 +248,16 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insig
               </div>
               <div className="px-3 py-3 max-h-[min(60vh,420px)] overflow-y-auto custom-scrollbar">{body}</div>
               {/* Saved on the account; the insights reload in the new language */}
-              <label className="flex items-center justify-between gap-2 px-3 py-2 border-t border-purple-100 dark:border-purple-800/60 text-xs text-gray-500 dark:text-gray-400">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-purple-100 dark:border-purple-800/60 text-xs text-gray-500 dark:text-gray-400">
                 {t("explanationLanguage")}
-                <select
+                <ExplanationLanguageDropdown
                   value={explanationLanguage}
-                  onChange={(e) =>
-                    saveExplanationLanguage(e.target.value as ExplanationLanguage).catch(() =>
-                      message.error(t("updateUserFailed"))
-                    )
+                  onChange={(value) =>
+                    saveExplanationLanguage(value).catch(() => message.error(t("updateUserFailed")))
                   }
-                  className="rounded-md bg-purple-50 dark:bg-purple-900/40 text-purple-800 dark:text-purple-200 border-none px-2 py-1"
-                >
-                  {EXPLANATION_LANGUAGE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  triggerClassName="glass-btn !h-7 !px-2.5 !py-0 !text-xs !rounded-lg gap-2"
+                />
+              </div>
             </div>
           </motion.div>
         )}

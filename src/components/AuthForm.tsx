@@ -10,11 +10,8 @@ import {
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { api, UI_HOST } from "@/api/api";
-import {
-  EXPLANATION_LANGUAGE_OPTIONS,
-  ExplanationLanguage,
-  guessExplanationLanguage,
-} from "@/hooks/useExplanationLanguage";
+import { ExplanationLanguage, guessExplanationLanguage } from "@/hooks/useExplanationLanguage";
+import ExplanationLanguageDropdown from "@/components/ExplanationLanguageDropdown";
 import { useDispatch } from "react-redux";
 import { clearUser, setUser } from "@/redux/userSlice";
 import { EMAIL_VERIFIED_KEY } from "@/utils/const";
@@ -434,17 +431,12 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   {t("explanationLanguage")}
                 </label>
-                <select
+                <ExplanationLanguageDropdown
                   value={explanationLanguage}
-                  onChange={(e) => setExplanationLanguage(e.target.value as ExplanationLanguage)}
-                  className="auth-select w-full h-12 px-3.5 rounded-xl text-[15px]"
-                >
-                  {EXPLANATION_LANGUAGE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setExplanationLanguage}
+                  placement="bottomLeft"
+                  triggerClassName="auth-select w-full h-12 px-3.5 rounded-xl text-[15px] flex items-center justify-between"
+                />
                 <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
                   {t("explanationLanguageHint")}
                 </p>

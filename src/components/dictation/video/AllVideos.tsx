@@ -10,7 +10,7 @@ import { VideoCardGrid } from "./Widget";
 import VideoCard, { DifficultyMeter } from "./VideoCard";
 
 export type LibrarySort = "recent" | "channel" | "difficulty" | "progress";
-const SORTS: LibrarySort[] = ["recent", "channel", "difficulty", "progress"];
+const SORTS: LibrarySort[] = ["progress", "channel", "difficulty", "recent"];
 const SORT_LABELS: Record<LibrarySort, string> = {
   recent: "sortRecent",
   channel: "sortChannel",
@@ -107,7 +107,7 @@ const SectionHeading: React.FC<{ section: Section }> = ({ section }) => {
 const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
-  const [sort, setSort] = useState<LibrarySort>("recent");
+  const [sort, setSort] = useState<LibrarySort>("progress");
   const [videos, setVideos] = useState<LibraryVideo[]>([]);
   const [total, setTotal] = useState(0);
   const [nextOffset, setNextOffset] = useState<number | null>(0);

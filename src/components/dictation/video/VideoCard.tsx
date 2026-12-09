@@ -60,6 +60,9 @@ const VideoCard: React.FC<VideoCardProps> = ({
   channelImageUrl,
 }) => {
   const { t } = useTranslation();
+  // A started video shows its bar and percentage even at 0%
+  const showProgress = progress > 0 || started;
+
   const getVideoStatus = (progressValue: number) => {
     if (progressValue >= 100) return "completed";
     if (progressValue > 0 || started) return "in_progress";
@@ -111,7 +114,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity duration-300" />
           
           {/* Modern progress bar */}
-          {progress > 0 && (
+          {showProgress && (
             <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-white/20 backdrop-blur-sm">
               <div
                 className="h-full transition-all duration-500 relative overflow-hidden"
@@ -148,7 +151,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
           )}
 
           {/* Modern progress percentage badge */}
-          {progress > 0 && (
+          {showProgress && (
             <div className="absolute top-3 right-3">
               <div className="inline-flex items-center px-2.5 py-1.5 rounded-full bg-white/10 dark:bg-black/20 backdrop-blur-md border border-white/20 dark:border-white/10 shadow-lg">
                 <div 
