@@ -14,6 +14,7 @@ import {
   RedoOutlined,
   PlayCircleOutlined,
   CheckCircleOutlined,
+  LockOutlined,
 } from "@ant-design/icons";
 import YouTube, { YouTubePlayer } from "react-youtube";
 import { useParams, useNavigate } from "react-router-dom";
@@ -219,6 +220,8 @@ const VideoMain: React.ForwardRefRenderFunction<
   const [quotaInfo, setQuotaInfo] = useState<QuotaResponse | null>(null);
   const [isCheckingQuota, setIsCheckingQuota] = useState(true);
   const [hasRegisteredVideo, setHasRegisteredVideo] = useState(false);
+  // Set once the transcript is in: the player and answer box stay locked until then
+  const [hasAccess, setHasAccess] = useState(false);
   const [showTextareaScrollbar, setShowTextareaScrollbar] = useState(false);
   const desktopLeftRef = useRef<HTMLDivElement>(null);
   const desktopRightRef = useRef<HTMLDivElement>(null);
@@ -259,6 +262,10 @@ const VideoMain: React.ForwardRefRenderFunction<
     }
   };
 
+  // The channel's video list. Not history -1: after a Google sign-in that is this same page.
+  const backToVideoList = () => navigate(`/dictation/video/${channelId}`);
+  const quotaModalRef = useRef<{ destroy: () => void } | null>(null);
+
   // If user cannot proceed (exceeded quota), show prompt and don't load content
   const handleQuotaExceeded = (quotaData: QuotaResponse) => {
     const modal = Modal.info({
@@ -286,7 +293,7 @@ const VideoMain: React.ForwardRefRenderFunction<
           <Button
             onClick={() => {
               modal.destroy();
-              navigate(-1);
+              backToVideoList();
             }}
           >
             {t("iKnow")}
@@ -303,21 +310,14 @@ const VideoMain: React.ForwardRefRenderFunction<
         </div>
       ),
     });
+    quotaModalRef.current = modal;
   };
 
-  // Add this new function to show quota confirmation modal
-  const showQuotaConfirmationModal = (quotaData: QuotaResponse) => {
-    if (!quotaData.notifyQuota) {
-      return;
-    }
-
-    // Only show confirmation if:
-    // 1. Modal hasn't been shown before
-    // 2. User is on free plan
-    // 3. Video hasn't been registered (not in this month's quota)
-    // 4. User still has available quota
-    if (!hasRegisteredVideo && quotaData.notifyQuota) {
-      Modal.confirm({
+  // A free user opens a new video on the quota before getting its transcript: resolves true once
+  // they agree
+  const confirmQuotaUse = (quotaData: QuotaResponse) =>
+    new Promise<boolean>((resolve) => {
+      quotaModalRef.current = Modal.confirm({
         title: t("quotaConfirmation"),
         content: (
           <div>
@@ -337,36 +337,19 @@ const VideoMain: React.ForwardRefRenderFunction<
         ),
         okText: t("proceed"),
         cancelText: t("goBack"),
-        onOk: async () => {
-          try {
-            // Register video to quota
-            await api.registerDictationVideo(channelId!, videoId!);
-            setHasRegisteredVideo(true);
-
-            // Update quota information
-            const newQuotaData = await checkQuota();
-            if (newQuotaData) {
-              setQuotaInfo(newQuotaData);
-            }
-          } catch (error) {
-            console.error("Error registering video:", error);
-            message.error(t("failedToRegisterVideo"));
-            navigate(-1);
-          }
-        },
-        onCancel() {
-          navigate(-1);
-        },
+        onOk: () => resolve(true),
+        onCancel: () => resolve(false),
       });
-    } else if (!quotaData.canProceed) {
-      handleQuotaExceeded(quotaData);
-    }
-  };
+    });
 
   useEffect(() => {
+    // Answers for a video the user already left are dropped
+    let cancelled = false;
     const fetchData = async () => {
       setIsLoadingTranscript(true);
       setIsCheckingQuota(true);
+      setHasAccess(false);
+      setHasRegisteredVideo(false);
       // The component stays mounted from one video to the next
       setIsCompleted(false);
       setSummaryViewed(false);
@@ -375,16 +358,32 @@ const VideoMain: React.ForwardRefRenderFunction<
       setIsUserTyping(false);
 
       try {
-        // Check quota first
+        // Check quota first. Nothing of the video loads until the user may dictate it.
         const quotaData = await checkQuota();
-        if (quotaData) {
-          if (!quotaData.canProceed) {
-            handleQuotaExceeded(quotaData);
+        if (cancelled) return;
+        if (quotaData && !quotaData.canProceed) {
+          handleQuotaExceeded(quotaData);
+          return;
+        }
+        // notifyQuota: a free plan, and this video isn't on the quota yet
+        if (quotaData?.notifyQuota) {
+          const proceed = await confirmQuotaUse(quotaData);
+          if (cancelled) return;
+          if (!proceed) {
+            backToVideoList();
             return;
-          } else {
-            // Show confirmation modal for free users
-            showQuotaConfirmationModal(quotaData);
           }
+          try {
+            await api.registerDictationVideo(channelId!, videoId!);
+          } catch (error) {
+            console.error("Error registering video:", error);
+            message.error(t("failedToRegisterVideo"));
+            backToVideoList();
+            return;
+          }
+          if (cancelled) return;
+          setHasRegisteredVideo(true);
+          checkQuota();
         }
 
         // 获取视频字幕和用户进度
@@ -392,6 +391,8 @@ const VideoMain: React.ForwardRefRenderFunction<
           api.getVideoTranscript(channelId!, videoId!),
           api.getUserProgress(channelId!, videoId!),
         ]);
+        if (cancelled) return;
+        setHasAccess(true);
 
         setTranscript(transcriptResponse.data.transcript);
         setVideoTitle(transcriptResponse.data.title);
@@ -417,15 +418,20 @@ const VideoMain: React.ForwardRefRenderFunction<
           dispatch(setIsDictationStarted(false));
         }
       } catch (error: any) {
+        if (cancelled) return;
         // The server checks the quota too, e.g. when it ran out in another tab
         if (error?.response?.status === 403 && error.response.data?.quota) {
-          handleQuotaExceeded(error.response.data.quota);
+          const quota: QuotaResponse = error.response.data.quota;
+          if (quota.canProceed) backToVideoList();
+          else handleQuotaExceeded(quota);
           return;
         }
         console.error("Error fetching progress:", error);
       } finally {
-        setIsLoadingTranscript(false);
-        setIsCheckingQuota(false);
+        if (!cancelled) {
+          setIsLoadingTranscript(false);
+          setIsCheckingQuota(false);
+        }
       }
     };
 
@@ -446,6 +452,11 @@ const VideoMain: React.ForwardRefRenderFunction<
 
     fetchData();
     loadDictationConfig();
+    return () => {
+      cancelled = true;
+      quotaModalRef.current?.destroy();
+      quotaModalRef.current = null;
+    };
   }, [videoId, channelId]);
 
   useEffect(() => {
@@ -1267,6 +1278,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   useEffect(() => {
     // Only register when user starts typing and the video hasn't been registered yet
     if (
+      hasAccess &&
       userInput &&
       userInput.length > 0 &&
       !hasRegisteredVideo &&
@@ -1286,7 +1298,7 @@ const VideoMain: React.ForwardRefRenderFunction<
 
       registerVideo();
     }
-  }, [userInput, hasRegisteredVideo, channelId, videoId, quotaInfo]);
+  }, [hasAccess, userInput, hasRegisteredVideo, channelId, videoId, quotaInfo]);
 
   // Add periodic refresh of quota information
   useEffect(() => {
@@ -1610,13 +1622,19 @@ const VideoMain: React.ForwardRefRenderFunction<
                   answer box below it never needs scrolling */}
               <div className="video-stage relative aspect-video w-full max-h-[min(30vh,20rem)] lg:max-h-[min(45vh,20rem)] mx-auto bg-black rounded-xl overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-full z-20" />
-                <YouTube
-                  videoId={videoId}
-                  opts={youtubeOpts}
-                  onReady={onVideoReady}
-                  onStateChange={onVideoStateChange}
-                  className="absolute top-0 left-0 w-full h-full z-10"
-                />
+                {hasAccess ? (
+                  <YouTube
+                    videoId={videoId}
+                    opts={youtubeOpts}
+                    onReady={onVideoReady}
+                    onStateChange={onVideoStateChange}
+                    className="absolute top-0 left-0 w-full h-full z-10"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center text-white/60 text-3xl">
+                    <LockOutlined />
+                  </div>
+                )}
               </div>
               </div>
             </div>

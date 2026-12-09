@@ -267,8 +267,10 @@ const AppContent: React.FC<AppContentProps> = ({
         currentVideoId
       );
       setCurrentVideoTitle(response.data.title || "");
-    } catch (error) {
-      console.error("Error fetching video title:", error);
+    } catch (error: any) {
+      // A video not yet opened on the quota: the server sends its title without the transcript
+      if (error?.response?.data?.title) setCurrentVideoTitle(error.response.data.title);
+      else console.error("Error fetching video title:", error);
     }
   };
 
