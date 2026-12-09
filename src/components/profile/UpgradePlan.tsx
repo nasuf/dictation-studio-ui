@@ -1301,6 +1301,13 @@ export const UpgradePlan: React.FC = () => {
                   // All plans in one row, centred; scrolls sideways when the window is too narrow
                   className="mt-2 -mx-2 px-2 pt-4 pb-6 overflow-x-auto custom-scrollbar"
                 >
+                  {isLifetime === null ? (
+                    // Products not loaded yet
+                    <div role="status" aria-busy="true" className="flex items-center justify-center min-h-[360px]">
+                      <LoadingOutlined className="text-4xl text-blue-500 dark:text-blue-400" />
+                    </div>
+                  ) : (
+                  <>
                   {lifetimeBanner}
                   {inviteBanner}
                   <div
@@ -1320,6 +1327,8 @@ export const UpgradePlan: React.FC = () => {
                     </div>
                   ))}
                   </div>
+                  </>
+                  )}
                 </motion.div>
               ) : (
                 <motion.div
