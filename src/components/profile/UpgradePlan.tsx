@@ -30,6 +30,7 @@ import {
   CrownOutlined,
 } from "@ant-design/icons";
 import { ScrollableContainer } from "@/components/dictation/video/Widget";
+import { useFitToHeight } from "@/hooks/useFitToHeight";
 import { formatTimestamp } from "../../utils/util";
 import { discountParams } from "@/utils/invite";
 import { ApplyInviteCode } from "@/components/profile/InviteCard";
@@ -160,7 +161,7 @@ const PlanCard: React.FC<PlanProps> = ({
   return (
     <div
       className={`
-        relative h-full flex flex-col rounded-2xl p-3.5 xl:p-5
+        relative h-full flex flex-col rounded-2xl p-3.5 xl:p-5 [@media(max-height:900px)]:!py-3
         dark:bg-gray-800 bg-white
         border-2 border-transparent
         transition-all duration-300
@@ -170,11 +171,11 @@ const PlanCard: React.FC<PlanProps> = ({
     >
       <CardTags current={isCurrent} promo={promoEndsAt !== undefined} className="-top-2.5" />
 
-      <h3 className="text-xl font-bold text-center mb-3 dark:text-white">
+      <h3 className="text-xl font-bold text-center mb-3 [@media(max-height:900px)]:mb-2 dark:text-white">
         {t(title)}
       </h3>
 
-      <div className="text-center min-h-[84px] mb-4">
+      <div className="text-center min-h-[84px] mb-4 [@media(max-height:900px)]:min-h-[72px] [@media(max-height:900px)]:mb-3">
         <div className="flex items-baseline justify-center">
           <span className="text-xl font-semibold dark:text-white">¥</span>
           <span className="text-3xl xl:text-4xl font-bold mx-1 dark:text-white">
@@ -231,7 +232,7 @@ const PlanCard: React.FC<PlanProps> = ({
           )}
       </div>
 
-      <div className="flex-grow space-y-3 mb-6">
+      <div className="flex-grow space-y-3 mb-6 [@media(max-height:900px)]:space-y-2 [@media(max-height:900px)]:mb-4">
         {features.map((feature, index) => (
           <div key={index} className="flex items-start space-x-2.5">
             {feature.included ? (
@@ -271,7 +272,7 @@ const PlanCard: React.FC<PlanProps> = ({
               currentPlan?.name !== USER_PLAN.FREE
             }
             className={`
-              w-full py-3 px-4 rounded-xl font-semibold text-center
+              w-full py-3 [@media(max-height:900px)]:py-2.5 px-4 rounded-xl font-semibold text-center
               transition-all duration-300
               ${
                 !purchasable &&
@@ -750,6 +751,8 @@ export const UpgradePlan: React.FC = () => {
   const [aiPackExpireTime, setAiPackExpireTime] = useState<number | null>(null);
   // An invite code can still be applied to this account (nothing bound, nothing paid)
   const [canApplyInvite, setCanApplyInvite] = useState(false);
+  // Every tab shows whole, scaled down to the page instead of scrolling
+  const pageFit = useFitToHeight();
 
   const loadProducts = () =>
     api
@@ -802,7 +805,7 @@ export const UpgradePlan: React.FC = () => {
 
   // For lifetime members: dictation is theirs for good, the cards below are AI only
   const lifetimeBanner = isLifetime && (
-    <div className="max-w-3xl mx-auto mt-4 mb-2 rounded-2xl px-5 py-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/70 dark:from-amber-900/20 dark:to-orange-900/20 dark:border-amber-700/40">
+    <div className="max-w-3xl mx-auto mt-4 [@media(max-height:900px)]:mt-2 mb-2 rounded-2xl px-5 py-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/70 dark:from-amber-900/20 dark:to-orange-900/20 dark:border-amber-700/40">
       <div className="flex items-start gap-3">
         <CrownOutlined className="text-xl text-amber-500 mt-0.5" />
         <div className="text-sm leading-relaxed">
@@ -824,13 +827,13 @@ export const UpgradePlan: React.FC = () => {
   // An invite code discounts every price of the first payment; without one, it can still be applied here
   const inviteDiscount = products.find((product) => product.discount)?.discount;
   const inviteBanner = inviteDiscount ? (
-    <div className="max-w-3xl mx-auto mt-4 mb-2 rounded-2xl px-5 py-3 text-sm bg-indigo-50 border border-indigo-200/70 text-indigo-700 dark:bg-indigo-900/20 dark:border-indigo-700/40 dark:text-indigo-200">
+    <div className="max-w-3xl mx-auto mt-4 [@media(max-height:900px)]:mt-2 mb-2 rounded-2xl px-5 py-3 text-sm bg-indigo-50 border border-indigo-200/70 text-indigo-700 dark:bg-indigo-900/20 dark:border-indigo-700/40 dark:text-indigo-200">
       {t("inviteUpgradeBanner", discountParams(inviteDiscount))}
     </div>
   ) : (
     canApplyInvite &&
     products.length > 0 && (
-      <div className="max-w-3xl mx-auto mt-4 mb-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 rounded-2xl px-5 py-3 bg-white/60 border border-gray-200/70 dark:bg-white/[0.04] dark:border-white/10">
+      <div className="max-w-3xl mx-auto mt-4 [@media(max-height:900px)]:mt-2 mb-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 rounded-2xl px-5 py-3 bg-white/60 border border-gray-200/70 dark:bg-white/[0.04] dark:border-white/10">
         <span className="text-sm font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap">{t("inviteHaveCode")}</span>
         <ApplyInviteCode
           className="flex-1 max-w-sm"
@@ -1151,9 +1154,10 @@ export const UpgradePlan: React.FC = () => {
 
   // 桌面端渲染函数
   const renderDesktopView = () => (
-    <ScrollableContainer>
-      <div className="text-center mb-8 mt-8">
-        <h2 className="text-3xl font-bold mb-2 dark:text-white">
+    <ScrollableContainer ref={pageFit.containerRef}>
+      <div ref={pageFit.contentRef} className="flow-root" style={{ zoom: pageFit.scale }}>
+      <div className="text-center mb-6 mt-4 [@media(max-height:900px)]:mb-4 [@media(max-height:900px)]:mt-1">
+        <h2 className="text-3xl [@media(max-height:900px)]:text-2xl font-bold mb-2 [@media(max-height:900px)]:mb-1 dark:text-white">
           {t("choosePlanTitle")}
         </h2>
         <p className="text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
@@ -1161,9 +1165,9 @@ export const UpgradePlan: React.FC = () => {
         </p>
       </div>
 
-        <div className="w-full px-2 md:px-8 mb-8">
+        <div className="w-full px-2 md:px-8 mb-2">
         {/* Custom tab component with better dark mode support */}
-        <div className="flex justify-center mb-6">
+        <div className="flex justify-center mb-6 [@media(max-height:900px)]:mb-3">
           <div className="relative flex rounded-lg bg-gray-100 dark:bg-gray-800 p-1 shadow-md">
             {/* Purchase Plans Tab */}
             <button
@@ -1232,7 +1236,7 @@ export const UpgradePlan: React.FC = () => {
         </div>
 
         {/* Tab content */}
-        <div className="mt-6">
+        <div className="mt-6 [@media(max-height:900px)]:mt-3">
           {/* Payment History Tab Content */}
           {activeTab === "history" && (
             <div
@@ -1245,7 +1249,7 @@ export const UpgradePlan: React.FC = () => {
                   dataSource={paymentHistory}
                   rowKey="orderId"
                   pagination={{ pageSize: 8 }}
-                  scroll={{ x: "max-content", y: 320 }}
+                  scroll={{ x: "max-content" }}
                   columns={[
                     {
                       title: t("orderId"),
@@ -1299,7 +1303,7 @@ export const UpgradePlan: React.FC = () => {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
                   // All plans in one row, centred; scrolls sideways when the window is too narrow
-                  className="mt-2 -mx-2 px-2 pt-4 pb-6 overflow-x-auto custom-scrollbar"
+                  className="mt-2 -mx-2 px-2 pt-4 pb-6 [@media(max-height:900px)]:pt-3 [@media(max-height:900px)]:pb-2 overflow-x-auto custom-scrollbar"
                 >
                   {isLifetime === null ? (
                     // Products not loaded yet
@@ -1311,7 +1315,7 @@ export const UpgradePlan: React.FC = () => {
                   {lifetimeBanner}
                   {inviteBanner}
                   <div
-                    className="grid gap-3 [justify-content:safe_center] mt-4"
+                    className="grid gap-3 [justify-content:safe_center] mt-4 [@media(max-height:900px)]:mt-3"
                     style={{ gridTemplateColumns: `repeat(${planCards.length}, minmax(152px, 270px))` }}
                   >
                   {planCards.map((plan) => (
@@ -1519,6 +1523,7 @@ export const UpgradePlan: React.FC = () => {
               </motion.div>
             )}
         </div>
+      </div>
       </div>
 
     </ScrollableContainer>

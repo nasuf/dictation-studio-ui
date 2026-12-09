@@ -1374,7 +1374,7 @@ const zhTranslations = {
   paymentType: "支付方式",
   createdAt: "创建时间",
   paidAt: "支付时间",
-  noPaymentHistory: "暫無支付歷史",
+  noPaymentHistory: "暂无支付历史",
   progress: "进度",
 
   // Video error report translations
