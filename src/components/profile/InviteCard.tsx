@@ -7,7 +7,7 @@ import { api } from "@/api/api";
 import { InviteSummary } from "@/utils/type";
 import { discountParams, inviteLink } from "@/utils/invite";
 
-// Apply an invite code before the first payment. Shared by the profile card and the upgrade page.
+// Apply an invite code before the first payment (on the upgrade page)
 export const ApplyInviteCode: React.FC<{ onApplied: () => void; className?: string }> = ({
   onApplied,
   className = "",
@@ -40,10 +40,16 @@ export const ApplyInviteCode: React.FC<{ onApplied: () => void; className?: stri
         onPressEnter={apply}
         placeholder={t("inviteCodePlaceholder")}
         maxLength={8}
-        prefix={<GiftOutlined className="text-gray-400" />}
-        className="!rounded-lg uppercase"
+        prefix={<GiftOutlined />}
+        className="invite-field"
       />
-      <Button type="primary" loading={applying} onClick={apply} className="!rounded-lg">
+      <Button
+        type="primary"
+        loading={applying}
+        disabled={!code.trim()}
+        onClick={apply}
+        className="auth-primary glass-press h-10 px-5 rounded-[10px] border-0 font-medium"
+      >
         {t("inviteApply")}
       </Button>
     </div>
@@ -57,19 +63,16 @@ const copy = (text: string, done: string) =>
   );
 
 // The user's invite code with what it gives friends and what it has earned, and the code applied to
-// their own account
+// their own account (one is applied on the upgrade page)
 const InviteCard: React.FC = () => {
   const { t } = useTranslation();
   const [summary, setSummary] = useState<InviteSummary | null>(null);
 
-  const load = () =>
+  useEffect(() => {
     api
       .getInvite()
       .then((response) => setSummary(response.data))
       .catch((error) => console.error("Error loading the invite code:", error));
-
-  useEffect(() => {
-    load();
   }, []);
 
   if (!summary) return null;
@@ -130,19 +133,12 @@ const InviteCard: React.FC = () => {
         </div>
       </div>
 
-      {summary.applied ? (
+      {summary.applied && (
         <p className="mt-4 text-sm text-gray-600 dark:text-gray-300">
           {summary.applied.discount
             ? t("inviteAppliedPending", { code: summary.applied.code, ...discountParams(summary.applied.discount) })
             : t("inviteAppliedUsed", { code: summary.applied.code })}
         </p>
-      ) : (
-        summary.canApply && (
-          <div className="mt-4">
-            <div className="text-sm text-gray-600 dark:text-gray-300 mb-1.5">{t("inviteHaveCode")}</div>
-            <ApplyInviteCode onApplied={load} className="max-w-sm" />
-          </div>
-        )
       )}
     </motion.div>
   );

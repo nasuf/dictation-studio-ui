@@ -830,8 +830,8 @@ export const UpgradePlan: React.FC = () => {
   ) : (
     canApplyInvite &&
     products.length > 0 && (
-      <div className="max-w-3xl mx-auto mt-4 mb-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 rounded-2xl px-5 py-3 bg-gray-50 border border-gray-200/70 dark:bg-gray-800/60 dark:border-gray-700/60">
-        <span className="text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">{t("inviteHaveCode")}</span>
+      <div className="max-w-3xl mx-auto mt-4 mb-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 rounded-2xl px-5 py-3 bg-white/60 border border-gray-200/70 dark:bg-white/[0.04] dark:border-white/10">
+        <span className="text-sm font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap">{t("inviteHaveCode")}</span>
         <ApplyInviteCode
           className="flex-1 max-w-sm"
           onApplied={() => {

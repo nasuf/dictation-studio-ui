@@ -3103,6 +3103,58 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   color: #f5f5f5;
 }
 
+/* The invite code field on the upgrade page, in the same glass style as the sign-up fields */
+.invite-field.ant-input-affix-wrapper {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgb(var(--glass-tint) / 0.55);
+  border-color: rgb(163 163 163 / 0.35);
+  transition: border-color 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
+}
+
+.invite-field.ant-input-affix-wrapper:hover {
+  border-color: rgb(99 102 241 / 0.6);
+}
+
+.invite-field.ant-input-affix-wrapper-focused {
+  border-color: rgb(99 102 241);
+  background: rgb(var(--glass-tint) / 0.85);
+  box-shadow: 0 0 0 4px rgb(99 102 241 / 0.15);
+}
+
+/* Overrides the dark-mode .ant-input fill, which would show as a box inside the field */
+.invite-field.ant-input-affix-wrapper .ant-input {
+  background: transparent !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.invite-field .ant-input::placeholder {
+  font-family: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.invite-field .ant-input-prefix {
+  margin-inline-end: 8px;
+  color: rgb(163 163 163);
+}
+
+.dark .invite-field.ant-input-affix-wrapper {
+  border-color: rgb(255 255 255 / 0.12);
+}
+
+.dark .invite-field.ant-input-affix-wrapper input {
+  color: #f5f5f5;
+}
+
+.auth-primary.ant-btn-primary:disabled {
+  opacity: 0.5;
+  color: #fff;
+}
+
 /* The explanation-language picker on sign-up, matching the text fields above it */
 .auth-select {
   background: rgb(var(--glass-tint) / 0.55);
