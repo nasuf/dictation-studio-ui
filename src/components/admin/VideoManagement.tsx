@@ -46,7 +46,6 @@ import {
 } from "@ant-design/icons";
 import { api } from "@/api/api";
 import getYoutubeId from "get-youtube-id";
-import VideoManagementMobile from "./VideoManagementMobile";
 import AnalyticsDisplay from "./AnalyticsDisplay";
 import TranscriptSegmentRow from "./TranscriptSegmentRow";
 import {
@@ -582,7 +581,6 @@ const VideoManagement: React.FC = () => {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [videos, setVideos] = useState<Video[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
   const [selectedChannel, setSelectedChannel] = useState<string>("");
   const [selectedChannelLink, setSelectedChannelLink] = useState<string>("");
   const [selectedLanguage, setSelectedLanguage] = useState<string>(
@@ -740,13 +738,6 @@ const VideoManagement: React.FC = () => {
 
   useEffect(() => {
     fetchChannels();
-    // Check if mobile device
-    const checkScreenSize = () => {
-      setIsMobile(window.innerWidth < 744);
-    };
-    checkScreenSize();
-    window.addEventListener("resize", checkScreenSize);
-    return () => window.removeEventListener("resize", checkScreenSize);
   }, []);
 
   useEffect(() => {
@@ -3639,50 +3630,6 @@ const VideoManagement: React.FC = () => {
     }
   };
 
-  // If mobile, render mobile version
-  if (isMobile) {
-    return (
-      <VideoManagementMobile
-        videos={videos}
-        channels={channels}
-        isLoading={isLoading}
-        selectedChannel={selectedChannel}
-        selectedLanguage={selectedLanguage}
-        onRefresh={() => {
-          fetchChannels();
-          if (selectedChannel) {
-            fetchVideos(selectedChannel, selectedLanguage);
-          }
-        }}
-        onChannelChange={(channelId) => {
-          setSelectedChannel(channelId);
-          fetchVideos(channelId, selectedLanguage);
-        }}
-        onLanguageChange={(language) => {
-          setSelectedLanguage(language);
-          if (selectedChannel) {
-            fetchVideos(selectedChannel, language);
-          }
-        }}
-        onEditVideo={() => {
-          // Handle edit video - could open edit modal
-          message.info("Edit video functionality to be implemented");
-        }}
-        onDeleteVideo={async (video) => {
-          try {
-            await api.deleteVideo(selectedChannel, video.video_id);
-            message.success("Video deleted successfully");
-            fetchVideos(selectedChannel, selectedLanguage);
-          } catch (error) {
-            console.error("Error deleting video:", error);
-            message.error("Failed to delete video");
-          }
-        }}
-        onAddVideo={() => setIsAddVideoModalVisible(true)}
-      />
-    );
-  }
-
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <Card
@@ -3905,18 +3852,16 @@ const VideoManagement: React.FC = () => {
               rowKey="video_id"
               loading={isLoading}
               scroll={{
-                y: window.innerWidth < 744 ? 400 : 500,
-                x: window.innerWidth < 744 ? 800 : 1200,
+                y: 500,
+                x: 1200,
               }}
-              size={window.innerWidth < 744 ? "small" : "middle"}
+              size={"middle"}
               className="w-full min-w-full dark:text-white"
               pagination={{
                 showSizeChanger: true,
-                showQuickJumper: window.innerWidth >= 744,
+                showQuickJumper: true,
                 showTotal: (total, range) =>
-                  window.innerWidth >= 744
-                    ? `${range[0]}-${range[1]} of ${total} items`
-                    : `${total} total`,
+                  `${range[0]}-${range[1]} of ${total} items`,
                 responsive: true,
               }}
             />
@@ -3929,8 +3874,7 @@ const VideoManagement: React.FC = () => {
         open={isAddVideoModalVisible}
         onCancel={() => setIsAddVideoModalVisible(false)}
         footer={null}
-        width={window.innerWidth < 744 ? "95%" : 800}
-        style={{ top: window.innerWidth < 744 ? 20 : undefined }}
+        width={800}
       >
         <AddVideosForm
           onFinish={onFinish}
@@ -5078,7 +5022,6 @@ const VideoManagement: React.FC = () => {
           <AnalyticsDisplay
             data={analyticsData}
             isLoading={isLoadingAnalytics}
-            isMobile={false}
           />
         </div>
 

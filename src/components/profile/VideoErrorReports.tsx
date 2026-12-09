@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { Table, Tag, Button, Modal, message, Card, Empty } from "antd";
-import { useNavigate } from "react-router-dom";
 import {
   ExclamationCircleOutlined,
   EyeOutlined,
@@ -13,7 +12,6 @@ import { formatTimestamp } from "@/utils/util";
 
 const UserVideoErrorReports: React.FC = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [reports, setReports] = useState<VideoErrorReport[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedReport, setSelectedReport] = useState<VideoErrorReport | null>(
@@ -133,185 +131,6 @@ const UserVideoErrorReports: React.FC = () => {
     },
   ];
 
-  // 移动端渲染函数
-  const renderMobileView = () => {
-    if (reports.length === 0 && !loading) {
-      return (
-        <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900">
-          {/* 移动端标题栏 */}
-          <div className="flex-shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <button
-                  onClick={() => navigate(-1)}
-                  className="mr-3 p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-                >
-                  <svg
-                    className="w-5 h-5 text-gray-600 dark:text-gray-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 19l-7-7 7-7"
-                    />
-                  </svg>
-                </button>
-                <div className="flex items-center">
-                  <span className="text-lg mr-2">⚠️</span>
-                  <h1 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    {t("videoErrorReports")}
-                  </h1>
-                </div>
-              </div>
-              <button
-                onClick={fetchReports}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-              >
-                <ReloadOutlined className="text-gray-600 dark:text-gray-400" />
-              </button>
-            </div>
-          </div>
-
-          {/* 空状态 */}
-          <div className="flex-1 flex items-center justify-center p-4">
-            <div className="text-center">
-              <ExclamationCircleOutlined className="text-6xl text-gray-400 mb-4" />
-              <p className="text-gray-500 dark:text-gray-400 text-lg mb-2">
-                {t("noVideoErrorReportsYet")}
-              </p>
-              <p className="text-xs text-gray-400 dark:text-gray-500">
-                {t("reportVideoErrorsWhenEncountered")}
-              </p>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900">
-        {/* 移动端标题栏 */}
-        <div className="flex-shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              <button
-                onClick={() => navigate(-1)}
-                className="mr-3 p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-              >
-                <svg
-                  className="w-5 h-5 text-gray-600 dark:text-gray-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
-              </button>
-              <div className="flex items-center">
-                <span className="text-lg mr-2">⚠️</span>
-                <div>
-                  <h1 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    {t("videoErrorReports")}
-                  </h1>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {reports.length} {t("reports")}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <button
-              onClick={fetchReports}
-              className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-            >
-              <ReloadOutlined className="text-gray-600 dark:text-gray-400" />
-            </button>
-          </div>
-        </div>
-
-        {/* 报告列表 */}
-        <div className="flex-1 overflow-y-auto p-4">
-          <div className="space-y-3">
-            {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
-              </div>
-            ) : (
-              reports.map((report) => (
-                <div
-                  key={report.id}
-                  className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-200/50 dark:border-gray-700/50"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center mb-1">
-                        <h3 className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                          {report.videoTitle}
-                        </h3>
-                        <Tag
-                          color={getStatusColor(report.status)}
-                          className="ml-2 text-xs"
-                        >
-                          {t(report.status)}
-                        </Tag>
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
-                        <div className="flex items-center">
-                          <span className="w-16 inline-block">
-                            {t("channel")}:
-                          </span>
-                          <span className="truncate">{report.channelName}</span>
-                        </div>
-                        <div className="flex items-center">
-                          <span className="w-16 inline-block">
-                            {t("type")}:
-                          </span>
-                          <Tag color="blue" className="text-xs">
-                            {getErrorTypeLabel(report.errorType)}
-                          </Tag>
-                        </div>
-                        <div className="flex items-center">
-                          <span className="w-16 inline-block">
-                            {t("time")}:
-                          </span>
-                          <span>
-                            {formatTimestamp(report.timestamp, "date")}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleViewDetails(report)}
-                      className="ml-3 p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                    >
-                      <EyeOutlined />
-                    </button>
-                  </div>
-
-                  {report.description && (
-                    <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 mt-3">
-                      <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-2">
-                        {report.description}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   // 桌面端渲染函数
   const renderDesktopView = () => {
     if (reports.length === 0 && !loading) {
@@ -391,11 +210,8 @@ const UserVideoErrorReports: React.FC = () => {
 
   return (
     <>
-      {/* 大屏幕版本 - 768px及以上 */}
-      <div className="hidden md:block h-full">{renderDesktopView()}</div>
+      <div className="h-full">{renderDesktopView()}</div>
 
-      {/* 小屏幕版本 - 768px以下 */}
-      <div className="block md:hidden h-full">{renderMobileView()}</div>
 
       {/* Detail Modal - 移动端优化 */}
       <Modal

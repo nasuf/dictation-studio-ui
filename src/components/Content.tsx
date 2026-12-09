@@ -62,7 +62,6 @@ const { Content } = Layout;
 interface AppContentProps {
   siderCollapsed?: boolean;
   setSiderCollapsed?: (collapsed: boolean) => void;
-  isMobile?: boolean;
   // The user's saved interface language
   language?: string;
 }
@@ -70,7 +69,6 @@ interface AppContentProps {
 const AppContent: React.FC<AppContentProps> = ({
   siderCollapsed: propSiderCollapsed,
   setSiderCollapsed: propSetSiderCollapsed,
-  isMobile: propIsMobile,
   language = DEFAULT_LANGUAGE,
 }) => {
   const location = useLocation();
@@ -113,11 +111,9 @@ const AppContent: React.FC<AppContentProps> = ({
   
   // Use props if provided, otherwise fallback to local state
   const [localSiderCollapsed, setLocalSiderCollapsed] = useState(false);
-  const [localIsMobile, setLocalIsMobile] = useState(false);
   
   const siderCollapsed = propSiderCollapsed !== undefined ? propSiderCollapsed : localSiderCollapsed;
   const setSiderCollapsed = propSetSiderCollapsed || setLocalSiderCollapsed;
-  const isMobile = propIsMobile !== undefined ? propIsMobile : localIsMobile;
 
   // 检测当前是否是VideoMain页面，并设置默认的Sider状态
   useEffect(() => {
@@ -181,14 +177,14 @@ const AppContent: React.FC<AppContentProps> = ({
   const hasSideList =
     isVideoPage || isVideoListPage || isProfilePage || location.pathname.startsWith("/admin");
   const sideListOverlay =
-    hasSideList && !isMobile && (isVideoPage ? !isWideScreen : !isLargeScreen);
+    hasSideList && (isVideoPage ? !isWideScreen : !isLargeScreen);
 
   // The list beside the page (channels, videos, profile sub-nav) stays open on desktop
   // whatever the rail is doing; only small screens hide it
   useEffect(() => {
-    if (!isMobile) setSiderCollapsed(sideListOverlay);
+    setSiderCollapsed(sideListOverlay);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname, isMobile, sideListOverlay]);
+  }, [location.pathname, sideListOverlay]);
 
 
   // 获取所有频道数据
@@ -208,26 +204,6 @@ const AppContent: React.FC<AppContentProps> = ({
       dispatch(setChannels(response.data));
     } catch (error) {
       console.error("Error fetching channels:", error);
-    } finally {
-      setIsLoadingChannels(false);
-    }
-  };
-
-  // 刷新频道数据
-  const refreshChannels = async () => {
-    setIsLoadingChannels(true);
-    try {
-      const response = await api.getChannels(
-        VISIBILITY_OPTIONS.Public,
-        LANGUAGES.All
-      );
-      setAllChannels(response.data);
-      filterChannelsByLanguage(response.data, selectedLanguage);
-      
-      // Store channels in Redux for other components to use
-      dispatch(setChannels(response.data));
-    } catch (error) {
-      console.error("Error refreshing channels:", error);
     } finally {
       setIsLoadingChannels(false);
     }
@@ -473,21 +449,6 @@ const AppContent: React.FC<AppContentProps> = ({
     </Dropdown>
   );
 
-  // Only run local mobile detection if not using props
-  useEffect(() => {
-    if (propIsMobile === undefined) {
-      const checkScreenSize = () => {
-        const mobile = window.innerWidth < 744;
-        setLocalIsMobile(mobile);
-        setLocalSiderCollapsed(mobile);
-      };
-
-      checkScreenSize();
-      window.addEventListener("resize", checkScreenSize);
-      return () => window.removeEventListener("resize", checkScreenSize);
-    }
-  }, [propIsMobile]);
-
   return (
     <div className="h-full flex overflow-hidden">
       <div className="hidden md:flex relative z-10 h-full">
@@ -498,8 +459,7 @@ const AppContent: React.FC<AppContentProps> = ({
         />
       </div>
       <div className={`app-main flex-1 min-w-0 h-full flex flex-col overflow-hidden ${isVideoPage ? "app-main-video" : ""}`}>
-      {/* Hide Content header on mobile for channel list, video list and profile pages */}
-      <div className={`flex-shrink-0 p-4 sm:p-6 ${isMobile && (isChannelListPage || isVideoListPage || isProfilePage) ? 'hidden' : ''}`}>
+      <div className="flex-shrink-0 p-6">
         <div className={`flex justify-between gap-4 ${isVideoPage ? "flex-row items-center" : "flex-col lg:flex-row items-start lg:items-center"}`}>
           <div className="flex items-center gap-2 w-full md:w-auto">
             {sideListOverlay && (
@@ -514,29 +474,12 @@ const AppContent: React.FC<AppContentProps> = ({
             )}
             <button
               onClick={handleGoBack}
-              className="group glass-btn hidden md:flex whitespace-nowrap"
+              className="group glass-btn flex whitespace-nowrap"
             >
               <ArrowLeftOutlined className="mr-2 transition-transform duration-300 group-hover:-translate-x-0.5" />
               <span>{t("goBack")}</span>
             </button>
 
-            {/* 移动端语言选择器和随机视频按钮 - 右对齐 */}
-            {isMobile && (isChannelListPage || isWordPage) && (
-              <div className="flex items-center gap-1 ml-auto">
-                <span className="text-gray-600 dark:text-gray-300 text-xs whitespace-nowrap">
-                  {t("dictationLanguage")}:
-                </span>
-                {languageDropdown("glass-btn !px-3 !py-1 !text-xs gap-1.5")}
-                {/* 移动端随机视频按钮 - 只显示图标 */}
-                <button
-                  onClick={openRandomVideo}
-                  className="glass-btn glass-btn-accent !p-2"
-                  title={t("randomDictation")}
-                >
-                  <RedoOutlined />
-                </button>
-              </div>
-            )}
           </div>
 
           <div className="flex flex-col lg:flex-row items-end lg:items-center gap-4 w-full lg:w-auto ml-auto">
@@ -561,8 +504,8 @@ const AppContent: React.FC<AppContentProps> = ({
               </div>
             )}
 
-            {/* 桌面端语言选择器和随机视频按钮 */}
-            {!isMobile && (isChannelListPage || isWordPage) && (
+            {/* 语言选择器和随机视频按钮 */}
+            {(isChannelListPage || isWordPage) && (
               <div className="flex items-center gap-3 whitespace-nowrap">
                 <span className="text-gray-600 dark:text-gray-300 text-sm lg:text-base flex-shrink-0">
                   {t("dictationLanguage")}:
@@ -580,8 +523,8 @@ const AppContent: React.FC<AppContentProps> = ({
               </div>
             )}
 
-            {/* Video Status Filter Tabs - Flutter-style design - Only show on desktop */}
-            {isVideoListPage && !isMobile && (
+            {/* Video Status Filter Tabs */}
+            {isVideoListPage && (
               <div className="w-full flex justify-center md:justify-end">
                 <div>
                   <div className="flex gap-3">
@@ -728,7 +671,6 @@ const AppContent: React.FC<AppContentProps> = ({
                   <ChannelList
                     channels={filteredChannels}
                     isLoading={isLoadingChannels}
-                    onRefresh={refreshChannels}
                   />
                 }
               />
@@ -738,7 +680,6 @@ const AppContent: React.FC<AppContentProps> = ({
                   <ChannelList
                     channels={filteredChannels}
                     isLoading={isLoadingChannels}
-                    onRefresh={refreshChannels}
                   />
                 }
               />
@@ -748,7 +689,6 @@ const AppContent: React.FC<AppContentProps> = ({
                   <ChannelList
                     channels={filteredChannels}
                     isLoading={isLoadingChannels}
-                    onRefresh={refreshChannels}
                   />
                 }
               />

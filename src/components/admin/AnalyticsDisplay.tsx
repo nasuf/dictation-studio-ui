@@ -28,13 +28,11 @@ export interface AnalyticsData {
 interface AnalyticsDisplayProps {
   data: AnalyticsData | null;
   isLoading: boolean;
-  isMobile?: boolean;
 }
 
 const AnalyticsDisplay: React.FC<AnalyticsDisplayProps> = ({
   data,
   isLoading,
-  isMobile = false,
 }) => {
   if (isLoading) {
     return (
@@ -61,23 +59,17 @@ const AnalyticsDisplay: React.FC<AnalyticsDisplayProps> = ({
 
   return (
     <div
-      className={`${isMobile ? "p-4" : "p-6"} space-y-6 ${
-        isMobile ? "" : "max-h-[70vh] overflow-y-auto custom-scrollbar"
-      }`}
+      className="p-6 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar"
     >
       {/* Summary Cards */}
       <div
-        className={`grid gap-4 ${
-          isMobile ? "grid-cols-2" : "grid-cols-2 md:grid-cols-4"
-        }`}
+        className="grid gap-4 grid-cols-2 md:grid-cols-4"
       >
         {/* Total Videos */}
         <div className="admin-panel rounded-lg p-4">
           <div className="text-center">
             <div
-              className={`${
-                isMobile ? "text-2xl" : "text-3xl"
-              } font-bold text-blue-600 dark:text-blue-400`}
+              className="text-3xl font-bold text-blue-600 dark:text-blue-400"
             >
               {summary.total_videos || 0}
             </div>
@@ -91,9 +83,7 @@ const AnalyticsDisplay: React.FC<AnalyticsDisplayProps> = ({
         <div className="admin-panel rounded-lg p-4">
           <div className="text-center">
             <div
-              className={`${
-                isMobile ? "text-2xl" : "text-3xl"
-              } font-bold text-green-600 dark:text-green-400`}
+              className="text-3xl font-bold text-green-600 dark:text-green-400"
             >
               {summary.public_videos || 0}
             </div>
@@ -107,9 +97,7 @@ const AnalyticsDisplay: React.FC<AnalyticsDisplayProps> = ({
         <div className="admin-panel rounded-lg p-4">
           <div className="text-center">
             <div
-              className={`${
-                isMobile ? "text-2xl" : "text-3xl"
-              } font-bold text-red-600 dark:text-red-400`}
+              className="text-3xl font-bold text-red-600 dark:text-red-400"
             >
               {summary.private_videos || 0}
             </div>
@@ -123,9 +111,7 @@ const AnalyticsDisplay: React.FC<AnalyticsDisplayProps> = ({
         <div className="admin-panel rounded-lg p-4">
           <div className="text-center">
             <div
-              className={`${
-                isMobile ? "text-2xl" : "text-3xl"
-              } font-bold text-purple-600 dark:text-purple-400`}
+              className="text-3xl font-bold text-purple-600 dark:text-purple-400"
             >
               {summary.refined_videos || 0}
             </div>

@@ -37,13 +37,6 @@
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
 }
 
-/* Responsive optimizations */
-@media (max-width: 743.98px) {
-  .mobile-optimize {
-    padding: 1rem;
-  }
-}
-
 /* Performance optimizations */
 .will-change-transform {
   will-change: transform;
@@ -126,28 +119,6 @@
 
 .actionButton:hover {
   transform: translateY(-1px);
-}
-
-/* 响应式优化 */
-@media (max-width: 743.98px) {
-  .qrContainer {
-    transform: scale(0.9);
-  }
-
-  .featureCard {
-    padding: 12px;
-  }
-
-  .actionButton {
-    font-size: 14px;
-    padding: 8px 16px;
-  }
-}
-
-@media (max-width: 480px) {
-  .qrContainer {
-    transform: scale(0.8);
-  }
 }
 
 /* 图片预加载优化 */

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Channel } from "@/utils/type";
@@ -12,32 +12,24 @@ import AllVideos from "./AllVideos";
 import { setChannelName } from "@/redux/navigationSlice";
 import { useTranslation } from "react-i18next";
 import { Empty } from "antd";
-import MobileHeader from "@/components/MobileHeader";
 
 interface ChannelListProps {
   channels: Channel[];
   isLoading: boolean;
-  onRefresh?: () => void;
 }
 
 const ChannelList: React.FC<ChannelListProps> = ({
   channels,
   isLoading,
-  onRefresh,
 }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
-  const [searchValue, setSearchValue] = useState("");
   const selectedLanguage = useSelector((state: RootState) => state.navigation.selectedLanguage);
   // Channels, or every channel's videos in one list; kept in the URL so Back returns to it
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get("view") === "videos" ? "videos" : "channels";
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Filter channels based on search
-  const filteredChannels = channels.filter((channel) =>
-    channel.name.toLowerCase().includes(searchValue.toLowerCase())
-  );
 
   // Language tag color mapping - all blue
   const getLanguageColor = () => {
@@ -65,16 +57,6 @@ const ChannelList: React.FC<ChannelListProps> = ({
 
   return (
     <div className="flex flex-col h-full">
-      {/* Mobile Header - only visible on small screens */}
-      <div className="md:hidden">
-        <MobileHeader
-          channelCount={channels.length}
-          onRefresh={onRefresh}
-          onSearch={setSearchValue}
-          searchValue={searchValue}
-          isLoading={isLoading}
-        />
-      </div>
 
       {/* Channel List Content */}
       <ScrollableContainer ref={scrollRef} className="md:!pl-0">
@@ -100,17 +82,15 @@ const ChannelList: React.FC<ChannelListProps> = ({
         </div>
         {view === "videos" ? (
           <AllVideos language={selectedLanguage} scrollRoot={scrollRef} />
-        ) : filteredChannels.length === 0 ? (
+        ) : channels.length === 0 ? (
           <div className="flex justify-center items-center h-full w-full">
             <Empty
-              description={
-                searchValue ? t("noSearchResults") : t("noChannelsFound")
-              }
+              description={t("noChannelsFound")}
             />
           </div>
         ) : (
           <ChannelGrid>
-            {filteredChannels
+            {channels
               .sort((a, b) => a.language.localeCompare(b.language))
               .map((channel) => (
                 <Link

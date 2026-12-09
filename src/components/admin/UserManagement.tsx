@@ -37,7 +37,6 @@ import { formatTimestamp } from "../../utils/util";
 import html2canvas from "html2canvas";
 import { useTranslation } from "react-i18next";
 import i18n from "../../utils/i18n";
-import UserManagementMobile from "./UserManagementMobile";
 
 const { Option } = Select;
 const { Text, Paragraph } = Typography;
@@ -1747,48 +1746,7 @@ const UserManagement: React.FC = () => {
     return formatTimestamp(timestamp, "locale");
   };
 
-  // Check if mobile device
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const checkScreenSize = () => {
-      setIsMobile(window.innerWidth < 744);
-    };
-    checkScreenSize();
-    window.addEventListener("resize", checkScreenSize);
-    return () => window.removeEventListener("resize", checkScreenSize);
-  }, []);
-
-  // Render mobile or desktop view
   const renderContent = () => {
-    if (isMobile) {
-      return (
-        <UserManagementMobile
-          users={users}
-          isLoading={isLoading}
-          onRefresh={fetchUsers}
-          onEditUser={(user, changes) => {
-            setSelectedUsers([user]);
-            // Handle combined edit for both role and membership
-            if (changes.role) {
-              setIsRoleModalVisible(true);
-              roleForm.setFieldsValue({
-                role: changes.role,
-              });
-            }
-            if (changes.membership) {
-              setIsEditModalVisible(true);
-              form.setFieldsValue({
-                durationOption: "30days", // Set default duration
-              });
-            }
-          }}
-          onGenerateCode={showCodeGeneratorModal}
-          onViewCodes={showCodesModal}
-          onViewStats={showStatsModal}
-        />
-      );
-    }
     return (
       <div className="p-4 sm:p-6 lg:p-8">
         <Card
@@ -1907,18 +1865,16 @@ const UserManagement: React.FC = () => {
               rowKey="email"
               loading={isLoading}
               scroll={{
-                y: window.innerWidth < 744 ? 400 : 500,
-                x: window.innerWidth < 744 ? 800 : 1200,
+                y: 500,
+                x: 1200,
               }}
-              size={window.innerWidth < 744 ? "small" : "middle"}
+              size={"middle"}
               className="w-full min-w-full dark:text-white"
               pagination={{
                 showSizeChanger: true,
-                showQuickJumper: window.innerWidth >= 744,
+                showQuickJumper: true,
                 showTotal: (total, range) =>
-                  window.innerWidth >= 744
-                    ? `${range[0]}-${range[1]} of ${total} items`
-                    : `${total} total`,
+                  `${range[0]}-${range[1]} of ${total} items`,
                 responsive: true,
               }}
             />

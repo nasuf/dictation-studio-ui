@@ -18,8 +18,6 @@ import { RootState } from "@/redux/store";
 import { DEFAULT_LANGUAGE } from "@/utils/const";
 import { supabase } from "@/utils/supabaseClient";
 import PaymentSuccess from "@/components/PaymentSuccess";
-import MobileBottomNavigation from "@/components/MobileBottomNavigation";
-import MobileLoginPage from "@/components/MobileLoginPage";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { guessExplanationLanguage } from "@/hooks/useExplanationLanguage";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -44,21 +42,6 @@ const App: React.FC = () => {
 
   // Sider state management
   const [siderCollapsed, setSiderCollapsed] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-
-  // Mobile detection
-  useEffect(() => {
-    const checkScreenSize = () => {
-      const mobile = window.innerWidth < 744;
-      setIsMobile(mobile);
-      // Wider screens leave the list to the page: the dictation page keeps it closed below 1280px
-      if (mobile) setSiderCollapsed(true);
-    };
-
-    checkScreenSize();
-    window.addEventListener("resize", checkScreenSize);
-    return () => window.removeEventListener("resize", checkScreenSize);
-  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDarkMode);
@@ -135,7 +118,6 @@ const App: React.FC = () => {
         <Route path="/signup-confirmation" element={<HomePage />} />
         <Route path="/signup-success" element={<HomePage />} />
         <Route path="/payment/success" element={<PaymentSuccess />} />
-        <Route path="/mobile-login" element={<MobileLoginPage />} />
         <Route
           path="*"
           element={
@@ -155,14 +137,9 @@ const App: React.FC = () => {
                 <AppContent
                   siderCollapsed={siderCollapsed}
                   setSiderCollapsed={setSiderCollapsed}
-                  isMobile={isMobile}
                   language={language}
                 />
               </Content>
-              {/* 小屏幕底部导航 - 始终显示 */}
-              <div className="relative z-10 md:hidden flex-shrink-0">
-                <MobileBottomNavigation />
-              </div>
               
               <LoginModal
                 visible={isLoginModalVisible}

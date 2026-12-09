@@ -278,7 +278,7 @@ export default function FeedbackManagement() {
                           src={img}
                           alt="Feedback"
                           className="mb-2 rounded max-w-full"
-                          style={{ maxHeight: window.innerWidth < 640 ? 150 : 200 }}
+                          style={{ maxHeight: 200 }}
                           preview={{
                             mask: false,
                           }}
@@ -296,7 +296,7 @@ export default function FeedbackManagement() {
           <Card className="dark:text-gray-200 dark:border-white/10">
             {/* Reply text area */}
             <TextArea
-              rows={window.innerWidth < 640 ? 3 : 4}
+              rows={4}
               value={reply}
               onChange={(e) => setReply(e.target.value)}
               placeholder={t("enterFeedback")}

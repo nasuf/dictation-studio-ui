@@ -124,21 +124,6 @@ export const ScrollableContainer = styled.div`
   padding: 8px 20px 20px 20px;
   box-sizing: border-box;
 
-  /* Hide scrollbar on mobile */
-  @media (max-width: 743.98px) {
-    padding: 8px 8px 20px 8px;
-    scrollbar-width: none; /* Firefox */
-    -ms-overflow-style: none; /* Internet Explorer 10+ */
-    
-    &::-webkit-scrollbar {
-      display: none; /* WebKit */
-    }
-  }
-
-  @media (max-width: 480px) {
-    padding: 6px 4px 16px 4px;
-  }
-
   @media (max-width: 360px) {
     padding: 4px 2px 12px 2px;
   }
@@ -155,29 +140,6 @@ export const VideoCardGrid = styled.div`
   @media (max-width: 1024px) {
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 18px;
-  }
-
-  @media (max-width: 743.98px) {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    padding: 0;
-    width: 100%;
-    max-width: 100%;
-    overflow: hidden;
-  }
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-
-  @media (max-width: 480px) {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    padding: 0;
-    width: 100%;
-    max-width: 100%;
-    overflow: hidden;
   }
 
   @media (max-width: 360px) {
@@ -309,29 +271,6 @@ export const CustomHoverCard = styled(Card)`
     box-sizing: border-box;
   }
 
-  @media (max-width: 743.98px) {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    
-    .ant-card-body {
-      padding: 8px;
-      height: 60px;
-    }
-  }
-
-  @media (max-width: 480px) {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    
-    .ant-card-body {
-      padding: 6px;
-      height: 60px;
-      font-size: 12px;
-    }
-  }
-
   @media (max-width: 360px) {
     width: 100%;
     max-width: 100%;
@@ -362,29 +301,6 @@ export const ChannelGrid = styled.div`
   @media (max-width: 1024px) {
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 18px;
-  }
-
-  @media (max-width: 743.98px) {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    padding: 0;
-    width: 100%;
-    max-width: 100%;
-    overflow: hidden;
-  }
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-
-  @media (max-width: 480px) {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    padding: 0;
-    width: 100%;
-    max-width: 100%;
-    overflow: hidden;
   }
 
   @media (max-width: 360px) {
@@ -424,26 +340,6 @@ export const UniversalCard = styled(Card)<{ contentType?: 'channel' | 'video' }>
     padding: 0;
     height: ${props => props.contentType === 'video' ? '100px' : '60px'};
     box-sizing: border-box;
-  }
-
-  @media (max-width: 743.98px) {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    
-    .ant-card-body {
-      height: ${props => props.contentType === 'video' ? '95px' : '60px'};
-    }
-  }
-
-  @media (max-width: 480px) {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    
-    .ant-card-body {
-      height: ${props => props.contentType === 'video' ? '90px' : '60px'};
-    }
   }
 
   @media (max-width: 360px) {
@@ -488,17 +384,6 @@ export const UniversalContentInfo = styled.div<{ contentType?: 'channel' | 'vide
     background: #262626 !important;
   }
 
-  @media (max-width: 743.98px) {
-    padding: 10px !important;
-    height: ${props => props.contentType === 'video' ? '95px' : '60px'} !important;
-  }
-
-  @media (max-width: 480px) {
-    padding: 8px !important;
-    height: ${props => props.contentType === 'video' ? '90px' : '60px'} !important;
-    font-size: 12px;
-  }
-
   @media (max-width: 360px) {
     padding: 6px !important;
     height: ${props => props.contentType === 'video' ? '85px' : '60px'} !important;
@@ -530,18 +415,6 @@ export const UniversalContentTitle = styled(Title)<{ contentType?: 'channel' | '
 
   .dark & {
     color: #e5e5e5;
-  }
-
-  @media (max-width: 743.98px) {
-    font-size: 13px !important;
-    line-height: 1.25;
-    max-height: ${props => props.contentType === 'video' ? '39px' : 'none'};
-  }
-
-  @media (max-width: 480px) {
-    font-size: 12px !important;
-    line-height: 1.25;
-    max-height: ${props => props.contentType === 'video' ? '36px' : 'none'};
   }
 
   @media (max-width: 360px) {
@@ -576,30 +449,6 @@ export const StatusIndicator = styled.div`
     font-weight: 500;
     flex-shrink: 0;
     white-space: nowrap;
-  }
-
-  @media (max-width: 743.98px) {
-    min-height: 15px;
-    margin-bottom: 1px;
-    
-    .status-text {
-      font-size: 10px;
-    }
-  }
-
-  @media (max-width: 480px) {
-    gap: 3px;
-    min-height: 14px;
-    margin-bottom: 0;
-    
-    .status-dot {
-      width: 6px;
-      height: 6px;
-    }
-    
-    .status-text {
-      font-size: 9px;
-    }
   }
 
   @media (max-width: 360px) {

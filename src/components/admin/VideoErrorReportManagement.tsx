@@ -256,10 +256,8 @@ const VideoErrorReportManagement: React.FC = () => {
               showSizeChanger: false,
               showQuickJumper: false,
               showTotal: (total, range) => 
-                window.innerWidth > 640 
-                  ? `${range[0]}-${range[1]} of ${total} items`
-                  : `${range[0]}-${range[1]}/${total}`,
-              pageSize: window.innerWidth > 640 ? 10 : 5,
+                `${range[0]}-${range[1]} of ${total} items`,
+              pageSize: 10,
             }}
           />
         </div>
@@ -287,8 +285,7 @@ const VideoErrorReportManagement: React.FC = () => {
             </Button>
           ),
         ]}
-        width={window.innerWidth < 744 ? "95%" : 800}
-        style={{ top: window.innerWidth < 744 ? 20 : undefined }}
+        width={800}
       >
         {selectedReport && (
           <Card>
@@ -466,8 +463,7 @@ const VideoErrorReportManagement: React.FC = () => {
             {t("submit")}
           </Button>,
         ]}
-        width={window.innerWidth < 744 ? "95%" : 600}
-        style={{ top: window.innerWidth < 744 ? 20 : undefined }}
+        width={600}
       >
         {selectedReport && (
           <div className="space-y-4">

@@ -7,13 +7,12 @@ import React, {
   useImperativeHandle,
   useLayoutEffect,
 } from "react";
-import { message, Modal, Tag, Spin, Button, Switch } from "antd";
+import { message, Modal, Tag, Spin, Button } from "antd";
 import {
   StepBackwardOutlined,
   StepForwardOutlined,
   RedoOutlined,
   PlayCircleOutlined,
-  AudioOutlined,
   CheckCircleOutlined,
 } from "@ant-design/icons";
 import YouTube, { YouTubePlayer } from "react-youtube";
@@ -47,7 +46,6 @@ import InsightsPanel from "./InsightsPanel";
 import DictationSummaryModal from "./DictationSummaryModal";
 import { analyzeDictation, DictationAnalysis } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 
 const VOICE_AUTO_KEY = "voiceInputAuto";
@@ -71,13 +69,6 @@ import {
   YOUTUBE_PLAYER_STATE,
 } from "@/utils/videoPlaybackUtils";
 
-// Colours for graded words: near is a close misspelling (half credit)
-const GRADE_CHIP: Record<GradeStatus, string> = {
-  correct: "bg-green-200 dark:bg-green-700/50 text-green-800 dark:text-green-200",
-  near: "bg-yellow-200 dark:bg-yellow-600/50 text-yellow-900 dark:text-yellow-100",
-  missing: "bg-red-200 dark:bg-red-700/50 text-red-800 dark:text-red-200",
-  extra: "bg-red-200 dark:bg-red-700/50 text-red-800 dark:text-red-200 line-through",
-};
 const GRADE_HIGHLIGHT: Record<GradeStatus, string> = {
   correct: "bg-green-200 dark:bg-green-700",
   near: "bg-yellow-200 dark:bg-yellow-600",
@@ -583,24 +574,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     }, 1000);
     return () => clearTimeout(timer);
   }, [currentSentenceIndex, scrollToCurrentSentence]);
-
-  // The mobile and desktop layouts are both in the page, one hidden by CSS. Only the shown one gets
-  // a player: with two, whichever loaded last was the one played, and when that was the hidden one
-  // the sound played while the video on screen stood still. md is 744px.
-  const isDesktop = useMediaQuery("(min-width: 744px)");
-
-  // Crossing the breakpoint replaces the player: drop the old one until the new one is ready
-  const layoutRef = useRef(isDesktop);
-  useEffect(() => {
-    if (layoutRef.current === isDesktop) return;
-    layoutRef.current = isDesktop;
-    stopCurrentSentence();
-    playerRef.current = null;
-    setPlaybackController(null);
-    setIsVideoPlaying(false);
-    setIsPlayerPlaying(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDesktop]);
 
   const onVideoReady = (event: { target: YouTubePlayer }) => {
     playerRef.current = event.target;
@@ -1473,66 +1446,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     voiceSubmitRef.current = null;
   }, [channelId, videoId]);
 
-  const voiceButton = (size: "sm" | "md") => {
-    // Auto mode waiting for the user to start: listening, but nothing heard yet
-    const waiting = voice.status === "recording" && autoAnswerRef.current !== null && !voice.heard;
-    const recording = voice.status === "recording" && !waiting;
-    const busy = voice.status === "connecting" || voice.status === "finishing";
-    const quotaUsedUp = voice.quota !== null && !voice.quota.canProceed;
-    return (
-      <button
-        type="button"
-        onClick={toggleVoiceInput}
-        disabled={busy || (!recording && !waiting && (quotaUsedUp || !micReady))}
-        title={
-          quotaUsedUp
-            ? t("voiceInputQuotaUsed")
-            : !micReady && !recording && !waiting
-            ? t("voiceInputListenFirst")
-            : recording
-            ? t("voiceInputStop")
-            : t("voiceInputStart")
-        }
-        className={`relative flex-shrink-0 ${
-          size === "sm" ? "w-8 h-8" : "w-9 h-9"
-        } flex items-center justify-center rounded-md text-white transition-colors duration-200 disabled:cursor-not-allowed ${
-          recording
-            ? "bg-red-500 hover:bg-red-600"
-            : waiting
-            ? "bg-purple-500 hover:bg-purple-600 ring-2 ring-purple-300 dark:ring-purple-700"
-            : "bg-purple-500 hover:bg-purple-600 disabled:bg-gray-300 dark:disabled:bg-gray-600"
-        }`}
-      >
-        {recording && <span className="absolute inset-0 rounded-md bg-red-500 animate-ping opacity-40" />}
-        {waiting && <span className="absolute inset-0 rounded-md bg-purple-400 animate-pulse opacity-50" />}
-        {busy ? (
-          <Spin size="small" />
-        ) : recording ? (
-          <span className="relative w-3 h-3 rounded-sm bg-white" />
-        ) : (
-          <AudioOutlined className="relative" />
-        )}
-      </button>
-    );
-  };
-
-  // Submit and go to the next sentence. While speaking it sends right away.
-  const sendButton = (size: "sm" | "md") => (
-    <button
-      type="button"
-      onClick={submitAnswer}
-      disabled={!voiceActive && !userInput.trim()}
-      className={`flex-shrink-0 ${
-        size === "sm" ? "w-8 h-8" : "w-9 h-9"
-      } flex items-center justify-center rounded-md text-white transition-colors duration-200 disabled:cursor-not-allowed bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 dark:disabled:bg-gray-600`}
-      title={t(voiceActive ? "voiceInputSend" : "submitAndNext")}
-    >
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-      </svg>
-    </button>
-  );
-
   const voiceWaiting = voice.status === "recording" && autoAnswerRef.current !== null && !voice.heard;
   // Esc: drop the recording and what it has transcribed
   const cancelVoice = useCallback(() => {
@@ -1542,42 +1455,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     setUserInput("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice.cancel]);
-  const voiceStatusText =
-    voice.status === "connecting" ? (
-      t("voiceInputConnecting")
-    ) : voice.status === "finishing" ? (
-      t("voiceInputRecognizing")
-    ) : voiceWaiting ? (
-      <span className="text-purple-600 dark:text-purple-300">● {t("voiceInputWaiting")}</span>
-    ) : voice.status === "recording" ? (
-      <>
-        <span className="text-red-500">● {t("voiceInputListening")}</span>
-        <span className="ml-2">
-          {voice.slow ? t("voiceInputSlow") : t(voiceAuto ? "voiceInputAutoHint" : "voiceInputSendHint")}
-        </span>
-      </>
-    ) : null;
-
-  // Under the answer box: what the microphone is doing, the auto-mode switch and the quota
-  const voiceStatusLine = (
-    <div className="mt-1.5 space-y-1">
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
-        {voiceStatusText && <span>{voiceStatusText}</span>}
-        <label className="inline-flex items-center gap-1.5 cursor-pointer select-none" title={t("voiceInputAutoTip")}>
-          <Switch size="small" checked={voiceAuto} onChange={toggleVoiceAuto} />
-          {t("voiceInputAuto")}
-        </label>
-        {voice.quota && (
-          <span>
-            {t(voice.quota.period === "day" ? "voiceInputQuotaToday" : "voiceInputQuotaMonth", {
-              used: voice.quota.used,
-              limit: voice.quota.limit,
-            })}
-          </span>
-        )}
-      </div>
-    </div>
-  );
 
   // AI insights: the overview floats over the video; each revealed subtitle has its own analysis button
   const { insights, setInsights } = useVideoInsights(channelId, videoId, !isLoadingTranscript);
@@ -1665,347 +1542,9 @@ const VideoMain: React.ForwardRefRenderFunction<
           }
         `}
       </style>
-      {/* Mobile Layout (< md) - Following Flutter Structure */}
-      <div className="md:hidden h-full w-full flex flex-col overflow-hidden">
-        {/* Video Player Section */}
-        <div className="flex-shrink-0">
-          {/* Quota Info */}
-          {quotaInfo &&
-            quotaInfo.limit !== -1 && (
-              <div className="mx-4 mt-4 mb-2 bg-blue-50 border-l-4 border-blue-500 p-2 rounded-md shadow-sm dark:bg-blue-900/30 dark:border-blue-400">
-                <p className="text-sm text-blue-700 dark:text-blue-300">
-                  {t("freeUserQuotaHeader", {
-                    used: quotaInfo.used,
-                    limit: quotaInfo.limit === -1 ? "∞" : quotaInfo.limit,
-                  })}
-                  <span className="mx-1">•</span>
-                  <span className="text-xs text-blue-600 dark:text-blue-200">
-                    {t("freeUserQuotaRenewal", {
-                      endDate: quotaInfo.endDate,
-                    })}
-                  </span>
-                </p>
-              </div>
-            )}
 
-
-          {/* Video Player with Controls */}
-          <div className="px-4 pt-3">
-            {videoTitle && (
-              <div className="mb-2 flex items-center gap-2 min-w-0">
-                {channel && <ChannelBadge channel={channel} size={24} />}
-                <h1 className="min-w-0 truncate text-sm font-semibold text-gray-800 dark:text-gray-200">{videoTitle}</h1>
-              </div>
-            )}
-            <div className="relative">
-              {channelId && videoId && !isLoadingTranscript && (
-                <InsightsPanel
-                  channelId={channelId}
-                  videoId={videoId}
-                  insights={insights}
-                  onChange={setInsights}
-                />
-              )}
-            <div className="relative pt-[42%] md:pt-[56.25%] bg-black rounded-lg overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-full z-20" />
-              {/* One player only: see isDesktop */}
-              {!isDesktop && (
-                <YouTube
-                  videoId={videoId}
-                  opts={youtubeOpts}
-                  onReady={onVideoReady}
-                  onStateChange={onVideoStateChange}
-                  className="absolute top-0 left-0 w-full h-full z-10"
-                />
-              )}
-
-              {/* Video Control Buttons Overlay */}
-              <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 z-30">
-                <div className="flex justify-center space-x-3">
-                  <button
-                    onClick={() => {
-                      lastActivityRef.current = Date.now();
-                      playPreviousSentence();
-                    }}
-                    disabled={currentSentenceIndex === 0}
-                    className="p-2 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 disabled:bg-black/30 text-white transition duration-300 ease-in-out shadow-md flex items-center justify-center backdrop-blur-sm"
-                  >
-                    <StepBackwardOutlined className="text-base" />
-                  </button>
-                  <button
-                    onClick={() => {
-                      lastActivityRef.current = Date.now();
-                      if (isVideoPlaying && playbackController?.isPlaying()) {
-                        playbackController.stop();
-                      } else {
-                        playCurrentSentence();
-                      }
-                    }}
-                    className="p-2 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 text-white transition duration-300 ease-in-out shadow-md flex items-center justify-center backdrop-blur-sm"
-                  >
-                    {isVideoPlaying ? (
-                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-                      </svg>
-                    ) : isDictationStarted ? (
-                      <RedoOutlined className="text-base" />
-                    ) : (
-                      <PlayCircleOutlined className="text-base" />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => {
-                      lastActivityRef.current = Date.now();
-                      playNextSentence();
-                    }}
-                    disabled={currentSentenceIndex === transcript.length - 1}
-                    className="p-2 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 disabled:bg-black/30 text-white transition duration-300 ease-in-out shadow-md flex items-center justify-center backdrop-blur-sm"
-                  >
-                    <StepForwardOutlined className="text-base" />
-                  </button>
-                </div>
-              </div>
-            </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Compact Progress Bar - Following Flutter Design */}
-        <div className="flex-shrink-0 mx-4 my-3">
-          <div className="glass rounded-2xl p-5">
-            <div className="flex justify-between items-center">
-              {/* Progress */}
-              <div className="flex-1 text-center">
-                <div className="flex items-center justify-center gap-1 mb-1">
-                  <svg className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                  <span className="text-lg font-bold text-gray-800 dark:text-gray-200">
-                    {Math.round(overallCompletion)}%
-                  </span>
-                </div>
-                <div className="text-xs text-gray-600 dark:text-gray-400 font-medium">
-                  Progress
-                </div>
-              </div>
-
-              {/* Accuracy */}
-              <div className="flex-1 text-center">
-                <div className="flex items-center justify-center gap-1 mb-1">
-                  <svg className="w-3.5 h-3.5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span className={`text-lg font-bold ${
-                    overallAccuracy >= 90 ? 'text-green-600 dark:text-green-400' :
-                    overallAccuracy >= 80 ? 'text-yellow-600 dark:text-yellow-400' :
-                    overallAccuracy >= 70 ? 'text-orange-600 dark:text-orange-400' :
-                    'text-red-600 dark:text-red-400'
-                  }`}>
-                    {Math.round(overallAccuracy)}%
-                  </span>
-                </div>
-                <div className="text-xs text-gray-600 dark:text-gray-400 font-medium">
-                  Accuracy
-                </div>
-              </div>
-
-              {/* Time */}
-              <div className="flex-1 text-center">
-                <div className="flex items-center justify-center gap-1 mb-1">
-                  <svg className="w-3.5 h-3.5 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span className="text-lg font-bold text-gray-800 dark:text-gray-200">
-                    {Math.floor(totalTime / 60)}:{(totalTime % 60).toString().padStart(2, '0')}
-                  </span>
-                </div>
-                <div className="text-xs text-gray-600 dark:text-gray-400 font-medium">
-                  Time
-                </div>
-              </div>
-            </div>
-            {overallCompletion >= SUMMARY_FROM_COMPLETION && (
-              <div className="flex justify-center mt-3">{summaryButton()}</div>
-            )}
-          </div>
-        </div>
-
-        {/* Main Content Area - Following Flutter Structure */}
-        <div className="flex-1 overflow-y-auto hide-scrollbar px-4 py-4">
-          
-          {/* Loading state for mobile subtitle area */}
-          {isLoadingTranscript || isCheckingQuota ? (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center">
-                <Spin size="large" />
-                <p className="mt-4 text-gray-600 dark:text-gray-400">
-                  {isLoadingTranscript ? t("loadingTranscript") : t("checkingQuota")}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Current Sentence Display with Toggle */}
-              {transcript.length > 0 && currentSentenceIndex < transcript.length && (
-            <div className="mb-4">
-              <div className="glass rounded-xl p-4">
-                {/* Header with sentence info and toggle */}
-                <div className="flex justify-between items-center mb-3">
-                  <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                    Sentence {currentSentenceIndex + 1} / {transcript.length}
-                  </span>
-                  <button
-                    onClick={() => {
-                      // Save current input before hiding/showing
-                      saveUserInput();
-                      setRevealedSentences(prev => 
-                        prev.includes(currentSentenceIndex)
-                          ? prev.filter(i => i !== currentSentenceIndex)
-                          : [...prev, currentSentenceIndex]
-                      );
-                    }}
-                    className="p-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                  >
-                    {revealedSentences.includes(currentSentenceIndex) ? (
-                      <span className="text-blue-600 dark:text-blue-400 text-sm flex items-center gap-1">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L8.464 8.464M9.878 9.878a3 3 0 004.242 4.242M21.035 12a9.97 9.97 0 01-1.563 3.029" />
-                        </svg>
-                        Hide
-                      </span>
-                    ) : (
-                      <span className="text-blue-600 dark:text-blue-400 text-sm flex items-center gap-1">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                        Show
-                      </span>
-                    )}
-                  </button>
-                </div>
-
-                {/* Comparison Content - Following Flutter SimpleComparisonWidget */}
-                {revealedSentences.includes(currentSentenceIndex) && (
-                  <div className="space-y-3">
-                    {/* Original Text Section */}
-                    <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <svg className="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
-                          Original Text
-                        </span>
-                        <span className="ml-auto">{sentenceInsightButton(currentSentenceIndex)}</span>
-                      </div>
-                      <div className="bg-gray-50 dark:bg-gray-800 rounded-md p-3 border border-gray-200 dark:border-gray-700">
-                        <div className="flex flex-wrap gap-1 break-words overflow-hidden">
-                          {compareInputWithTranscript(
-                            transcript[currentSentenceIndex].userInput || "",
-                            transcript[currentSentenceIndex].transcript
-                          ).transcriptResult.map((word, wordIndex) => (
-                            <span
-                              key={wordIndex}
-                              className={`${GRADE_CHIP[word.status]} px-1 py-0.5 rounded text-sm break-words`}
-                            >
-                              {word.word}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* User Input Section */}
-                    {transcript[currentSentenceIndex].userInput && (
-                      <div>
-                        <div className="flex items-center gap-2 mb-2">
-                          <svg className="w-4 h-4 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                          <span className="text-sm font-medium text-green-700 dark:text-green-300">
-                            Your Input
-                          </span>
-                        </div>
-                        <div className="bg-gray-50 dark:bg-gray-800 rounded-md p-3 border border-gray-200 dark:border-gray-700">
-                          <div className="flex flex-wrap gap-1 break-words overflow-hidden">
-                            {compareInputWithTranscript(
-                              transcript[currentSentenceIndex].userInput || "",
-                              transcript[currentSentenceIndex].transcript
-                            ).originalInputResult.map((word, wordIndex) => (
-                              <span
-                                key={wordIndex}
-                                className={`${GRADE_CHIP[word.status]} px-1 py-0.5 rounded text-sm break-words`}
-                              >
-                                {word.word}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-            </>
-          )}
-        </div>
-
-        {/* Input Area at Bottom - Fixed Position */}
-        <div className="flex-shrink-0 p-4 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
-          <div className="relative">
-            {/* Mobile: Single line input */}
-            <div className="md:hidden">
-              <input
-                type="text"
-                value={userInput}
-                onChange={handleUserInput}
-                onCompositionStart={handleCompositionStart}
-                onCompositionEnd={handleCompositionEnd}
-                placeholder={t("inputPlaceHolder")}
-                className="w-full text-base px-4 py-3 pr-28 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-400 transition-all duration-300 ease-in-out"
-              />
-            </div>
-            {/* Desktop: Multi-line textarea */}
-            <div className="hidden md:block">
-              <textarea
-                value={userInput}
-                onChange={handleUserInput}
-                onCompositionStart={handleCompositionStart}
-                onCompositionEnd={handleCompositionEnd}
-                placeholder={t("inputPlaceHolder")}
-                className={`dictation-textarea w-full text-base leading-relaxed px-4 py-3 pr-28 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-400 transition-all duration-300 ease-in-out resize-none whitespace-pre-wrap break-words overflow-auto ${
-                  showTextareaScrollbar ? "" : "hide-scrollbar"
-                }`}
-                rows={3}
-              />
-            </div>
-            {/* Input Action Buttons - Following Flutter suffixIcon Design */}
-            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
-              {voiceButton("sm")}
-              {userInput.trim() && !voiceActive && (
-                <button
-                  onClick={() => setUserInput("")}
-                  className="w-8 h-8 flex items-center justify-center bg-gray-400 hover:bg-gray-500 text-white rounded-md transition-colors duration-200"
-                  title="Clear"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              )}
-              {sendButton("sm")}
-            </div>
-          </div>
-          {voiceStatusLine}
-        </div>
-      </div>
-
-      {/* Desktop Layout (≥ md) */}
       <div
-        className="hidden md:flex justify-center items-start h-full w-full p-5"
+        className="flex justify-center items-start h-full w-full p-5"
         // The empty margins scroll the video column, which is the only part that can scroll there
         onWheel={(event) => {
           const target = event.target as Node;
@@ -2071,15 +1610,13 @@ const VideoMain: React.ForwardRefRenderFunction<
                   answer box below it never needs scrolling */}
               <div className="video-stage relative aspect-video w-full max-h-[min(30vh,20rem)] lg:max-h-[min(45vh,20rem)] mx-auto bg-black rounded-xl overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-full z-20" />
-                {isDesktop && (
-                  <YouTube
-                    videoId={videoId}
-                    opts={youtubeOpts}
-                    onReady={onVideoReady}
-                    onStateChange={onVideoStateChange}
-                    className="absolute top-0 left-0 w-full h-full z-10"
-                  />
-                )}
+                <YouTube
+                  videoId={videoId}
+                  opts={youtubeOpts}
+                  onReady={onVideoReady}
+                  onStateChange={onVideoStateChange}
+                  className="absolute top-0 left-0 w-full h-full z-10"
+                />
               </div>
               </div>
             </div>

@@ -25,7 +25,6 @@ import {
 import { api } from "@/api/api";
 import { Channel, ChannelRecommendationItem } from "@/utils/type";
 import { LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
-import ChannelManagementMobile from "./ChannelManagementMobile";
 
 const { Option } = Select;
 
@@ -513,7 +512,6 @@ const ChannelManagement: React.FC = () => {
   const [editForm] = Form.useForm();
   const [isLoading, setIsLoading] = useState(false);
   const [channels, setChannels] = useState<Channel[]>([]);
-  const [isMobile, setIsMobile] = useState(false);
   const [isAddChannelModalVisible, setIsAddChannelModalVisible] =
     useState(false);
   const [
@@ -528,13 +526,6 @@ const ChannelManagement: React.FC = () => {
 
   useEffect(() => {
     fetchChannels();
-    // Check if mobile device
-    const checkScreenSize = () => {
-      setIsMobile(window.innerWidth < 744);
-    };
-    checkScreenSize();
-    window.addEventListener("resize", checkScreenSize);
-    return () => window.removeEventListener("resize", checkScreenSize);
   }, []);
 
   const fetchChannels = async (
@@ -929,34 +920,7 @@ const ChannelManagement: React.FC = () => {
     },
   ];
 
-  // Render mobile or desktop view
   const renderContent = () => {
-    if (isMobile) {
-      return (
-        <ChannelManagementMobile
-          channels={channels}
-          isLoading={isLoading}
-          onRefresh={() => fetchChannels()}
-          onEditChannel={(channel) => {
-            setEditingChannel(channel);
-            editForm.setFieldsValue(channel);
-            setIsEditChannelModalVisible(true);
-          }}
-          onDeleteChannel={async (channel) => {
-            try {
-              // TODO: Implement deleteChannel API
-              message.info("Delete channel functionality to be implemented");
-              console.log("Delete channel:", channel.id);
-            } catch (error) {
-              console.error("Error deleting channel:", error);
-              message.error("Failed to delete channel");
-            }
-          }}
-          onAddChannel={() => setIsAddChannelModalVisible(true)}
-          onChannelRecommendation={() => setIsChannelRecommendationModalVisible(true)}
-        />
-      );
-    }
 
     return (
       <div className="p-4 sm:p-6 lg:p-8">
@@ -998,20 +962,18 @@ const ChannelManagement: React.FC = () => {
               rowKey="id"
               loading={isLoading}
               scroll={{
-                y: window.innerWidth < 744 ? 400 : 500,
-                x: window.innerWidth < 744 ? 800 : 1200,
+                y: 500,
+                x: 1200,
               }}
-              size={window.innerWidth < 744 ? "small" : "middle"}
+              size={"middle"}
               className="w-full min-w-full dark:text-white"
               pagination={{
                 responsive: true,
                 showSizeChanger: false,
                 showQuickJumper: false,
                 showTotal: (total, range) =>
-                  window.innerWidth > 640
-                    ? `${range[0]}-${range[1]} of ${total} items`
-                    : `${range[0]}-${range[1]}/${total}`,
-                pageSize: window.innerWidth > 640 ? 10 : 5,
+                  `${range[0]}-${range[1]} of ${total} items`,
+                pageSize: 10,
               }}
             />
           </div>
@@ -1034,8 +996,7 @@ const ChannelManagement: React.FC = () => {
         open={isAddChannelModalVisible}
         onCancel={() => setIsAddChannelModalVisible(false)}
         footer={null}
-        width={window.innerWidth < 744 ? "95%" : 1000}
-        style={{ top: window.innerWidth < 744 ? 20 : undefined }}
+        width={1000}
         maskClosable={false}
       >
         <div>

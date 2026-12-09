@@ -76,10 +76,6 @@ const LoginModal: React.FC<LoginModalProps> = ({ visible, onClose }) => {
 
         {/* Form */}
         <div className="flex-1 flex flex-col px-6 py-8 sm:px-10 overflow-y-auto max-h-[90vh]">
-          <div className="md:hidden flex items-center gap-2 mb-6 text-indigo-600 dark:text-indigo-300">
-            <AudioOutlined className="text-lg" />
-            <span className="font-semibold">Dictation Studio</span>
-          </div>
           <AuthForm onDone={onClose} />
         </div>
       </div>
