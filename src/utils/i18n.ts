@@ -1165,7 +1165,7 @@ const zhTranslations = {
   basicPlanQuotaInfo:
     "免费用户：已用 {{used}}/{{limit}} 个视频（{{startDate}} - {{endDate}})",
   freeUserQuotaHeader: "当前使用：{{used}}/{{limit}} 个视频",
-  freeUserQuotaRenewal: "Resets on {{endDate}}",
+  freeUserQuotaRenewal: "将于 {{endDate}} 重置",
   infiniteVideos: "无限制视频",
   upgradeNow: "立即订阅",
   failedToLoadDictation: "加载听写数据失败",

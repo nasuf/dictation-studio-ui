@@ -176,6 +176,7 @@ const UserProgress: React.FC = () => {
                     videoId={video.videoId}
                     videoTitle={video.videoTitle || ""}
                     progress={video.overallCompletion || 0}
+                    started
                     isImageLoaded={loadedImages[video.videoId] || false}
                     onImageLoad={handleImageLoad}
                     linkPath={selectedChannel ? `/dictation/video/${selectedChannel}/${video.videoId}` : undefined}

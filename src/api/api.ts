@@ -146,7 +146,7 @@ export const api = {
   // Signed-out visitors browse without progress: no token, or one that has expired, gives none
   // rather than failing the video list
   getChannelProgress: (channelId: string) => {
-    const none = { data: { channelId, progress: {} as Record<string, number> } };
+    const none = { data: { channelId, progress: {} as Record<string, number>, started: [] as string[] } };
     if (!localStorage.getItem(JWT_ACCESS_TOKEN_KEY)) return Promise.resolve(none);
     return axiosInstance
       .get(`/user/progress/channel?channelId=${channelId}`)

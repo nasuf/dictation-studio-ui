@@ -32,6 +32,8 @@ interface VideoCardProps {
   videoId: string;
   videoTitle: string;
   progress: number;
+  // Opened on the dictation quota: in progress even at 0%
+  started?: boolean;
   isImageLoaded: boolean;
   onImageLoad: (videoId: string) => void;
   onVideoClick?: (videoId: string, videoTitle: string) => void;
@@ -47,6 +49,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
   videoId,
   videoTitle,
   progress,
+  started = false,
   isImageLoaded,
   onImageLoad,
   onVideoClick,
@@ -59,7 +62,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
   const { t } = useTranslation();
   const getVideoStatus = (progressValue: number) => {
     if (progressValue >= 100) return "completed";
-    if (progressValue > 0) return "in_progress";
+    if (progressValue > 0 || started) return "in_progress";
     return "not_started";
   };
 

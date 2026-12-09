@@ -62,6 +62,7 @@ import { RootState } from "@/redux/store";
 import { store } from "@/redux/store";
 import { detectLanguage } from "@/utils/languageUtils";
 import { dictationProgress, gradeAnswer, GradeStatus, missedWords as missedWordsOf } from "@/utils/grading";
+import { formatDate } from "@/utils/util";
 import {
   VideoPlaybackController,
   VideoPlaybackState,
@@ -130,8 +131,9 @@ interface QuotaResponse {
   limit: number;
   canProceed: boolean;
   notifyQuota: boolean;
-  startDate?: string;
-  endDate?: string;
+  // Epoch milliseconds
+  startDate?: number;
+  endDate?: number;
 }
 
 const VideoMain: React.ForwardRefRenderFunction<
@@ -142,7 +144,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     videoId: string;
     channelId: string;
   }>();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const playerRef = useRef<YouTubePlayer | null>(null);
   const subtitlesRef = useRef<HTMLDivElement>(null);
   const [userInput, setUserInput] = useState("");
@@ -273,9 +275,7 @@ const VideoMain: React.ForwardRefRenderFunction<
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               {t("quotaRenewalInfo", {
-                endDate: quotaData.endDate
-                  ? new Date(quotaData.endDate).toLocaleDateString()
-                  : "",
+                endDate: formatDate(quotaData.endDate, i18n.language),
               })}
             </div>
           </div>
@@ -329,7 +329,7 @@ const VideoMain: React.ForwardRefRenderFunction<
             </p>
             <p>
               {t("quotaRenewalInfo", {
-                endDate: new Date(quotaData.endDate!).toLocaleDateString(),
+                endDate: formatDate(quotaData.endDate, i18n.language),
               })}
             </p>
             <p>{t("proceedWithDictation")}</p>
@@ -1572,7 +1572,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                       <span className="mx-1">•</span>
                       <span className="text-sm text-blue-600 dark:text-blue-200">
                         {t("freeUserQuotaRenewal", {
-                          endDate: quotaInfo.endDate,
+                          endDate: formatDate(quotaInfo.endDate, i18n.language),
                         })}
                       </span>
                     </p>

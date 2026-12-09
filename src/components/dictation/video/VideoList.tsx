@@ -25,6 +25,8 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
   const { t } = useTranslation();
   const [videos, setVideos] = useState<Video[]>([]);
   const [progress, setProgress] = useState<{ [key: string]: number }>({});
+  // Videos with a progress record, also at 0% when opened on the quota
+  const [started, setStarted] = useState<Set<string>>(new Set());
   const [loadedImages, setLoadedImages] = useState<{ [key: string]: boolean }>(
     {}
   );
@@ -48,6 +50,7 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
       ]);
       setVideos(videoResponse.data.videos);
       setProgress(progressResponse.data.progress);
+      setStarted(new Set(progressResponse.data.started ?? []));
       
       // Store data in Redux for other components to use
       dispatch(setChannelData({
@@ -98,24 +101,27 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
 
       // Apply progress filter
       const videoProgress = progress[video.video_id] || 0;
+      const opened = videoProgress > 0 || started.has(video.video_id);
       switch (progressFilterState) {
         case "completed":
         case "done":
           return videoProgress >= 100;
         case "in_progress":
-          return videoProgress > 0 && videoProgress < 100;
+          return opened && videoProgress < 100;
         case "not_started":
-          return videoProgress === 0;
+          return !opened;
         default:
           return true;
       }
     })
     .sort((a, b) => {
-      // Videos you have started come first, furthest along first; the rest by difficulty,
-      // easiest first, with ungraded ones last and newest first within a level
+      // Videos you have started come first, furthest along first, then those opened at 0%; the
+      // rest by difficulty, easiest first, with ungraded ones last and newest first within a level
       const progressA = progress[a.video_id] || 0;
       const progressB = progress[b.video_id] || 0;
       if (progressA > 0 || progressB > 0) return progressB - progressA;
+      const startedA = started.has(a.video_id);
+      if (startedA !== started.has(b.video_id)) return startedA ? -1 : 1;
       const levelA = a.difficulty?.level ?? 99;
       const levelB = b.difficulty?.level ?? 99;
       if (levelA !== levelB) return levelA - levelB;
@@ -185,6 +191,7 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
                   videoId={video.video_id}
                   videoTitle={video.title}
                   progress={progress[video.video_id] || 0}
+                  started={started.has(video.video_id)}
                   isImageLoaded={loadedImages[video.video_id] || false}
                   onImageLoad={handleImageLoad}
                   onVideoClick={(_, videoTitle) => dispatch(setVideoName(videoTitle))}

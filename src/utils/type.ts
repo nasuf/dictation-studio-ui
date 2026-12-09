@@ -78,6 +78,8 @@ export interface LibraryVideo extends Video {
   channel_name: string;
   channel_image_url: string;
   progress: number;
+  // Has a progress record, also at 0% when opened on the quota and not typed in yet
+  started?: boolean;
 }
 
 export interface VideoDifficulty {

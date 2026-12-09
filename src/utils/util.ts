@@ -217,6 +217,27 @@ export const autoMergeTranscriptItems = (
  * @param format - format type ('date' for YYYY-MM-DD, 'datetime' for YYYY-MM-DD HH:mm:ss, 'time' for HH:mm:ss, 'locale' for localized format)
  * @returns formatted date time string in local timezone
  */
+// Browser locales for the interface languages
+const DATE_LOCALES: Record<string, string> = {
+  en: "en-US",
+  zh: "zh-CN",
+  zhTraditional: "zh-TW",
+  ja: "ja-JP",
+  ko: "ko-KR",
+};
+
+// A date the way the interface language writes it, e.g. 2027年1月8日 or Jan 8, 2027
+export const formatDate = (timestamp: number | string | null | undefined, uiLanguage?: string): string => {
+  if (!timestamp) return "";
+  const date = new Date(Number(timestamp));
+  if (isNaN(date.getTime())) return "";
+  return date.toLocaleDateString(DATE_LOCALES[uiLanguage ?? ""] ?? "en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+};
+
 export const formatTimestamp = (
   timestamp: number | string | null | undefined,
   format: "date" | "datetime" | "time" | "locale" = "datetime"
