@@ -50,7 +50,8 @@ export const localStorageCleanup = () => {
 
 // Simplified sentence completion check based on punctuation
 export const isCompleteSentence = (text: string): boolean => {
-  const trimmedText = text.trim();
+  // Closing quotes and brackets after the end mark don't make it unfinished: 'He said, "Go."'
+  const trimmedText = text.trim().replace(/["'”’»)\]」』）]+$/, "");
   if (!trimmedText) return false;
 
   const language = detectLanguage(trimmedText);
