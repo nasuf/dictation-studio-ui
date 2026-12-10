@@ -5,6 +5,7 @@ import {
   UserInfo,
   Video,
   Channel,
+  ReviewMark,
 } from "@/utils/type";
 import { JWT_ACCESS_TOKEN_KEY, JWT_REFRESH_TOKEN_KEY } from "@/utils/const";
 import { jwtDecode } from "jwt-decode";
@@ -502,6 +503,26 @@ export const api = {
       { is_refined: isRefined }
     );
     return response.data;
+  },
+
+  // The places auto-refine wasn't sure of, to check by hand
+  getReviewMarks: async (channelId: string, videoId: string) => {
+    const response = await axiosInstance.get(
+      `/service/${channelId}/${videoId}/review-marks`
+    );
+    return response.data as { marks: ReviewMark[] };
+  },
+
+  saveReviewMarks: async (
+    channelId: string,
+    videoId: string,
+    marks: ReviewMark[]
+  ) => {
+    const response = await axiosInstance.put(
+      `/service/${channelId}/${videoId}/review-marks`,
+      { marks }
+    );
+    return response.data as { marks: ReviewMark[] };
   },
 
   getVideoRefinedStatus: async (channelId: string, videoId: string) => {

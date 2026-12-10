@@ -70,6 +70,8 @@ export interface Video {
   updated_at: number;
   is_refined: boolean;
   refined_at?: number;
+  // Places left to check by hand (admin video list only)
+  review_count?: number;
   // 1 (easiest) - 5, computed by the backend; null when the video can't be graded
   difficulty?: VideoDifficulty | null;
 }
@@ -490,4 +492,15 @@ export interface RecommendedVideo {
 export interface VideoRecommendations {
   level: number | null;
   groups: { easier?: RecommendedVideo[]; same?: RecommendedVideo[]; harder?: RecommendedVideo[]; similar?: RecommendedVideo[] };
+}
+
+export type ReviewKind = "text" | "time" | "added" | "changed" | "dropped" | "missing";
+
+// A place auto-refine wasn't sure of. Anchored by time, so it still finds its row after rows are
+// merged or split
+export interface ReviewMark {
+  start: number;
+  end: number;
+  kinds: ReviewKind[];
+  detail: string;
 }

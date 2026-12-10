@@ -13,9 +13,25 @@ import {
   ScissorOutlined,
   StepForwardOutlined,
 } from "@ant-design/icons";
-import { TranscriptItem } from "@/utils/type";
+import { ReviewKind, TranscriptItem } from "@/utils/type";
 
 export type SegmentEdge = "start" | "end";
+
+export const REVIEW_LABELS: Record<ReviewKind, string> = {
+  text: "Text may not match the audio",
+  time: "Times may be off",
+  added: "Words added from the audio",
+  changed: "Words changed to what was heard",
+  dropped: "Caption words removed",
+  missing: "Audio may have words the text lacks",
+};
+
+export interface RowReview {
+  kinds: ReviewKind[];
+  details: string[];
+  // The mark Next/Previous is on
+  current: boolean;
+}
 
 const NUDGE = 0.05;
 
@@ -136,6 +152,9 @@ interface Props {
   onSplit?: (head: string, tail: string) => void;
   // Split at the playback position
   onSplitAtPlayhead?: () => void;
+  // Places auto-refine wasn't sure of in this row
+  review?: RowReview;
+  onResolveReview?: () => void;
 }
 
 // One transcript segment on a single compact row: select and play on the left, its two times,
@@ -164,6 +183,8 @@ const TranscriptSegmentRow: React.FC<Props> = ({
   onSelectText,
   onSplit,
   onSplitAtPlayhead,
+  review,
+  onResolveReview,
 }) => {
   const [text, setText] = useState(item.transcript);
   // Caret offset inside the editor, used as the split point
@@ -225,6 +246,7 @@ const TranscriptSegmentRow: React.FC<Props> = ({
       data-selected={isSelected}
       data-playing={isPlaying}
       data-editing={isEditing}
+      data-review={review ? (review.current ? "current" : "open") : undefined}
     >
       <div className="seg-row-lead">
         <input
@@ -322,6 +344,34 @@ const TranscriptSegmentRow: React.FC<Props> = ({
           <p className="seg-text" onClick={handleTextClick} title="Click to edit (Shift+Enter adds a line break while editing)">
             {item.transcript || <span className="seg-text-empty">Empty row, click to type</span>}
           </p>
+        )}
+        {review && (
+          <div className="seg-review">
+            <div className="seg-review-kinds">
+              {review.kinds.map((kind) => (
+                <span key={kind} className="seg-review-kind" data-kind={kind}>
+                  {REVIEW_LABELS[kind]}
+                </span>
+              ))}
+              {onResolveReview && (
+                <button
+                  type="button"
+                  className="seg-btn seg-btn-xs"
+                  data-tone="green"
+                  onClick={onResolveReview}
+                  title="Checked: remove this row's marks"
+                >
+                  <CheckOutlined className="mr-1" />
+                  Checked
+                </button>
+              )}
+            </div>
+            {review.details.map((detail, i) => (
+              <p key={i} className="seg-review-detail">
+                {detail}
+              </p>
+            ))}
+          </div>
         )}
       </div>
 

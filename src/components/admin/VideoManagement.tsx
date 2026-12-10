@@ -47,9 +47,10 @@ import {
 import { api } from "@/api/api";
 import getYoutubeId from "get-youtube-id";
 import AnalyticsDisplay from "./AnalyticsDisplay";
-import TranscriptSegmentRow from "./TranscriptSegmentRow";
+import TranscriptSegmentRow, { RowReview } from "./TranscriptSegmentRow";
 import {
   Channel,
+  ReviewMark,
   TranscriptItem,
   TranscriptSummaryItem,
   Video,
@@ -723,6 +724,9 @@ const VideoManagement: React.FC = () => {
   // Video refined status related state
   const [isVideoRefined, setIsVideoRefined] = useState<boolean>(false);
   const [isMarkingRefined, setIsMarkingRefined] = useState(false);
+  // Places auto-refine wasn't sure of, and the one Next/Previous is on (an index into reviewRows)
+  const [reviewMarks, setReviewMarks] = useState<ReviewMark[]>([]);
+  const [reviewCursor, setReviewCursor] = useState<number | null>(null);
   // Video visibility related state
   const [currentVideoVisibility, setCurrentVideoVisibility] =
     useState<string>("private");
@@ -887,13 +891,17 @@ const VideoManagement: React.FC = () => {
     }
 
     try {
-      const [transcriptResponse, refinedStatusResponse] = await Promise.all([
-        api.getVideoTranscript(channelId, videoId),
-        api.getVideoRefinedStatus(channelId, videoId),
-      ]);
+      const [transcriptResponse, refinedStatusResponse, reviewResponse] =
+        await Promise.all([
+          api.getVideoTranscript(channelId, videoId),
+          api.getVideoRefinedStatus(channelId, videoId),
+          api.getReviewMarks(channelId, videoId).catch(() => ({ marks: [] })),
+        ]);
 
       setCurrentTranscript(transcriptResponse.data.transcript);
       setIsVideoRefined(refinedStatusResponse.is_refined || false);
+      setReviewMarks(reviewResponse.marks || []);
+      setReviewCursor(null);
 
       // Don't call loadFilters here - let useEffect handle it
     } catch (error) {
@@ -1651,6 +1659,92 @@ const VideoManagement: React.FC = () => {
     [youtubePlayer]
   );
 
+  // Each review mark on the row it overlaps most (rows may have been merged or split since)
+  const reviewByRow = useMemo(() => {
+    const byRow = new Map<number, RowReview & { marks: number[] }>();
+    if (currentTranscript.length === 0) return byRow;
+    reviewMarks.forEach((mark, markIndex) => {
+      let best = -1;
+      let bestOverlap = -1;
+      currentTranscript.forEach((row, rowIndex) => {
+        const overlap =
+          Math.min(row.end, Math.max(mark.end, mark.start + 0.01)) -
+          Math.max(row.start, mark.start);
+        if (overlap > bestOverlap) {
+          bestOverlap = overlap;
+          best = rowIndex;
+        }
+      });
+      if (bestOverlap <= 0) {
+        // In a gap between rows: the last row starting before it
+        const after = currentTranscript.findIndex(
+          (row) => row.start > mark.start
+        );
+        best =
+          after === -1 ? currentTranscript.length - 1 : Math.max(0, after - 1);
+      }
+      const entry = byRow.get(best) || {
+        kinds: [],
+        details: [],
+        current: false,
+        marks: [],
+      };
+      mark.kinds.forEach((kind) => {
+        if (!entry.kinds.includes(kind)) entry.kinds.push(kind);
+      });
+      if (mark.detail) entry.details.push(mark.detail);
+      entry.marks.push(markIndex);
+      byRow.set(best, entry);
+    });
+    return byRow;
+  }, [reviewMarks, currentTranscript]);
+
+  const reviewRows = useMemo(
+    () => Array.from(reviewByRow.keys()).sort((a, b) => a - b),
+    [reviewByRow]
+  );
+
+  const goToReview = (step: 1 | -1) => {
+    if (reviewRows.length === 0) return;
+    const next =
+      reviewCursor === null
+        ? step === 1
+          ? 0
+          : reviewRows.length - 1
+        : (reviewCursor + step + reviewRows.length) % reviewRows.length;
+    setReviewCursor(next);
+    const row = currentTranscript[reviewRows[next]];
+    transcriptListRef.current
+      ?.querySelector<HTMLElement>(`[data-segment-key="${row.start}-${row.end}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    seekToTime(row.start);
+  };
+
+  // Checked: the row's marks are removed and saved at once
+  const resolveReview = async (rowIndex: number) => {
+    const entry = reviewByRow.get(rowIndex);
+    if (!entry || !selectedChannel || !currentVideoId) return;
+    const remaining = reviewMarks.filter((_, i) => !entry.marks.includes(i));
+    try {
+      await api.saveReviewMarks(selectedChannel, currentVideoId, remaining);
+      setReviewMarks(remaining);
+      const position = reviewRows.indexOf(rowIndex);
+      const left = reviewRows.length - 1;
+      // Stay on the next one in order
+      setReviewCursor(left === 0 ? null : Math.min(position, left - 1));
+      setVideos((prev) =>
+        prev.map((v) =>
+          v.video_id === currentVideoId
+            ? { ...v, review_count: remaining.length }
+            : v
+        )
+      );
+    } catch (error) {
+      console.error("Error saving review marks:", error);
+      message.error("Failed to save the review marks");
+    }
+  };
+
   const formatTime = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = (seconds % 60).toFixed(2);
@@ -2322,8 +2416,13 @@ const VideoManagement: React.FC = () => {
       dataIndex: "is_refined",
       key: "is_refined",
       width: "15%",
-      render: (refined: boolean) => (
-        <Tag color={refined ? "green" : "red"}>{refined ? "Yes" : "No"}</Tag>
+      render: (refined: boolean, record: Video) => (
+        <>
+          <Tag color={refined ? "green" : "red"}>{refined ? "Yes" : "No"}</Tag>
+          {!refined && !!record.review_count && (
+            <Tag color="orange">{record.review_count} to check</Tag>
+          )}
+        </>
       ),
       filters: [
         { text: "Yes", value: true },
@@ -3344,6 +3443,16 @@ const VideoManagement: React.FC = () => {
       );
 
       setIsVideoRefined(newRefinedStatus);
+      if (newRefinedStatus) {
+        // The backend drops them: refined means checked
+        setReviewMarks([]);
+        setReviewCursor(null);
+        setVideos((prev) =>
+          prev.map((v) =>
+            v.video_id === currentVideoId ? { ...v, review_count: 0 } : v
+          )
+        );
+      }
 
       const statusText = newRefinedStatus ? "Refined" : "Unrefined";
       message.success(`Video marked as ${statusText}`);
@@ -3897,6 +4006,8 @@ const VideoManagement: React.FC = () => {
           setCurrentPlayingIndex(null);
           setTimeRecords({});
           setIsVideoRefined(false);
+          setReviewMarks([]);
+          setReviewCursor(null);
           // Clear selection states
           setSelectedRowKeys([]);
           setSelectedRows([]);
@@ -3970,6 +4081,39 @@ const VideoManagement: React.FC = () => {
                 ))}
               </Select>
             </div>
+
+            {reviewRows.length > 0 && (
+              <section className="ts-group ts-review">
+                <h4 className="ts-group-title">
+                  To check
+                  <span className="ts-group-count" data-tone="amber">
+                    {reviewRows.length}
+                  </span>
+                </h4>
+                <p className="ts-review-note">
+                  {reviewMarks.length} places auto-refine wasn't sure of, in{" "}
+                  {reviewRows.length} rows. Next jumps to each; mark one
+                  Checked when it's right.
+                </p>
+                <div className="ts-group-btns">
+                  <Button size="small" onClick={() => goToReview(-1)}>
+                    Previous
+                  </Button>
+                  <Button
+                    size="small"
+                    type="primary"
+                    onClick={() => goToReview(1)}
+                  >
+                    Next
+                  </Button>
+                  <span className="ts-review-pos">
+                    {reviewCursor === null
+                      ? `– / ${reviewRows.length}`
+                      : `${reviewCursor + 1} / ${reviewRows.length}`}
+                  </span>
+                </div>
+              </section>
+            )}
 
             <section className="ts-group">
               <h4 className="ts-group-title">Rows</h4>
@@ -4222,6 +4366,17 @@ const VideoManagement: React.FC = () => {
                           splitRowAtCaret(item, head, tail)
                         }
                         onSplitAtPlayhead={() => splitRowAtPlayhead(item)}
+                        review={
+                          reviewByRow.has(index)
+                            ? {
+                                ...reviewByRow.get(index)!,
+                                current:
+                                  reviewCursor !== null &&
+                                  reviewRows[reviewCursor] === index,
+                              }
+                            : undefined
+                        }
+                        onResolveReview={() => resolveReview(index)}
                       />
                     );
                   })
