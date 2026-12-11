@@ -39,6 +39,10 @@ const Stat: React.FC<{ value: React.ReactNode; label: string; tone?: string }> =
   </div>
 );
 
+// Which kind of mistake the attempt mostly made: words not heard, or heard but written wrong
+const mistakePattern = (leftOut: number, writtenWrong: number) =>
+  leftOut >= 2 * writtenWrong ? "missed" : writtenWrong >= 2 * leftOut ? "spelling" : "mixed";
+
 const accuracyTone = (accuracy: number) =>
   accuracy >= 90
     ? "text-green-600 dark:text-green-400"
@@ -76,6 +80,9 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
       const response = await api.getDictationSummary(channelId, videoId, {
         wrong: analysis.wrong.slice(0, MAX_WRONG_SENT).map(({ correct, typed }) => ({ correct, typed })),
         weakPoints: Object.fromEntries(analysis.weakPoints.map((w) => [w.key, w.count])),
+        weakPointsLeftOut: Object.fromEntries(analysis.weakPoints.map((w) => [w.key, w.missed])),
+        leftOut: analysis.leftOut,
+        writtenWrong: analysis.writtenWrong,
       });
       setSummary(response.data);
       setQuota(response.data.quota);
@@ -249,6 +256,23 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
           <Stat value={analysis.wrong.length} label={t("summaryWrong")} />
         </div>
 
+        {/* Across the attempt: words not heard against words heard but written wrong */}
+        {analysis.leftOut + analysis.writtenWrong > 0 && (
+          <div className="glass rounded-xl px-3 py-2.5 text-sm">
+            <p className="text-gray-800 dark:text-gray-100">
+              {[
+                analysis.leftOut > 0 && t("sentenceDiagnosisMissedCount", { count: analysis.leftOut }),
+                analysis.writtenWrong > 0 && t("sentenceDiagnosisWrongCount", { count: analysis.writtenWrong }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+              {t(`summaryPattern_${mistakePattern(analysis.leftOut, analysis.writtenWrong)}`)}
+            </p>
+          </div>
+        )}
+
         {/* Weak points: free for everyone */}
         <section>
           <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100 mb-2">{t("weakPointsTitle")}</h3>
@@ -270,7 +294,18 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
                     </span>
                     <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">×{point.count}</span>
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t(`weakPointHint_${point.key}`)}</p>
+                  {point.key !== "fastSentences" && (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                      {[
+                        point.missed > 0 && t("sentenceDiagnosisMissedCount", { count: point.missed }),
+                        point.count - point.missed > 0 &&
+                          t("sentenceDiagnosisWrongCount", { count: point.count - point.missed }),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
+                  <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">{t(`sentenceTip_${point.key}`)}</p>
                   {point.examples.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-1.5">
                       {point.examples.map((example) => (

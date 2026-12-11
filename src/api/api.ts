@@ -287,7 +287,14 @@ export const api = {
   getDictationSummary: (
     channelId: string,
     videoId: string,
-    body: { wrong: { correct: string; typed: string }[]; weakPoints: Record<string, number> }
+    body: {
+      wrong: { correct: string; typed: string }[];
+      weakPoints: Record<string, number>;
+      // Of each weak point's words, how many were left out (the rest were written wrong)
+      weakPointsLeftOut: Record<string, number>;
+      leftOut: number;
+      writtenWrong: number;
+    }
   ) => axiosInstance.post(`/ai/dictation-summary/${channelId}/${videoId}`, body),
   getDictationSummaryQuota: () => axiosInstance.get("/ai/dictation-summary-quota"),
   // Videos to dictate next: easier, same and harder (or similar when the video isn't graded)

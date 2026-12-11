@@ -32,8 +32,11 @@ export interface DictationAnalysis {
   answered: number;
   // 0–100, over the answered sentences' units (words; CJK characters)
   accuracy: number;
-  // Only the weak points that came up, most frequent first
-  weakPoints: { key: WeakPointKey; count: number; examples: string[] }[];
+  // Only the weak points that came up, most frequent first; missed: how many of count were left out
+  weakPoints: { key: WeakPointKey; count: number; missed: number; examples: string[] }[];
+  // Wrong words across the attempt: left out, and written but wrong
+  leftOut: number;
+  writtenWrong: number;
   // Lowest score first
   wrong: WrongSentence[];
 }
@@ -126,15 +129,18 @@ export const diagnoseSentence = (sentence: SentenceAttempt): SentenceDiagnosis |
 };
 
 export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysis => {
-  const tally = new Map<WeakPointKey, { count: number; examples: string[] }>();
-  const add = (key: WeakPointKey, example: string) => {
-    const entry = tally.get(key) ?? { count: 0, examples: [] };
+  const tally = new Map<WeakPointKey, { count: number; missed: number; examples: string[] }>();
+  const add = (key: WeakPointKey, example: string, missed = false) => {
+    const entry = tally.get(key) ?? { count: 0, missed: 0, examples: [] };
     entry.count++;
+    if (missed) entry.missed++;
     if (example && entry.examples.length < MAX_EXAMPLES && !entry.examples.includes(example)) entry.examples.push(example);
     tally.set(key, entry);
   };
 
   let answered = 0;
+  let leftOut = 0;
+  let writtenWrong = 0;
   let words = 0;
   let credit = 0;
   const wrong: WrongSentence[] = [];
@@ -152,7 +158,11 @@ export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysi
 
     wrong.push({ index, correct: sentence.transcript, typed, score: Math.round(grade.completionPercentage) });
     const { words: wrongOnes, fast } = wrongWords(grade, sentence);
-    wrongOnes.forEach(({ key, word }) => key && add(key, word));
+    wrongOnes.forEach(({ key, word, missed }) => {
+      if (missed) leftOut++;
+      else writtenWrong++;
+      if (key) add(key, word, missed);
+    });
     if (fast) add("fastSentences", "");
   });
 
@@ -160,8 +170,10 @@ export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysi
     answered,
     accuracy: words ? Math.round((credit / words) * 100) : 0,
     weakPoints: [...tally.entries()]
-      .map(([key, { count, examples }]) => ({ key, count, examples }))
+      .map(([key, { count, missed, examples }]) => ({ key, count, missed, examples }))
       .sort((a, b) => b.count - a.count),
+    leftOut,
+    writtenWrong,
     wrong: wrong.sort((a, b) => a.score - b.score),
   };
 };

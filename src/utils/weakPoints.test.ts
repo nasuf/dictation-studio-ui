@@ -52,7 +52,9 @@ test("long missed words and Chinese near misses", () => {
 });
 
 test("nothing answered", () => {
-  assert.deepEqual(analyzeDictation([]), { answered: 0, accuracy: 0, weakPoints: [], wrong: [] });
+  assert.deepEqual(analyzeDictation([]), {
+    answered: 0, accuracy: 0, weakPoints: [], leftOut: 0, writtenWrong: 0, wrong: [],
+  });
 });
 
 test("one sentence's diagnosis lists its wrong words in order, left out or written wrong", () => {
@@ -85,4 +87,15 @@ test("a sentence's diagnosis agrees with the whole-video analysis", () => {
 test("a perfect sentence has nothing to diagnose; a blank one isn't diagnosed", () => {
   assert.deepEqual(diagnoseSentence(sentence("Hello there.", "hello there")), { score: 100, words: [], fast: false });
   assert.equal(diagnoseSentence(sentence("Hello there.", "  ")), null);
+});
+
+test("the attempt counts words left out apart from words written wrong", () => {
+  const result = analyzeDictation([sentence("They walked to the store yesterday.", "They walk store yesterday.")]);
+  // "to" and "the" left out, "walked" written as "walk"
+  assert.equal(result.leftOut, 2);
+  assert.equal(result.writtenWrong, 1);
+  const functionWords = result.weakPoints.find((w) => w.key === "functionWords")!;
+  assert.equal(functionWords.count, 2);
+  assert.equal(functionWords.missed, 2);
+  assert.equal(result.weakPoints.find((w) => w.key === "wordEndings")!.missed, 0);
 });
