@@ -743,13 +743,14 @@ const VideoMain: React.ForwardRefRenderFunction<
     stopCurrentSentence,
   ]);
 
-  // Go to a sentence the user picked (from the vocabulary modal). It is not played: the user
-  // asked for the sentence, not for audio, and can press play once there.
+  // Go to a sentence the user picked (from the vocabulary modal) and play just that one sentence,
+  // stopping at its end rather than running on into the rest of the video.
   jumpToSentenceRef.current = (index: number) => {
     if (index < 0 || index >= transcript.length) return;
     stopCurrentSentence();
     setCurrentSentenceIndex(index);
     playerRef.current?.seekTo(transcript[index].start, true);
+    playSentence(transcript[index]);
     lastActivityRef.current = Date.now();
   };
 

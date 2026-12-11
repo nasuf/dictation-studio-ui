@@ -147,6 +147,7 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
   const answered = context?.sentences.some((sentence) => sentence.answered) ?? false;
   const locked = !!context?.insights && !context.insights.access?.full;
   const missedCount = entries.filter((e) => e.missed).length;
+  const keyCount = entries.filter((e) => e.key).length;
 
   const shown = entries
     .filter((entry) => (filter === "key" ? entry.key : filter === "missed" ? entry.missed : true))
@@ -213,7 +214,7 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
               {(
                 [
                   { value: "all", label: t("vocabularyAll", { count: entries.length }), disabled: false },
-                  { value: "key", label: t("vocabularyKey"), disabled: false },
+                  { value: "key", label: t("vocabularyKey", { count: keyCount }), disabled: false },
                   { value: "missed", label: t("vocabularyMissed", { count: missedCount }), disabled: !answered },
                 ] as { value: Filter; label: string; disabled: boolean }[]
               ).map((option) => (
