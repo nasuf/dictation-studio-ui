@@ -3956,6 +3956,8 @@ const VideoManagement: React.FC = () => {
         <div className="admin-panel rounded-lg overflow-hidden">
           <div className="overflow-x-auto">
             <Table
+              // A new language or channel starts with no column filters, sorting or page left over
+              key={`${selectedLanguage}:${selectedChannel}`}
               columns={columns}
               dataSource={videos}
               rowKey="video_id"
