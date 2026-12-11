@@ -2,7 +2,7 @@
 // (grading.ts) and its wrong words sorted into weak points. No AI involved; the AI summary is
 // written from this.
 
-import { gradeAnswer, type GradedToken } from "./grading.ts";
+import { gradeAnswer, type Grade, type GradedToken } from "./grading.ts";
 
 export type WeakPointKey =
   | "functionWords"
@@ -84,6 +84,63 @@ const categorize = (word: string, status: GradedToken["status"], typed?: string)
   return null;
 };
 
+// One answered sentence's wrong words, each with its weak point (null when it fits none), and
+// whether the sentence was fast speech the user mostly missed
+const wrongWords = (grade: Grade, sentence: SentenceAttempt) => {
+  const words: { key: WeakPointKey | null; word: string }[] = [];
+  // Near words pair up in order between the transcript and the answer
+  const nearTyped = grade.originalInputResult.filter((t) => t.status === "near").map((t) => clean(t.word));
+  let nearIndex = 0;
+  for (const token of grade.transcriptResult) {
+    if (token.isCorrect) continue;
+    const word = clean(token.word);
+    if (!word) continue;
+    const typedWord = token.status === "near" ? nearTyped[nearIndex++] : undefined;
+    words.push({ key: categorize(word, token.status, typedWord), word });
+  }
+  const size = sentence.transcript.split(/\s+/).filter(Boolean).length;
+  const seconds = sentence.end - sentence.start;
+  const fast = seconds > 0 && (size / seconds) * 60 >= FAST_WPM && grade.completionPercentage < 80;
+  return { words, fast };
+};
+
+export interface SentenceDiagnosis {
+  // 0–100
+  score: number;
+  // The weak points in this sentence, with its words, most words first
+  weakPoints: { key: WeakPointKey; words: string[] }[];
+  // Wrong words that fit no weak point
+  other: string[];
+}
+
+// What one answered sentence says about the listener, sorted like the whole-video summary; null
+// when nothing was typed
+export const diagnoseSentence = (sentence: SentenceAttempt): SentenceDiagnosis | null => {
+  const typed = sentence.userInput?.trim();
+  if (!typed) return null;
+  const grade = gradeAnswer(typed, sentence.transcript);
+  const score = Math.round(grade.completionPercentage);
+  if (grade.completionPercentage >= WRONG_BELOW) return { score, weakPoints: [], other: [] };
+  const { words, fast } = wrongWords(grade, sentence);
+  const byKey = new Map<WeakPointKey, string[]>();
+  const other: string[] = [];
+  for (const { key, word } of words) {
+    if (!key) {
+      if (!other.includes(word)) other.push(word);
+      continue;
+    }
+    const list = byKey.get(key) ?? [];
+    if (!list.includes(word)) list.push(word);
+    byKey.set(key, list);
+  }
+  if (fast) byKey.set("fastSentences", []);
+  return {
+    score,
+    weakPoints: [...byKey.entries()].map(([key, list]) => ({ key, words: list })).sort((a, b) => b.words.length - a.words.length),
+    other,
+  };
+};
+
 export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysis => {
   const tally = new Map<WeakPointKey, { count: number; examples: string[] }>();
   const add = (key: WeakPointKey, example: string) => {
@@ -105,27 +162,14 @@ export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysi
     const grade = gradeAnswer(typed, sentence.transcript);
     // Weighted as in dictationProgress, so the summary shows the accuracy of the progress bar
     const weight = Math.max(grade.units, 1);
-    const size = sentence.transcript.split(/\s+/).filter(Boolean).length;
     words += weight;
     credit += (weight * grade.completionPercentage) / 100;
     if (grade.completionPercentage >= WRONG_BELOW) return;
 
     wrong.push({ index, correct: sentence.transcript, typed, score: Math.round(grade.completionPercentage) });
-    // Near words pair up in order between the transcript and the answer
-    const nearTyped = grade.originalInputResult.filter((t) => t.status === "near").map((t) => clean(t.word));
-    let nearIndex = 0;
-    for (const token of grade.transcriptResult) {
-      if (token.isCorrect) continue;
-      const word = clean(token.word);
-      if (!word) continue;
-      const typedWord = token.status === "near" ? nearTyped[nearIndex++] : undefined;
-      const key = categorize(word, token.status, typedWord);
-      if (key) add(key, word);
-    }
-    const seconds = sentence.end - sentence.start;
-    if (seconds > 0 && (size / seconds) * 60 >= FAST_WPM && grade.completionPercentage < 80) {
-      add("fastSentences", "");
-    }
+    const { words: wrongOnes, fast } = wrongWords(grade, sentence);
+    wrongOnes.forEach(({ key, word }) => key && add(key, word));
+    if (fast) add("fastSentences", "");
   });
 
   return {

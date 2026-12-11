@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyzeDictation } from "./weakPoints.ts";
+import { analyzeDictation, diagnoseSentence } from "./weakPoints.ts";
 
 const sentence = (transcript: string, userInput: string, seconds = 10) => ({ transcript, userInput, start: 0, end: seconds });
 
@@ -53,4 +53,34 @@ test("long missed words and Chinese near misses", () => {
 
 test("nothing answered", () => {
   assert.deepEqual(analyzeDictation([]), { answered: 0, accuracy: 0, weakPoints: [], wrong: [] });
+});
+
+test("one sentence's diagnosis groups its wrong words by weak point", () => {
+  const diagnosis = diagnoseSentence(sentence("They walked to the store yesterday.", "They walk store yesterday."))!;
+  assert.equal(diagnosis.score < 100, true);
+  assert.deepEqual(
+    Object.fromEntries(diagnosis.weakPoints.map((w) => [w.key, w.words])),
+    { functionWords: ["to", "the"], wordEndings: ["walked"] }
+  );
+  // Most words first
+  assert.equal(diagnosis.weakPoints[0].key, "functionWords");
+  assert.deepEqual(diagnosis.other, []);
+});
+
+test("a sentence's diagnosis agrees with the whole-video analysis", () => {
+  const attempts = [
+    sentence("It's twenty degrees outside.", "Is degrees outside."),
+    sentence("The photosynthesis experiment worked.", "The photosynthesis experimant worked."),
+  ];
+  const whole = counts(analyzeDictation(attempts));
+  const summed: Record<string, number> = {};
+  attempts.forEach((a) =>
+    diagnoseSentence(a)!.weakPoints.forEach((w) => (summed[w.key] = (summed[w.key] ?? 0) + w.words.length))
+  );
+  assert.deepEqual(summed, whole);
+});
+
+test("a perfect sentence has nothing to diagnose; a blank one isn't diagnosed", () => {
+  assert.deepEqual(diagnoseSentence(sentence("Hello there.", "hello there")), { score: 100, weakPoints: [], other: [] });
+  assert.equal(diagnoseSentence(sentence("Hello there.", "  ")), null);
 });

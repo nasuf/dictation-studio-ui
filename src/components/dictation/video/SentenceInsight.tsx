@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { CloseOutlined, LockOutlined, RobotOutlined } from "@ant-design/icons";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import { VideoInsights } from "@/utils/type";
+import { SentenceInsight, VideoInsights } from "@/utils/type";
+import { SentenceDiagnosis } from "@/utils/weakPoints";
 import { AI_CARD_CLASS, AiGlow, POPOVER_SPRING, QuotaDots, UpgradeLink } from "./InsightsPanel";
 
 const isLocked = (insights: VideoInsights, index: number) =>
@@ -58,6 +59,8 @@ interface PopoverProps {
   target: SentenceInsightTarget | null;
   // The subtitle text of each sentence
   originals: string[];
+  // How the user's answer to the open sentence went, if they answered it
+  diagnosis?: SentenceDiagnosis | null;
   onClose: () => void;
 }
 
@@ -66,7 +69,7 @@ const MARGIN = 8;
 
 // The analysis card, floating beside the button that opened it. Rendered in a portal so the
 // scrolling subtitle list doesn't clip it; it follows the button when the list scrolls.
-export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, target, originals, onClose }) => {
+export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, target, originals, diagnosis, onClose }) => {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -184,6 +187,7 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
                   {original}
                 </p>
               )}
+              {diagnosis && <DiagnosisBlock diagnosis={diagnosis} sentence={sentence} />}
               {locked ? (
                 <div className="space-y-3">
                   <p className="leading-relaxed text-gray-600 dark:text-gray-400">
@@ -250,5 +254,61 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
       )}
     </AnimatePresence>,
     document.body
+  );
+};
+
+const bareWord = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu, "");
+
+// The user's own answer to this sentence: its wrong words sorted into the summary's weak points,
+// each with the AI's meaning when the analysis explains it. Worked out from the answer, no AI.
+const DiagnosisBlock: React.FC<{ diagnosis: SentenceDiagnosis; sentence: SentenceInsight | null }> = ({
+  diagnosis,
+  sentence,
+}) => {
+  const { t } = useTranslation();
+  const meaningOf = (word: string) =>
+    sentence?.words.find((w) => bareWord(w.word) === word || (w.lemma && bareWord(w.lemma) === word))?.meaning;
+  const chip = (word: string) => {
+    const meaning = meaningOf(word);
+    return (
+      <span
+        key={word}
+        title={meaning}
+        className="inline-block rounded px-1.5 py-0.5 bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300"
+      >
+        {word}
+        {meaning && <span className="ml-1 text-gray-500 dark:text-gray-400">{meaning}</span>}
+      </span>
+    );
+  };
+  const perfect = diagnosis.score >= 100;
+  return (
+    <div className="mb-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-900/40 px-2.5 py-2 text-sm">
+      <div className="flex items-center justify-between mb-1">
+        <span className="font-medium text-gray-800 dark:text-gray-200">{t("sentenceDiagnosisTitle")}</span>
+        <span className={perfect ? "text-green-600 dark:text-green-400" : "text-orange-600 dark:text-orange-400"}>
+          {diagnosis.score}%
+        </span>
+      </div>
+      {perfect ? (
+        <p className="text-gray-600 dark:text-gray-400">{t("sentenceDiagnosisPerfect")}</p>
+      ) : (
+        <div className="space-y-1.5">
+          {diagnosis.weakPoints.map((point) => (
+            <div key={point.key}>
+              <span className="text-gray-800 dark:text-gray-200">{t(`weakPoint_${point.key}`)}</span>
+              <span className="ml-1.5 text-xs text-gray-500 dark:text-gray-400">{t(`weakPointHint_${point.key}`)}</span>
+              {point.words.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{point.words.map(chip)}</div>}
+            </div>
+          ))}
+          {diagnosis.other.length > 0 && (
+            <div>
+              <span className="text-gray-800 dark:text-gray-200">{t("sentenceDiagnosisOther")}</span>
+              <div className="mt-1 flex flex-wrap gap-1">{diagnosis.other.map(chip)}</div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 };

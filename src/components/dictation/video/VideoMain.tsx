@@ -45,7 +45,7 @@ import {
 import Timer from "./Timer";
 import InsightsPanel from "./InsightsPanel";
 import DictationSummaryModal from "./DictationSummaryModal";
-import { analyzeDictation, DictationAnalysis } from "@/utils/weakPoints";
+import { analyzeDictation, DictationAnalysis, diagnoseSentence } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 
@@ -1830,6 +1830,11 @@ const VideoMain: React.ForwardRefRenderFunction<
         insights={insights}
         target={sentenceInsight}
         originals={transcript.map((item) => item.transcript)}
+        diagnosis={
+          sentenceInsight && revealedSentences.includes(sentenceInsight.index) && transcript[sentenceInsight.index]
+            ? diagnoseSentence(transcript[sentenceInsight.index])
+            : null
+        }
         onClose={closeSentenceInsight}
       />
     </>
