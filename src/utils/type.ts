@@ -477,6 +477,52 @@ export interface DictationSummary {
   quota: AiQuota;
 }
 
+// Semantic dictation (the learner retells each sentence; the AI judges the meaning)
+export type SemanticPointStatus = "covered" | "partial" | "missed" | "wrong";
+
+export interface SemanticResult {
+  // 0-3 each
+  main_idea: number;
+  details: number;
+  accuracy: number;
+  // 0-100
+  score: number;
+  feedback: string;
+  // The sentence's meaning points, main idea first
+  points: { text: string; status: SemanticPointStatus }[];
+}
+
+export interface SemanticAnswer {
+  index: number;
+  retelling: string;
+  attempts: number;
+  // null until scored
+  result: SemanticResult | null;
+  // Being scored right now
+  scoring: boolean;
+}
+
+export interface SemanticSummaryContent {
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+  tips: string[];
+  encouragement: string;
+}
+
+export interface SemanticSession {
+  answers: SemanticAnswer[];
+  // scored: how many scored sentences it was written from
+  summary: { status: "generating" | "ready" | "failed"; content: SemanticSummaryContent | null; scored: number } | null;
+  // Per video: videoUnlocked once this video used its one use
+  quota: AiQuota & { videoUnlocked: boolean };
+  total: number;
+  // Retold sentences needed before the summary can be written
+  summaryFrom: number;
+  batch: number;
+  maxAttempts: number;
+}
+
 export interface RecommendedVideo {
   video_id: string;
   title: string;

@@ -38,6 +38,8 @@ interface Props {
   micReady: boolean;
   onCancel: () => void;
   onSubmit: () => void;
+  // What the empty box asks for (semantic dictation asks for the meaning, not the words)
+  placeholder?: string;
 }
 
 const Kbd: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -149,6 +151,7 @@ const AnswerComposer: React.FC<Props> = ({
   micReady,
   onCancel,
   onSubmit,
+  placeholder,
 }) => {
   const { t } = useTranslation();
   const [introOpen, setIntroOpen] = useState(false);
@@ -236,7 +239,7 @@ const AnswerComposer: React.FC<Props> = ({
             onChange={onChange}
             onCompositionStart={onCompositionStart}
             onCompositionEnd={onCompositionEnd}
-            placeholder={t("inputPlaceHolder")}
+            placeholder={placeholder ?? t("inputPlaceHolder")}
             className={`dictation-textarea block w-full min-h-[72px] bg-transparent text-base leading-relaxed text-center px-6 py-3 rounded-t-xl border-0 focus:ring-0 focus:outline-none dark:text-white resize-none whitespace-pre-wrap break-words overflow-auto ${
               showScrollbar ? "" : "hide-scrollbar"
             }`}

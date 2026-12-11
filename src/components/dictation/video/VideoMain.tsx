@@ -29,6 +29,7 @@ import {
 } from "@/components/dictation/video/Widget";
 import {
   ProgressData,
+  SemanticSession,
   ShortcutKeys,
   TranscriptItem,
 } from "@/utils/type";
@@ -48,8 +49,15 @@ import DictationSummaryModal from "./DictationSummaryModal";
 import { analyzeDictation, DictationAnalysis, diagnoseSentence } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { useSemanticDictation } from "@/hooks/useSemanticDictation";
+import { SemanticScore, SemanticSentenceBody } from "./SemanticSentence";
+import SemanticSummaryModal from "./SemanticSummaryModal";
+import { QuotaDots, UpgradeLink } from "./InsightsPanel";
 
 const VOICE_AUTO_KEY = "voiceInputAuto";
+// Word by word (graded against the subtitles) or semantic (retold in the learner's words, scored by the AI)
+const DICTATION_MODE_KEY = "dictationMode";
+type DictationMode = "words" | "semantic";
 import { useVideoInsights } from "@/hooks/useVideoInsights";
 import { useChannel } from "@/hooks/useChannel";
 import ChannelBadge from "./ChannelBadge";
@@ -136,6 +144,15 @@ interface QuotaResponse {
   startDate?: number;
   endDate?: number;
 }
+
+// Retold sentences not scored yet (a batch is scored once this reaches its size)
+const semanticPending = (session: SemanticSession) => session.answers.filter((a) => !a.result).length;
+
+// The average meaning score (0-100) of the scored retellings
+const semanticAverage = (session: SemanticSession | null) => {
+  const scored = (session?.answers ?? []).filter((a) => a.result);
+  return scored.length ? scored.reduce((sum, a) => sum + a.result!.score, 0) / scored.length : 0;
+};
 
 const VideoMain: React.ForwardRefRenderFunction<
   VideoMainRef,
@@ -226,6 +243,30 @@ const VideoMain: React.ForwardRefRenderFunction<
   const desktopLeftRef = useRef<HTMLDivElement>(null);
   const desktopRightRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  // Semantic dictation keeps its own answers and scores on the server, apart from the word-by-word
+  // progress, so switching modes never mixes the two
+  const [mode, setMode] = useState<DictationMode>(() =>
+    localStorage.getItem(DICTATION_MODE_KEY) === "semantic" ? "semantic" : "words"
+  );
+  const semanticMode = mode === "semantic";
+  const semantic = useSemanticDictation(channelId, videoId, semanticMode && !isLoadingTranscript);
+  const semanticSession = semantic.session;
+  const semanticAnswers = new Map((semanticSession?.answers ?? []).map((a) => [a.index, a]));
+  const [isSemanticSummaryOpen, setIsSemanticSummaryOpen] = useState(false);
+  // Answered on this visit: finishing opens the summary, reopening a finished video doesn't
+  const semanticAnsweredRef = useRef(false);
+  const semanticSummaryAvailable =
+    !!semanticSession && semanticSession.answers.length >= semanticSession.summaryFrom;
+  const semanticLocked = semanticMode && !!semanticSession && !semanticSession.quota.canProceed;
+  // The sentences answered in the current mode
+  const isAnswered = (index: number) =>
+    semanticMode ? semanticAnswers.has(index) : revealedSentences.includes(index);
+  const changeMode = (next: DictationMode) => {
+    setMode(next);
+    localStorage.setItem(DICTATION_MODE_KEY, next);
+    setUserInput("");
+  };
 
   // 更新播放器选项
   const youtubeOpts = {
@@ -825,7 +866,14 @@ const VideoMain: React.ForwardRefRenderFunction<
     index = currentSentenceIndex,
     clearInput = true
   ) => {
-    if (text.trim() !== "") {
+    if (text.trim() !== "" && semanticMode) {
+      // A voice answer sent while still speaking is stored once its final transcript arrives, so
+      // the AI scores what was said rather than half of it
+      if (voiceSubmitRef.current?.index !== index) semantic.submit(index, text);
+      semanticAnsweredRef.current = true;
+      // Practice time is still saved with the word-by-word progress (whose answers stay as they were)
+      setHasUnsavedChanges(true);
+    } else if (text.trim() !== "") {
       setTranscript((prevTranscript) => {
         const newTranscript = [...prevTranscript];
         newTranscript[index] = {
@@ -870,6 +918,8 @@ const VideoMain: React.ForwardRefRenderFunction<
   };
 
   const revealCurrentSentence = () => {
+    // A semantic answer must not give away the subtitle in word-by-word mode
+    if (semanticMode) return;
     setRevealedSentences((prev) =>
       prev.includes(currentSentenceIndex) ? prev : [...prev, currentSentenceIndex]
     );
@@ -889,6 +939,10 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // Only the sentences whose answer was checked count, as for the missed words
   const openSummary = () => {
+    if (semanticMode) {
+      if (semanticSummaryAvailable) setIsSemanticSummaryOpen(true);
+      return;
+    }
     setSummaryAnalysis(
       analyzeDictation(
         transcript.map((item, index) => (revealedSentences.includes(index) ? item : { ...item, userInput: "" }))
@@ -1047,9 +1101,35 @@ const VideoMain: React.ForwardRefRenderFunction<
     setMissedWords((prev) => prev.filter((w) => w !== word));
   };
 
+  const semanticSummaryViewed =
+    !!semanticSession?.summary?.content && semanticSession.summary.scored === semanticSession.answers.length;
+  const summaryAvailable = semanticMode ? semanticSummaryAvailable : overallCompletion >= SUMMARY_FROM_COMPLETION;
+  const summaryWasViewed = semanticMode ? semanticSummaryViewed : summaryViewed;
   useEffect(() => {
-    onSummaryStateChange?.({ available: overallCompletion >= SUMMARY_FROM_COMPLETION, viewed: summaryViewed });
-  }, [overallCompletion, summaryViewed, onSummaryStateChange]);
+    onSummaryStateChange?.({ available: summaryAvailable, viewed: summaryWasViewed });
+  }, [summaryAvailable, summaryWasViewed, onSummaryStateChange]);
+
+  // Every sentence retold: the summary opens by itself, once
+  const semanticDoneRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!semanticMode || !semanticSession || semanticSession.total === 0) return;
+    const key = `${channelId}:${videoId}`;
+    const done = semanticSession.answers.length >= semanticSession.total;
+    if (!done) {
+      if (semanticDoneRef.current === key) semanticDoneRef.current = null;
+      return;
+    }
+    if (semanticDoneRef.current === null && semanticAnsweredRef.current) {
+      semanticDoneRef.current = key;
+      setIsSemanticSummaryOpen(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [semanticMode, semanticSession?.answers.length, semanticSession?.total]);
+  useEffect(() => {
+    setIsSemanticSummaryOpen(false);
+    semanticDoneRef.current = null;
+    semanticAnsweredRef.current = false;
+  }, [channelId, videoId]);
 
   useImperativeHandle(ref, () => ({
     openSummary: () => openSummaryRef.current(),
@@ -1198,6 +1278,10 @@ const VideoMain: React.ForwardRefRenderFunction<
         playPreviousSentence();
         break;
       case "next":
+        if (semanticLocked) {
+          semanticLockedWarning();
+          break;
+        }
         if (voiceActiveRef.current) {
           sendVoiceRef.current();
           break;
@@ -1322,7 +1406,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   const joinVoiceText = (base: string, text: string) =>
     base && text ? `${base} ${text}` : base || text;
   const voice = useVoiceInput({
-    language: detectLanguage(transcript[currentSentenceIndex]?.transcript || ""),
+    language: semanticMode ? "auto" : detectLanguage(transcript[currentSentenceIndex]?.transcript || ""),
     onText: (text, final) => {
       const submitted = voiceSubmitRef.current;
       if (!final) {
@@ -1363,8 +1447,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   // Sentences played to the end at least once: answering by voice needs the sentence heard first
   const [heardSentences, setHeardSentences] = useState<Set<number>>(() => new Set());
   useEffect(() => setHeardSentences(new Set()), [channelId, videoId]);
-  const micReady =
-    heardSentences.has(currentSentenceIndex) || revealedSentences.includes(currentSentenceIndex);
+  const micReady = heardSentences.has(currentSentenceIndex) || isAnswered(currentSentenceIndex);
 
   const toggleVoiceInput = () => {
     lastActivityRef.current = Date.now();
@@ -1426,7 +1509,11 @@ const VideoMain: React.ForwardRefRenderFunction<
   const sendVoiceRef = useRef(sendVoiceAnswer);
   sendVoiceRef.current = sendVoiceAnswer;
 
+  const semanticLockedWarning = () =>
+    message.warning(t("semanticQuotaUsed", { limit: semanticSession?.quota.limit ?? 0 }));
+
   const submitAnswer = () => {
+    if (semanticLocked) return semanticLockedWarning();
     if (voiceActive) return sendVoiceAnswer();
     if (!userInput.trim()) return;
     lastActivityRef.current = Date.now();
@@ -1493,14 +1580,14 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // From half way through the user can stop and see the summary; at 100% it opens by itself
   const summaryButton = (className = "") =>
-    overallCompletion >= SUMMARY_FROM_COMPLETION ? (
+    summaryAvailable ? (
       <button
         type="button"
         onClick={openSummary}
         className={`glass-btn glass-btn-accent !px-3 !py-1.5 !text-xs gap-1.5 whitespace-nowrap ${className}`}
       >
         <CheckCircleOutlined />
-        {summaryViewed ? t("viewSummary") : t("finishAndSummarize")}
+        {summaryWasViewed ? t("viewSummary") : t("finishAndSummarize")}
       </button>
     ) : null;
 
@@ -1513,6 +1600,14 @@ const VideoMain: React.ForwardRefRenderFunction<
           channelId={channelId}
           videoId={videoId}
           analysis={summaryAnalysis}
+        />
+      )}
+      {semanticMode && semanticSession && (
+        <SemanticSummaryModal
+          open={isSemanticSummaryOpen}
+          onClose={() => setIsSemanticSummaryOpen(false)}
+          session={semanticSession}
+          onRequest={semantic.requestSummary}
         />
       )}
       <style>
@@ -1640,6 +1735,46 @@ const VideoMain: React.ForwardRefRenderFunction<
               </div>
             </div>
             <div className="w-full max-w-xl flex-shrink-0 space-y-3">
+              <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+                <div className="glass inline-flex rounded-full p-0.5" role="radiogroup">
+                  {(["words", "semantic"] as const).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={mode === key}
+                      onClick={() => changeMode(key)}
+                      title={t(`dictationMode_${key}Hint`)}
+                      className={`px-3 py-1 rounded-full transition-colors ${
+                        mode === key
+                          ? "bg-blue-500 text-white shadow-sm"
+                          : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                      }`}
+                    >
+                      {t(`dictationMode_${key}`)}
+                    </button>
+                  ))}
+                </div>
+                {semanticMode && semanticSession && !semanticSession.quota.videoUnlocked && semanticSession.quota.limit <= 10 && (
+                  <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
+                    <QuotaDots used={semanticSession.quota.used} limit={semanticSession.quota.limit} />
+                    {semanticSession.quota.canProceed
+                      ? t("semanticTrialLeft", {
+                          left: Math.max(0, semanticSession.quota.limit - semanticSession.quota.used),
+                          limit: semanticSession.quota.limit,
+                        })
+                      : t("semanticQuotaUsed", { limit: semanticSession.quota.limit })}
+                    <UpgradeLink label={t("upgradeShort")} />
+                  </span>
+                )}
+              </div>
+              {semanticMode && (
+                <p className="text-center text-xs text-gray-500 dark:text-gray-400">
+                  {semanticLocked && semanticSession?.quota.limit && semanticSession.quota.limit > 10
+                    ? t("semanticQuotaUsed", { limit: semanticSession.quota.limit })
+                    : t("semanticIntro", { batch: semanticSession?.batch ?? 5 })}
+                </p>
+              )}
               <div className="flex justify-center space-x-4">
                 <button
                   onClick={() => {
@@ -1707,6 +1842,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                 micReady={micReady}
                 onCancel={cancelVoice}
                 onSubmit={submitAnswer}
+                placeholder={semanticMode ? t("semanticPlaceholder") : undefined}
               />
             </div>
           </div>
@@ -1721,11 +1857,22 @@ const VideoMain: React.ForwardRefRenderFunction<
               <>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex-grow mr-4">
-                    <DualProgressBar
-                      completionPercentage={overallCompletion}
-                      accuracyPercentage={overallAccuracy}
-                      isCompleted={isCompleted}
-                    />
+                    {semanticMode ? (
+                      <DualProgressBar
+                        completionPercentage={
+                          semanticSession?.total ? (semanticSession.answers.length / semanticSession.total) * 100 : 0
+                        }
+                        accuracyPercentage={semanticAverage(semanticSession)}
+                        isCompleted={!!semanticSession?.total && semanticSession.answers.length >= semanticSession.total}
+                        accuracyLabel={t("semanticMeaningScore")}
+                      />
+                    ) : (
+                      <DualProgressBar
+                        completionPercentage={overallCompletion}
+                        accuracyPercentage={overallAccuracy}
+                        isCompleted={isCompleted}
+                      />
+                    )}
                   </div>
                   <Timer
                     time={totalTime}
@@ -1743,14 +1890,24 @@ const VideoMain: React.ForwardRefRenderFunction<
                         <div
                           key={index}
                           className={`subtitle-item ${
-                            revealedSentences.includes(index) ? "revealed" : ""
+                            isAnswered(index) ? "revealed" : ""
                           } ${
-                            !revealedSentences.includes(index) ? "blurred" : ""
+                            !isAnswered(index) ? "blurred" : ""
                           } ${index === currentSentenceIndex ? "current" : ""}`}
                         >
                           <div className="flex justify-between items-start p-2">
                             <div className="flex-1 mr-4">
-                              {revealedSentences.includes(index) ? (
+                              {semanticMode ? (
+                                semanticAnswers.has(index) ? (
+                                  <SemanticSentenceBody
+                                    original={item.transcript}
+                                    answer={semanticAnswers.get(index)!}
+                                    waiting={!!semanticSession && semanticPending(semanticSession) < semanticSession.batch}
+                                  />
+                                ) : (
+                                  <p className="text-gray-800 dark:text-gray-200">{item.transcript}</p>
+                                )
+                              ) : revealedSentences.includes(index) ? (
                                 <>
                                   <p className="flex flex-wrap gap-1 text-gray-800 dark:text-gray-200 mb-2">
                                     {compareInputWithTranscript(
@@ -1788,7 +1945,25 @@ const VideoMain: React.ForwardRefRenderFunction<
                                 </p>
                               )}
                             </div>
-                            {revealedSentences.includes(index) && (
+                            {semanticMode && semanticAnswers.has(index) && (
+                              <div className="flex-shrink-0 flex items-center gap-1 p-1 rounded-full bg-gray-900/[0.04] dark:bg-white/[0.06]">
+                                <SemanticScore answer={semanticAnswers.get(index)!} />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    lastActivityRef.current = Date.now();
+                                    stopCurrentSentence();
+                                    setCurrentSentenceIndex(index);
+                                    playSentence(transcript[index]);
+                                  }}
+                                  title={t("playThisSentence")}
+                                  className="w-7 h-7 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-400/20 transition-colors"
+                                >
+                                  <PlayCircleOutlined />
+                                </button>
+                              </div>
+                            )}
+                            {!semanticMode && revealedSentences.includes(index) && (
                               // One compact row: the sentence's score, replay, and the AI analysis
                               <div className="flex-shrink-0 flex items-center gap-1 p-1 rounded-full bg-gray-900/[0.04] dark:bg-white/[0.06]">
                                 <ScoreChip

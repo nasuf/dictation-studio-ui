@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { message } from "antd";
+import { useTranslation } from "react-i18next";
+import { api } from "@/api/api";
+import { SemanticSession } from "@/utils/type";
+
+// While a batch is being scored or the summary written (about ten seconds each), check again this often
+const POLL_MS = 2000;
+
+// The user's semantic dictation of a video: their retellings with the AI scores, and the overall
+// summary. Retellings are stored as they are sent; the server scores them five at a time in the
+// background, so this polls while a batch or the summary is being worked on.
+export function useSemanticDictation(channelId?: string, videoId?: string, enabled = true) {
+  const { t } = useTranslation();
+  const [session, setSession] = useState<SemanticSession | null>(null);
+  const [loading, setLoading] = useState(false);
+  const keyRef = useRef("");
+
+  const load = useCallback(() => {
+    if (!channelId || !videoId) return Promise.resolve();
+    const key = `${channelId}:${videoId}`;
+    return api
+      .getSemanticSession(channelId, videoId)
+      .then((response) => keyRef.current === key && setSession(response.data))
+      .catch(() => undefined);
+  }, [channelId, videoId]);
+
+  useEffect(() => {
+    setSession(null);
+    keyRef.current = `${channelId}:${videoId}`;
+    if (!channelId || !videoId || !enabled) return;
+    setLoading(true);
+    load().finally(() => setLoading(false));
+  }, [channelId, videoId, enabled, load]);
+
+  const busy = !!session && (session.answers.some((a) => a.scoring) || session.summary?.status === "generating");
+  useEffect(() => {
+    if (!busy || !enabled) return;
+    const timer = setInterval(load, POLL_MS);
+    return () => clearInterval(timer);
+  }, [busy, enabled, load]);
+
+  const failed = (error: any) => {
+    const data = error?.response?.data;
+    if (error?.response?.status === 403 && data?.quota) {
+      setSession((prev) => (prev ? { ...prev, quota: { ...prev.quota, ...data.quota } } : prev));
+      message.warning(t("semanticQuotaUsed", { limit: data.quota.limit }));
+    } else if (error?.response?.status === 400 && /too many times/.test(data?.error ?? "")) {
+      message.warning(t("semanticTooManyAttempts", { max: session?.maxAttempts ?? 3 }));
+    } else {
+      message.error(t("semanticSaveFailed"));
+    }
+  };
+
+  // Shown straight away, waiting for its score; the server's copy replaces it
+  const submit = (index: number, retelling: string) => {
+    if (!channelId || !videoId || !retelling.trim()) return;
+    const previous = session;
+    setSession((prev) => {
+      if (!prev) return prev;
+      const kept = prev.answers.filter((a) => a.index !== index);
+      const old = prev.answers.find((a) => a.index === index);
+      const same = old?.retelling === retelling.trim();
+      const answer = same
+        ? old!
+        : { index, retelling: retelling.trim(), attempts: (old?.attempts ?? 0) + 1, result: null, scoring: false };
+      return { ...prev, answers: [...kept, answer].sort((a, b) => a.index - b.index) };
+    });
+    api
+      .saveSemanticAnswer(channelId, videoId, index, retelling)
+      .then((response) => setSession(response.data))
+      .catch((error) => {
+        setSession(previous);
+        failed(error);
+      });
+  };
+
+  const requestSummary = () => {
+    if (!channelId || !videoId) return;
+    setSession((prev) =>
+      prev ? { ...prev, summary: { content: null, scored: 0, ...prev.summary, status: "generating" } } : prev
+    );
+    api
+      .requestSemanticSummary(channelId, videoId)
+      .then((response) => setSession(response.data))
+      .catch((error) => {
+        load();
+        failed(error);
+      });
+  };
+
+  return { session, loading, submit, requestSummary };
+}

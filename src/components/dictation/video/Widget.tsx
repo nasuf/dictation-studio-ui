@@ -505,7 +505,9 @@ export const DualProgressBar: React.FC<{
   completionPercentage: number;
   accuracyPercentage: number;
   isCompleted: boolean;
-}> = ({ completionPercentage, accuracyPercentage, isCompleted }) => {
+  // In place of "accuracy" (semantic dictation shows its meaning score)
+  accuracyLabel?: string;
+}> = ({ completionPercentage, accuracyPercentage, isCompleted, accuracyLabel }) => {
   const { t } = useTranslation();
 
   // The accuracy bar covers the share of the dictation answered correctly
@@ -525,7 +527,7 @@ export const DualProgressBar: React.FC<{
           <span className="tabular-nums font-semibold text-gray-800 dark:text-gray-100">
             {Math.round(accuracyPercentage)}%
           </span>
-          {t("accuracyRate")}
+          {accuracyLabel ?? t("accuracyRate")}
           <span className="glass-progress-dot glass-progress-dot-accuracy" />
         </span>
       </div>

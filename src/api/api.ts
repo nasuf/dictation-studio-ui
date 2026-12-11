@@ -297,6 +297,13 @@ export const api = {
     }
   ) => axiosInstance.post(`/ai/dictation-summary/${channelId}/${videoId}`, body),
   getDictationSummaryQuota: () => axiosInstance.get("/ai/dictation-summary-quota"),
+  // Semantic dictation: retellings scored by meaning, five at a time, and the overall summary
+  getSemanticSession: (channelId: string, videoId: string) =>
+    axiosInstance.get(`/ai/semantic/${channelId}/${videoId}`),
+  saveSemanticAnswer: (channelId: string, videoId: string, index: number, retelling: string) =>
+    axiosInstance.post(`/ai/semantic/${channelId}/${videoId}/answers`, { index, retelling }),
+  requestSemanticSummary: (channelId: string, videoId: string) =>
+    axiosInstance.post(`/ai/semantic/${channelId}/${videoId}/summary`),
   // Videos to dictate next: easier, same and harder (or similar when the video isn't graded)
   getVideoRecommendations: (channelId: string, videoId: string) =>
     axiosInstance.get(`/service/recommendations/${channelId}/${videoId}`),
