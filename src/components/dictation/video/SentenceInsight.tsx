@@ -187,7 +187,11 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
                   {original}
                 </p>
               )}
-              {diagnosis && <DiagnosisBlock diagnosis={diagnosis} sentence={sentence} />}
+              {diagnosis && (locked || !sentence) && (
+                <div className="mb-3">
+                  <DiagnosisBlock diagnosis={diagnosis} sentence={null} />
+                </div>
+              )}
               {locked ? (
                 <div className="space-y-3">
                   <p className="leading-relaxed text-gray-600 dark:text-gray-400">
@@ -211,8 +215,16 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
                 >
                   {showTranslation && (
                     <motion.p variants={item} className="leading-relaxed text-gray-700 dark:text-gray-300">
+                      <span className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-0.5">
+                        {t("sentenceMeaningLabel")}
+                      </span>
                       {sentence.translation}
                     </motion.p>
+                  )}
+                  {diagnosis && (
+                    <motion.div variants={item}>
+                      <DiagnosisBlock diagnosis={diagnosis} sentence={sentence} />
+                    </motion.div>
                   )}
                   {sentence.words.map((w) => (
                     <motion.div
@@ -283,7 +295,7 @@ const DiagnosisBlock: React.FC<{ diagnosis: SentenceDiagnosis; sentence: Sentenc
   };
   const perfect = diagnosis.score >= 100;
   return (
-    <div className="mb-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-900/40 px-2.5 py-2 text-sm">
+    <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-900/40 px-2.5 py-2 text-sm">
       <div className="flex items-center justify-between mb-1">
         <span className="font-medium text-gray-800 dark:text-gray-200">{t("sentenceDiagnosisTitle")}</span>
         <span className={perfect ? "text-green-600 dark:text-green-400" : "text-orange-600 dark:text-orange-400"}>
