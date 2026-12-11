@@ -1,4 +1,4 @@
-// Microphone capture for shadowing: 16 kHz mono PCM16 little-endian chunks of about 100 ms.
+// Microphone capture for voice input: 16 kHz mono PCM16 little-endian chunks of about 100 ms.
 
 const TARGET_RATE = 16000;
 const CHUNK_SAMPLES = TARGET_RATE / 10;
@@ -47,10 +47,35 @@ export interface Microphone {
   stop: () => void;
 }
 
-export async function startMicrophone(onChunk: (pcm: ArrayBuffer) => void): Promise<Microphone> {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+// The input device picked by the user (MicDevicePicker), or none for the system default
+const DEVICE_KEY = "voiceInputDevice";
+export const getMicrophoneDevice = () => localStorage.getItem(DEVICE_KEY) || "";
+export const setMicrophoneDevice = (deviceId: string) =>
+  deviceId ? localStorage.setItem(DEVICE_KEY, deviceId) : localStorage.removeItem(DEVICE_KEY);
+
+const openStream = (deviceId: string) =>
+  navigator.mediaDevices.getUserMedia({
+    audio: {
+      channelCount: 1,
+      echoCancellation: true,
+      noiseSuppression: true,
+      ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+    },
   });
+
+// The picked device, or the system default when it is gone (an iPhone that disconnected)
+const openPickedStream = async () => {
+  const deviceId = getMicrophoneDevice();
+  try {
+    return await openStream(deviceId);
+  } catch (e: any) {
+    if (!deviceId || (e?.name !== "OverconstrainedError" && e?.name !== "NotFoundError")) throw e;
+    return openStream("");
+  }
+};
+
+export async function startMicrophone(onChunk: (pcm: ArrayBuffer) => void): Promise<Microphone> {
+  const stream = await openPickedStream();
   const context = new AudioContext();
   const url = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: "application/javascript" }));
   try {

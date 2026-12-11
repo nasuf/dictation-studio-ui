@@ -6,6 +6,7 @@ import { ShortcutKeys } from "@/utils/type";
 import { AUTO_SILENCE_MS, VoiceInputQuota, VoiceInputStatus } from "@/hooks/useVoiceInput";
 import { keyCodeToDisplayName } from "@/utils/shortcutKeys";
 import { QuotaDots, UpgradeLink } from "./InsightsPanel";
+import MicDevicePicker from "./MicDevicePicker";
 
 const AUTO_INTRO_KEY = "voiceInputAutoIntroSeen";
 const MAX_ANSWER_S = 30;
@@ -277,6 +278,8 @@ const AnswerComposer: React.FC<Props> = ({
               <AudioOutlined className="relative text-base" />
             )}
           </button>
+          {/* Which microphone to record from; changed between answers, not during one */}
+          <MicDevicePicker disabled={active} />
 
           <div className="flex-1 min-w-0 flex items-center gap-3">
             {voice.status === "recording" ? (
