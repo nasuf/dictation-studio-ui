@@ -271,8 +271,10 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
 
 const bareWord = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu, "");
 
-// The user's own answer to this sentence: its wrong words sorted into the summary's weak points,
-// each with the AI's meaning when the analysis explains it. Worked out from the answer, no AI.
+// The user's own answer to this sentence: how many words were left out or written wrong, each one in
+// sentence order with what was written and the weak point it shows (and the AI's meaning when the
+// analysis explains it), then one tip for the weak point that came up most. Worked out from the
+// answer, no AI.
 const DiagnosisBlock: React.FC<{ diagnosis: SentenceDiagnosis; sentence: SentenceInsight | null }> = ({
   diagnosis,
   sentence,
@@ -280,46 +282,67 @@ const DiagnosisBlock: React.FC<{ diagnosis: SentenceDiagnosis; sentence: Sentenc
   const { t } = useTranslation();
   const meaningOf = (word: string) =>
     sentence?.words.find((w) => bareWord(w.word) === word || (w.lemma && bareWord(w.lemma) === word))?.meaning;
-  const chip = (word: string) => {
-    const meaning = meaningOf(word);
-    return (
-      <span
-        key={word}
-        title={meaning}
-        className="inline-block rounded px-1.5 py-0.5 bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300"
-      >
-        {word}
-        {meaning && <span className="ml-1 text-gray-500 dark:text-gray-400">{meaning}</span>}
-      </span>
-    );
-  };
   const perfect = diagnosis.score >= 100;
+  const missed = diagnosis.words.filter((w) => w.missed).length;
+  const wrong = diagnosis.words.length - missed;
+  const tally = new Map<string, number>();
+  diagnosis.words.forEach((w) => w.key && tally.set(w.key, (tally.get(w.key) ?? 0) + 1));
+  const top = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   return (
     <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-900/40 px-2.5 py-2 text-sm">
-      <div className="flex items-center justify-between mb-1">
+      <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-gray-800 dark:text-gray-200">{t("sentenceDiagnosisTitle")}</span>
         <span className={perfect ? "text-green-600 dark:text-green-400" : "text-orange-600 dark:text-orange-400"}>
           {diagnosis.score}%
         </span>
       </div>
       {perfect ? (
-        <p className="text-gray-600 dark:text-gray-400">{t("sentenceDiagnosisPerfect")}</p>
+        <p className="mt-1 text-gray-600 dark:text-gray-400">{t("sentenceDiagnosisPerfect")}</p>
       ) : (
-        <div className="space-y-1.5">
-          {diagnosis.weakPoints.map((point) => (
-            <div key={point.key}>
-              <span className="text-gray-800 dark:text-gray-200">{t(`weakPoint_${point.key}`)}</span>
-              <span className="ml-1.5 text-xs text-gray-500 dark:text-gray-400">{t(`weakPointHint_${point.key}`)}</span>
-              {point.words.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{point.words.map(chip)}</div>}
-            </div>
-          ))}
-          {diagnosis.other.length > 0 && (
-            <div>
-              <span className="text-gray-800 dark:text-gray-200">{t("sentenceDiagnosisOther")}</span>
-              <div className="mt-1 flex flex-wrap gap-1">{diagnosis.other.map(chip)}</div>
+        <>
+          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+            {[
+              missed > 0 && t("sentenceDiagnosisMissedCount", { count: missed }),
+              wrong > 0 && t("sentenceDiagnosisWrongCount", { count: wrong }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          <ul className="mt-1.5 space-y-1">
+            {diagnosis.words.map((w, i) => {
+              const meaning = meaningOf(w.word);
+              return (
+                <li key={`${w.word}-${i}`} className="flex items-baseline gap-1.5 flex-wrap">
+                  <span
+                    className={`shrink-0 rounded px-1 text-xs ${
+                      w.missed
+                        ? "bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-300"
+                        : "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                    }`}
+                  >
+                    {t(w.missed ? "sentenceDiagnosisMissedTag" : "sentenceDiagnosisWrongTag")}
+                  </span>
+                  <span className="font-medium text-gray-900 dark:text-gray-100">{w.word}</span>
+                  {!w.missed && w.typed && (
+                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                      {t("sentenceDiagnosisTypedAs", { typed: w.typed })}
+                    </span>
+                  )}
+                  {meaning && <span className="text-xs text-gray-500 dark:text-gray-400">{meaning}</span>}
+                  {w.key && (
+                    <span className="ml-auto text-xs text-gray-400 dark:text-gray-500">{t(`weakPoint_${w.key}`)}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {(top || diagnosis.fast) && (
+            <div className="mt-2 pt-1.5 border-t border-gray-100 dark:border-gray-800 space-y-0.5 text-xs text-gray-600 dark:text-gray-400">
+              {top && <p>💡 {t(`sentenceTip_${top}`)}</p>}
+              {diagnosis.fast && <p>💡 {t("sentenceTip_fastSentences")}</p>}
             </div>
           )}
-        </div>
+        </>
       )}
     </div>
   );

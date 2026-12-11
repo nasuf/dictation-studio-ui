@@ -55,32 +55,34 @@ test("nothing answered", () => {
   assert.deepEqual(analyzeDictation([]), { answered: 0, accuracy: 0, weakPoints: [], wrong: [] });
 });
 
-test("one sentence's diagnosis groups its wrong words by weak point", () => {
+test("one sentence's diagnosis lists its wrong words in order, left out or written wrong", () => {
   const diagnosis = diagnoseSentence(sentence("They walked to the store yesterday.", "They walk store yesterday."))!;
   assert.equal(diagnosis.score < 100, true);
-  assert.deepEqual(
-    Object.fromEntries(diagnosis.weakPoints.map((w) => [w.key, w.words])),
-    { functionWords: ["to", "the"], wordEndings: ["walked"] }
-  );
-  // Most words first
-  assert.equal(diagnosis.weakPoints[0].key, "functionWords");
-  assert.deepEqual(diagnosis.other, []);
+  assert.deepEqual(diagnosis.words, [
+    { word: "walked", key: "wordEndings", missed: false, typed: "walk" },
+    { word: "to", key: "functionWords", missed: true, typed: undefined },
+    { word: "the", key: "functionWords", missed: true, typed: undefined },
+  ]);
+  assert.equal(diagnosis.fast, false);
 });
 
 test("a sentence's diagnosis agrees with the whole-video analysis", () => {
   const attempts = [
     sentence("It's twenty degrees outside.", "Is degrees outside."),
     sentence("The photosynthesis experiment worked.", "The photosynthesis experimant worked."),
+    sentence("We went to the market and bought some fresh bread.", "We bread.", 2),
   ];
   const whole = counts(analyzeDictation(attempts));
   const summed: Record<string, number> = {};
-  attempts.forEach((a) =>
-    diagnoseSentence(a)!.weakPoints.forEach((w) => (summed[w.key] = (summed[w.key] ?? 0) + w.words.length))
-  );
+  attempts.forEach((a) => {
+    const diagnosis = diagnoseSentence(a)!;
+    diagnosis.words.forEach((w) => w.key && (summed[w.key] = (summed[w.key] ?? 0) + 1));
+    if (diagnosis.fast) summed.fastSentences = (summed.fastSentences ?? 0) + 1;
+  });
   assert.deepEqual(summed, whole);
 });
 
 test("a perfect sentence has nothing to diagnose; a blank one isn't diagnosed", () => {
-  assert.deepEqual(diagnoseSentence(sentence("Hello there.", "hello there")), { score: 100, weakPoints: [], other: [] });
+  assert.deepEqual(diagnoseSentence(sentence("Hello there.", "hello there")), { score: 100, words: [], fast: false });
   assert.equal(diagnoseSentence(sentence("Hello there.", "  ")), null);
 });

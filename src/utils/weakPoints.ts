@@ -84,10 +84,11 @@ const categorize = (word: string, status: GradedToken["status"], typed?: string)
   return null;
 };
 
-// One answered sentence's wrong words, each with its weak point (null when it fits none), and
-// whether the sentence was fast speech the user mostly missed
+// One answered sentence's wrong words in sentence order: each with its weak point (null when it fits
+// none), whether it was left out (or written wrong) and what was written for it; and whether the
+// sentence was fast speech the user mostly missed
 const wrongWords = (grade: Grade, sentence: SentenceAttempt) => {
-  const words: { key: WeakPointKey | null; word: string }[] = [];
+  const words: { key: WeakPointKey | null; word: string; missed: boolean; typed?: string }[] = [];
   // Near words pair up in order between the transcript and the answer
   const nearTyped = grade.originalInputResult.filter((t) => t.status === "near").map((t) => clean(t.word));
   let nearIndex = 0;
@@ -96,7 +97,7 @@ const wrongWords = (grade: Grade, sentence: SentenceAttempt) => {
     const word = clean(token.word);
     if (!word) continue;
     const typedWord = token.status === "near" ? nearTyped[nearIndex++] : undefined;
-    words.push({ key: categorize(word, token.status, typedWord), word });
+    words.push({ key: categorize(word, token.status, typedWord), word, missed: token.status !== "near", typed: typedWord });
   }
   const size = sentence.transcript.split(/\s+/).filter(Boolean).length;
   const seconds = sentence.end - sentence.start;
@@ -107,38 +108,21 @@ const wrongWords = (grade: Grade, sentence: SentenceAttempt) => {
 export interface SentenceDiagnosis {
   // 0–100
   score: number;
-  // The weak points in this sentence, with its words, most words first
-  weakPoints: { key: WeakPointKey; words: string[] }[];
-  // Wrong words that fit no weak point
-  other: string[];
+  // The wrong words in sentence order: left out, or written as typed; key is the weak point it shows
+  words: { word: string; key: WeakPointKey | null; missed: boolean; typed?: string }[];
+  // Spoken fast, and mostly missed
+  fast: boolean;
 }
 
-// What one answered sentence says about the listener, sorted like the whole-video summary; null
-// when nothing was typed
+// What one answered sentence says about the listener, with the whole-video summary's weak points;
+// null when nothing was typed
 export const diagnoseSentence = (sentence: SentenceAttempt): SentenceDiagnosis | null => {
   const typed = sentence.userInput?.trim();
   if (!typed) return null;
   const grade = gradeAnswer(typed, sentence.transcript);
   const score = Math.round(grade.completionPercentage);
-  if (grade.completionPercentage >= WRONG_BELOW) return { score, weakPoints: [], other: [] };
-  const { words, fast } = wrongWords(grade, sentence);
-  const byKey = new Map<WeakPointKey, string[]>();
-  const other: string[] = [];
-  for (const { key, word } of words) {
-    if (!key) {
-      if (!other.includes(word)) other.push(word);
-      continue;
-    }
-    const list = byKey.get(key) ?? [];
-    if (!list.includes(word)) list.push(word);
-    byKey.set(key, list);
-  }
-  if (fast) byKey.set("fastSentences", []);
-  return {
-    score,
-    weakPoints: [...byKey.entries()].map(([key, list]) => ({ key, words: list })).sort((a, b) => b.words.length - a.words.length),
-    other,
-  };
+  if (grade.completionPercentage >= WRONG_BELOW) return { score, words: [], fast: false };
+  return { score, ...wrongWords(grade, sentence) };
 };
 
 export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysis => {
