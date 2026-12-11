@@ -4782,6 +4782,17 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   box-shadow: var(--lg-inner), var(--lg-drop);
 }
 
+/* A group's heading (e.g. "Microphone" over the input devices): small and muted, readable in dark mode */
+.rail-dropdown .ant-dropdown-menu-item-group-title {
+  padding: 6px 12px 4px !important;
+  font-size: 12px;
+  color: #737373 !important;
+}
+
+.dark .rail-dropdown .ant-dropdown-menu-item-group-title {
+  color: #a3a3a3 !important;
+}
+
 .rail-dropdown .ant-dropdown-menu-item-danger:hover {
   color: #dc2626 !important;
 }
