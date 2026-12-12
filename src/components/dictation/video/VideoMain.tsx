@@ -169,7 +169,17 @@ const VideoMain: React.ForwardRefRenderFunction<
   const [transcript, setTranscript] = useState<TranscriptItem[]>([]);
   const [isLoadingTranscript, setIsLoadingTranscript] = useState(true);
   const [videoTitle, setVideoTitle] = useState("");
-  const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0);
+  // Word by word (graded against the subtitles) or semantic (retold in the learner's words, scored by
+  // the AI). Each mode keeps its own sentence, so switching never moves the other one: five
+  // sentences answered one way leave the other on the sixth.
+  const [mode, setMode] = useState<DictationMode>(() =>
+    localStorage.getItem(DICTATION_MODE_KEY) === "semantic" ? "semantic" : "words"
+  );
+  const semanticMode = mode === "semantic";
+  const [wordsSentenceIndex, setWordsSentenceIndex] = useState(0);
+  const [semanticSentenceIndex, setSemanticSentenceIndex] = useState(0);
+  const currentSentenceIndex = semanticMode ? semanticSentenceIndex : wordsSentenceIndex;
+  const setCurrentSentenceIndex = semanticMode ? setSemanticSentenceIndex : setWordsSentenceIndex;
   const [revealedSentences, setRevealedSentences] = useState<number[]>([]);
   // The vocabulary modal reads these through the ref, outside of React's render
   const revealedSentencesRef = useRef<number[]>([]);
@@ -244,12 +254,6 @@ const VideoMain: React.ForwardRefRenderFunction<
   const desktopRightRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
-  // Semantic dictation keeps its own answers and scores on the server, apart from the word-by-word
-  // progress, so switching modes never mixes the two
-  const [mode, setMode] = useState<DictationMode>(() =>
-    localStorage.getItem(DICTATION_MODE_KEY) === "semantic" ? "semantic" : "words"
-  );
-  const semanticMode = mode === "semantic";
   const semantic = useSemanticDictation(channelId, videoId, semanticMode && !isLoadingTranscript);
   const semanticSession = semantic.session;
   const semanticAnswers = new Map((semanticSession?.answers ?? []).map((a) => [a.index, a]));
@@ -262,11 +266,34 @@ const VideoMain: React.ForwardRefRenderFunction<
   // The sentences answered in the current mode
   const isAnswered = (index: number) =>
     semanticMode ? semanticAnswers.has(index) : revealedSentences.includes(index);
+  // Switching mode leaves the other one exactly where it was: its own sentence, answers and
+  // scores. Playback stops, and the player moves to where the chosen mode left off.
   const changeMode = (next: DictationMode) => {
+    if (next === mode) return;
+    autoAnswerRef.current = null;
+    voiceSubmitRef.current = null;
+    voice.cancel();
+    stopCurrentSentence();
     setMode(next);
     localStorage.setItem(DICTATION_MODE_KEY, next);
     setUserInput("");
+    const index = next === "semantic" ? semanticSentenceIndex : wordsSentenceIndex;
+    if (transcript[index]) playerRef.current?.seekTo(transcript[index].start, true);
   };
+
+  // Semantic dictation resumes at the first sentence not retold yet, once its answers are in
+  const semanticSeatedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!semanticMode || !semanticSession || isLoadingTranscript || transcript.length === 0) return;
+    const key = `${channelId}:${videoId}`;
+    if (semanticSeatedRef.current === key) return;
+    semanticSeatedRef.current = key;
+    const answered = new Set(semanticSession.answers.map((a) => a.index));
+    const next = transcript.findIndex((_, index) => !answered.has(index));
+    const index = next === -1 ? transcript.length - 1 : next;
+    setSemanticSentenceIndex(index);
+    playerRef.current?.seekTo(transcript[index].start, true);
+  }, [semanticMode, semanticSession, isLoadingTranscript, transcript, channelId, videoId]);
 
   // 更新播放器选项
   const youtubeOpts = {
@@ -450,19 +477,21 @@ const VideoMain: React.ForwardRefRenderFunction<
             transcriptResponse.data.transcript
           );
         } else {
-          // New video, not yet counted in quota - reset all relevant states
-          setCurrentSentenceIndex(0);
+          // New video, not yet counted in quota - reset all relevant states (the saved progress is
+          // word-by-word only, so is the position it leaves)
+          setWordsSentenceIndex(0);
           setRevealedSentences([]);
           setUserInput("");
           setOverallCompletion(0);
           setOverallAccuracy(0);
           dispatch(setIsDictationStarted(false));
         }
-      } catch (error: any) {
+      } catch (error) {
         if (cancelled) return;
         // The server checks the quota too, e.g. when it ran out in another tab
-        if (error?.response?.status === 403 && error.response.data?.quota) {
-          const quota: QuotaResponse = error.response.data.quota;
+        const failure = error as { response?: { status?: number; data?: { quota?: QuotaResponse } } };
+        if (failure?.response?.status === 403 && failure.response.data?.quota) {
+          const quota = failure.response.data.quota;
           if (quota.canProceed) backToVideoList();
           else handleQuotaExceeded(quota);
           return;
@@ -510,18 +539,21 @@ const VideoMain: React.ForwardRefRenderFunction<
     populateMissedWords();
   }, [transcript]);
 
-  // Auto-fill user input when navigating to a sentence with existing input
+  // Auto-fill the answer box when moving to a sentence already answered word by word. Semantic
+  // dictation starts empty: what was written there is not what it asks for.
   useEffect(() => {
+    if (semanticMode) return;
     if (transcript.length > 0 && currentSentenceIndex < transcript.length) {
       const currentSentence = transcript[currentSentenceIndex];
       const existingInput = currentSentence.userInput || "";
-      
+
       // Only update userInput if it's different from existing to avoid unnecessary re-renders
       if (existingInput !== userInput) {
         setUserInput(existingInput);
       }
     }
-  }, [currentSentenceIndex, transcript]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSentenceIndex, transcript, semanticMode]);
 
   const restoreUserProgress = (
     progress: ProgressData,
@@ -538,7 +570,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     const lastInputIndex = Math.max(
       ...Object.keys(progress.userInput).map(Number)
     );
-    setCurrentSentenceIndex(lastInputIndex);
+    setWordsSentenceIndex(lastInputIndex);
 
     setRevealedSentences(Object.keys(progress.userInput).map(Number));
 
@@ -583,7 +615,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       setTranscript(transcript.map((item) => ({ ...item, userInput: "" })));
     }
     setRevealedSentences([]);
-    setCurrentSentenceIndex(0);
+    setWordsSentenceIndex(0);
     setOverallCompletion(0);
     setOverallAccuracy(0);
     setIsCompleted(false);
@@ -625,7 +657,8 @@ const VideoMain: React.ForwardRefRenderFunction<
       scrollToCurrentSentence();
     }, 1000);
     return () => clearTimeout(timer);
-  }, [currentSentenceIndex, scrollToCurrentSentence]);
+    // Also on a mode switch: both modes may sit on the same sentence, but the list is drawn afresh
+  }, [currentSentenceIndex, mode, scrollToCurrentSentence]);
 
   const onVideoReady = (event: { target: YouTubePlayer }) => {
     playerRef.current = event.target;
@@ -782,6 +815,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     playSentence,
     autoRepeat,
     stopCurrentSentence,
+    setCurrentSentenceIndex,
   ]);
 
   // Go to a sentence the user picked (from the vocabulary modal) and play just that one sentence,
@@ -819,6 +853,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     playSentence,
     autoRepeat,
     stopCurrentSentence,
+    setCurrentSentenceIndex,
   ]);
 
   const repeatSentence = useCallback(
@@ -1082,7 +1117,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       // 手动保存成功后清除未保存标记
       setHasUnsavedChanges(false);
       if (!silent) message.success(t("progressSaved"));
-    } catch (error) {
+    } catch {
       if (!silent) message.error(t("progressSaveFailed"));
     } finally {
       dispatch(setIsSavingProgress(false));
@@ -1129,6 +1164,9 @@ const VideoMain: React.ForwardRefRenderFunction<
     setIsSemanticSummaryOpen(false);
     semanticDoneRef.current = null;
     semanticAnsweredRef.current = false;
+    // Another video's retellings seat the semantic mode again
+    semanticSeatedRef.current = null;
+    setSemanticSentenceIndex(0);
   }, [channelId, videoId]);
 
   useImperativeHandle(ref, () => ({
