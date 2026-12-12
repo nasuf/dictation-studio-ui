@@ -60,9 +60,32 @@ interface Props {
 }
 
 // A section's label with a hairline running to the edge. It sticks to the top of the scrolling list
-// while its section scrolls by, and the next section's label pushes it off.
-const SectionHeading: React.FC<{ section: Section }> = ({ section }) => {
+// while its section scrolls by, and the next section's label pushes it off. top is minus the list's
+// top padding, so it sticks flush to the edge; once stuck it gets the backdrop that hides the cards
+// sliding under it.
+const SectionHeading: React.FC<{ section: Section; scrollRoot: React.RefObject<HTMLElement> }> = ({
+  section,
+  scrollRoot,
+}) => {
   const { t } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+
+  // Stuck: at (or pushed past) the top edge, so no longer wholly inside the list shrunk by 1px there
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        setStuck(
+          entry.intersectionRatio < 1 && !!entry.rootBounds && entry.boundingClientRect.top <= entry.rootBounds.top
+        ),
+      { root: scrollRoot.current, rootMargin: "-1px 0px 0px 0px", threshold: [1] }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [scrollRoot]);
+
   const [kind, value] = section.key.split(":");
   const first = section.videos[0];
   let label: React.ReactNode;
@@ -94,11 +117,21 @@ const SectionHeading: React.FC<{ section: Section }> = ({ section }) => {
     );
   }
   return (
-    <div className="sticky top-0 z-20 -mx-2 mb-2 flex items-center gap-3 rounded-xl px-2 py-2.5 bg-white/75 dark:bg-gray-900/75 backdrop-blur-md saturate-150">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100 whitespace-nowrap">
+    // Edge to edge of the list (it has no left padding from md up), so the backdrop has no sides
+    <div
+      ref={ref}
+      className="sticky top-[-8px] z-20 -mt-2 mb-2 -mx-5 px-5 md:ml-0 md:pl-0 max-[360px]:-mx-0.5 max-[360px]:px-0.5 pt-[18px] pb-2.5 flex items-center gap-3"
+    >
+      <span
+        aria-hidden
+        className={`library-heading-backdrop pointer-events-none absolute inset-x-0 top-0 -bottom-4 transition-opacity duration-200 ${
+          stuck ? "opacity-100" : "opacity-0"
+        }`}
+      />
+      <h3 className="relative flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100 whitespace-nowrap">
         {label}
       </h3>
-      <span className="flex-1 h-px bg-gradient-to-r from-gray-300/80 to-transparent dark:from-white/15" />
+      <span className="relative flex-1 h-px bg-gradient-to-r from-gray-300/80 to-transparent dark:from-white/15" />
     </div>
   );
 };
@@ -201,7 +234,7 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
         <div className="space-y-8">
           {toSections(sort, videos).map((section) => (
             <section key={section.key}>
-              {sort !== "recent" && <SectionHeading section={section} />}
+              {sort !== "recent" && <SectionHeading section={section} scrollRoot={scrollRoot} />}
               <VideoCardGrid>
                 {section.videos.map((video) => (
                   <VideoCard
