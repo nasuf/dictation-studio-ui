@@ -59,7 +59,8 @@ interface Props {
   scrollRoot: React.RefObject<HTMLElement>;
 }
 
-// A section's label with a hairline running to the edge
+// A section's label with a hairline running to the edge. It sticks to the top of the scrolling list
+// while its section scrolls by, and the next section's label pushes it off.
 const SectionHeading: React.FC<{ section: Section }> = ({ section }) => {
   const { t } = useTranslation();
   const [kind, value] = section.key.split(":");
@@ -93,7 +94,7 @@ const SectionHeading: React.FC<{ section: Section }> = ({ section }) => {
     );
   }
   return (
-    <div className="flex items-center gap-3 mb-4">
+    <div className="sticky top-0 z-20 -mx-2 mb-2 flex items-center gap-3 rounded-xl px-2 py-2.5 bg-white/75 dark:bg-gray-900/75 backdrop-blur-md saturate-150">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100 whitespace-nowrap">
         {label}
       </h3>
