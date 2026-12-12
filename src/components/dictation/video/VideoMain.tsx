@@ -1597,13 +1597,16 @@ const VideoMain: React.ForwardRefRenderFunction<
   insightsRef.current = insights;
   const [sentenceInsight, setSentenceInsight] = useState<SentenceInsightTarget | null>(null);
   const closeSentenceInsight = useCallback(() => setSentenceInsight(null), []);
-  useEffect(() => setSentenceInsight(null), [channelId, videoId]);
+  // The analysis open belongs to the mode it was opened in
+  useEffect(() => setSentenceInsight(null), [channelId, videoId, mode]);
   useEffect(() => {
     setSummaryAnalysis(null);
     setIsSummaryOpen(false);
   }, [channelId, videoId]);
+  // The shared sentence analysis (translation, words, note) on every answered sentence, in either mode:
+  // it was generated once for the video, so semantic dictation shows it at no extra cost
   const sentenceInsightButton = (index: number) =>
-    revealedSentences.includes(index) ? (
+    isAnswered(index) ? (
       <SentenceInsightButton
         insights={insights}
         index={index}
@@ -1997,6 +2000,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                                 >
                                   <PlayCircleOutlined />
                                 </button>
+                                {sentenceInsightButton(index)}
                               </div>
                             )}
                             {!semanticMode && revealedSentences.includes(index) && (
@@ -2042,7 +2046,9 @@ const VideoMain: React.ForwardRefRenderFunction<
         target={sentenceInsight}
         originals={transcript.map((item) => item.transcript)}
         diagnosis={
-          sentenceInsight && revealedSentences.includes(sentenceInsight.index) && transcript[sentenceInsight.index]
+          // The word-by-word check compares the answer with the subtitle word by word: meaningless for a
+          // retelling in the learner's own words
+          !semanticMode && sentenceInsight && revealedSentences.includes(sentenceInsight.index) && transcript[sentenceInsight.index]
             ? diagnoseSentence(transcript[sentenceInsight.index])
             : null
         }

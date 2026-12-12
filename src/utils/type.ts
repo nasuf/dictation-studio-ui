@@ -488,8 +488,9 @@ export interface SemanticResult {
   // 0-100
   score: number;
   feedback: string;
-  // The sentence's meaning points, main idea first
-  points: { text: string; status: SemanticPointStatus }[];
+  // The sentence's meaning points, main idea first. cue (partial and wrong points): the words of the
+  // original behind the lost meaning, as written there
+  points: { text: string; status: SemanticPointStatus; cue?: string }[];
 }
 
 export interface SemanticAnswer {

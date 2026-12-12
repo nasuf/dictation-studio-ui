@@ -2,7 +2,7 @@ import React from "react";
 import { Spin } from "antd";
 import { SparklesIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
-import { SemanticAnswer, SemanticPointStatus } from "@/utils/type";
+import { SemanticAnswer, SemanticPointStatus, SemanticResult } from "@/utils/type";
 import { ScoreChip } from "./Widget";
 
 const POINT_TONE: Record<SemanticPointStatus, string> = {
@@ -21,10 +21,59 @@ const analysisTone = (score: number): string =>
     ? "border-amber-400 bg-amber-50/70 dark:border-amber-500/70 dark:bg-amber-900/20"
     : "border-rose-400 bg-rose-50/70 dark:border-rose-500/70 dark:bg-rose-900/20";
 
+// The words of the original behind a point understood only partly, or misunderstood
+const CUE_TONE: Partial<Record<SemanticPointStatus, string>> = {
+  partial: "bg-amber-100 decoration-amber-500 dark:bg-amber-500/20 dark:decoration-amber-400",
+  wrong: "bg-rose-100 decoration-rose-500 dark:bg-rose-500/25 dark:decoration-rose-400",
+};
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Where each cue sits in the original. The server gives a cue with straight apostrophes and single
+// spaces, so those match any apostrophe and any run of spaces here; overlapping cues keep the first.
+const cueRanges = (original: string, points: SemanticResult["points"]) => {
+  const ranges: { start: number; end: number; status: SemanticPointStatus; text: string }[] = [];
+  points.forEach((point) => {
+    if (!point.cue || !CUE_TONE[point.status]) return;
+    const pattern = escapeRegExp(point.cue).replace(/'/g, "['\u2018\u2019]").replace(/\s+/g, "\\s+");
+    const match = new RegExp(pattern, "i").exec(original);
+    if (!match) return;
+    const start = match.index;
+    const end = start + match[0].length;
+    if (ranges.some((r) => start < r.end && end > r.start)) return;
+    ranges.push({ start, end, status: point.status, text: point.text });
+  });
+  return ranges.sort((a, b) => a.start - b.start);
+};
+
+const HighlightedOriginal: React.FC<{ original: string; result: SemanticResult | null }> = ({ original, result }) => {
+  const { t } = useTranslation();
+  const ranges = result ? cueRanges(original, result.points) : [];
+  if (!ranges.length) return <>{original}</>;
+  const parts: React.ReactNode[] = [];
+  let at = 0;
+  ranges.forEach((range) => {
+    if (range.start > at) parts.push(original.slice(at, range.start));
+    parts.push(
+      <mark
+        key={range.start}
+        title={`${t(`semanticPoint_${range.status}`)} · ${range.text}`}
+        className={`rounded-sm px-0.5 text-inherit underline decoration-2 underline-offset-4 ${CUE_TONE[range.status]}`}
+      >
+        {original.slice(range.start, range.end)}
+      </mark>
+    );
+    at = range.end;
+  });
+  if (at < original.length) parts.push(original.slice(at));
+  return <>{parts}</>;
+};
+
 export const SEMANTIC_DIMENSIONS = ["main_idea", "details", "accuracy"] as const;
 
 // One retold sentence in semantic dictation: the original, the learner's retelling and, once the AI
-// has scored it, the one-line feedback, the three grades and which meaning points were caught
+// has scored it, the one-line feedback, the three grades and which meaning points were caught (the words
+// behind a point caught only partly or misunderstood are marked in the original)
 export const SemanticSentenceBody: React.FC<{ original: string; answer: SemanticAnswer; waiting: boolean }> = ({
   original,
   answer,
@@ -34,8 +83,11 @@ export const SemanticSentenceBody: React.FC<{ original: string; answer: Semantic
   const result = answer.result;
   return (
     <div className="space-y-1.5">
-      {/* The subtitle: the largest, darkest text of the three layers */}
-      <p className="font-medium leading-relaxed text-gray-900 dark:text-gray-100">{original}</p>
+      {/* The subtitle: the largest, darkest text of the three layers, with the words behind what was
+          lost marked */}
+      <p className="font-medium leading-relaxed text-gray-900 dark:text-gray-100">
+        <HighlightedOriginal original={original} result={result} />
+      </p>
       <p className="text-sm text-gray-600 dark:text-gray-400">
         <span className="mr-1.5 rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
           {t("semanticYourRetelling")}
