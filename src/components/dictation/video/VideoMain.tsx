@@ -267,7 +267,8 @@ const VideoMain: React.ForwardRefRenderFunction<
   const isAnswered = (index: number) =>
     semanticMode ? semanticAnswers.has(index) : revealedSentences.includes(index);
   // Switching mode leaves the other one exactly where it was: its own sentence, answers and
-  // scores. Playback stops, and the player moves to where the chosen mode left off.
+  // scores. Playback stops; playing a sentence seeks to it, so the player is left where it is
+  // (seekTo on a player that hasn't started yet starts it, and nothing would stop it).
   const changeMode = (next: DictationMode) => {
     if (next === mode) return;
     autoAnswerRef.current = null;
@@ -277,8 +278,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     setMode(next);
     localStorage.setItem(DICTATION_MODE_KEY, next);
     setUserInput("");
-    const index = next === "semantic" ? semanticSentenceIndex : wordsSentenceIndex;
-    if (transcript[index]) playerRef.current?.seekTo(transcript[index].start, true);
   };
 
   // Semantic dictation resumes at the first sentence not retold yet, once its answers are in
@@ -292,7 +291,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     const next = transcript.findIndex((_, index) => !answered.has(index));
     const index = next === -1 ? transcript.length - 1 : next;
     setSemanticSentenceIndex(index);
-    playerRef.current?.seekTo(transcript[index].start, true);
   }, [semanticMode, semanticSession, isLoadingTranscript, transcript, channelId, videoId]);
 
   // 更新播放器选项
