@@ -114,11 +114,13 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
       }
     })
     .sort((a, b) => {
-      // Videos you have started come first, furthest along first; the rest by difficulty, easiest
-      // first, with ungraded ones last and newest first within a level
+      // Videos you have started come first, furthest along first; then the ones opened on the
+      // quota; the rest by difficulty, easiest first, with ungraded ones last and newest first within a level
       const progressA = progress[a.video_id] || 0;
       const progressB = progress[b.video_id] || 0;
       if (progressA > 0 || progressB > 0) return progressB - progressA;
+      const lockedA = locked.has(a.video_id);
+      if (lockedA !== locked.has(b.video_id)) return lockedA ? 1 : -1;
       const levelA = a.difficulty?.level ?? 99;
       const levelB = b.difficulty?.level ?? 99;
       if (levelA !== levelB) return levelA - levelB;
