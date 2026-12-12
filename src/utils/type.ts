@@ -84,6 +84,8 @@ export interface LibraryVideo extends Video {
   progress: number;
   // Has a progress record, also at 0% when opened on the quota and not typed in yet
   started?: boolean;
+  // Not opened on a Free user's dictation quota yet
+  locked?: boolean;
 }
 
 export interface VideoDifficulty {

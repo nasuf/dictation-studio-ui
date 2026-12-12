@@ -302,14 +302,11 @@ const AppContent: React.FC<AppContentProps> = ({
       
       const videos = videoResponse.data.videos;
       const progress = progressResponse.data.progress;
-      // Opened on the quota counts as in progress, also at 0%
-      const started = new Set<string>(progressResponse.data.started ?? []);
-      
       const counts = videos.reduce((acc: any, video: any) => {
         const videoProgress = progress[video.video_id] || 0;
         if (videoProgress >= 100) {
           acc.completed++;
-        } else if (videoProgress > 0 || started.has(video.video_id)) {
+        } else if (videoProgress > 0) {
           acc.in_progress++;
         } else {
           acc.not_started++;

@@ -31,7 +31,7 @@ const sectionKey = (sort: LibrarySort, video: LibraryVideo): string | null => {
   if (sort === "difficulty") return `level:${video.difficulty?.level ?? "none"}`;
   if (sort === "progress") {
     if (video.progress >= 100) return "progress:completed";
-    return video.progress > 0 || video.started ? "progress:inProgress" : "progress:notStarted";
+    return video.progress > 0 ? "progress:inProgress" : "progress:notStarted";
   }
   return null;
 };
@@ -208,7 +208,7 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
                     videoId={video.video_id}
                     videoTitle={video.title}
                     progress={video.progress}
-                    started={video.started}
+                    locked={video.locked}
                     isImageLoaded={loadedImages[video.video_id] || false}
                     onImageLoad={(id) => setLoadedImages((current) => ({ ...current, [id]: true }))}
                     onVideoClick={(_, title) => {

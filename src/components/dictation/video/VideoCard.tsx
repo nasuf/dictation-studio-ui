@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { PlayCircleOutlined } from "@ant-design/icons";
+import { LockOutlined, PlayCircleOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { SkeletonImage } from "./Widget";
 
@@ -32,8 +32,8 @@ interface VideoCardProps {
   videoId: string;
   videoTitle: string;
   progress: number;
-  // Opened on the dictation quota: in progress even at 0%
-  started?: boolean;
+  // Not opened on a Free user's dictation quota yet
+  locked?: boolean;
   isImageLoaded: boolean;
   onImageLoad: (videoId: string) => void;
   onVideoClick?: (videoId: string, videoTitle: string) => void;
@@ -49,7 +49,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
   videoId,
   videoTitle,
   progress,
-  started = false,
+  locked = false,
   isImageLoaded,
   onImageLoad,
   onVideoClick,
@@ -60,12 +60,11 @@ const VideoCard: React.FC<VideoCardProps> = ({
   channelImageUrl,
 }) => {
   const { t } = useTranslation();
-  // A started video shows its bar and percentage even at 0%
-  const showProgress = progress > 0 || started;
+  const showProgress = progress > 0;
 
   const getVideoStatus = (progressValue: number) => {
     if (progressValue >= 100) return "completed";
-    if (progressValue > 0 || started) return "in_progress";
+    if (progressValue > 0) return "in_progress";
     return "not_started";
   };
 
@@ -129,11 +128,15 @@ const VideoCard: React.FC<VideoCardProps> = ({
             </div>
           )}
           
-          {/* Enhanced play button */}
+          {/* Enhanced play button; a lock on a video not opened on the quota yet */}
           {showPlayButton && (
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="w-12 h-12 md:w-14 md:h-14 bg-white/15 dark:bg-black/25 backdrop-blur-md saturate-150 rounded-full flex items-center justify-center border border-white/30 shadow-lg transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:bg-white/25 dark:group-hover:bg-black/35">
-                <PlayCircleOutlined className="text-white text-xl md:text-2xl drop-shadow-lg" />
+                {locked ? (
+                  <LockOutlined className="text-white text-lg md:text-xl drop-shadow-lg" title={t("videoLockedTip")} />
+                ) : (
+                  <PlayCircleOutlined className="text-white text-xl md:text-2xl drop-shadow-lg" />
+                )}
               </div>
             </div>
           )}
