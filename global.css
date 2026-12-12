@@ -4345,16 +4345,6 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   }
 }
 
-/* The backdrop of a stuck section heading in the all-videos list: the sheet's own tint, edge to edge,
-   fading out below the heading so the cards slide under it without a hard edge */
-.library-heading-backdrop {
-  background: rgb(var(--glass-tint) / 0.85);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
-}
-
 /* ---------------------------------------------------------------------------
    Video rows in the dictation sidebar. They carry no icon, so the rule that
    constrains a row's label never matched them: the title grew wider than the
