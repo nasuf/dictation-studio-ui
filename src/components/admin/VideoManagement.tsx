@@ -55,7 +55,7 @@ import {
   TranscriptSummaryItem,
   Video,
 } from "@/utils/type";
-import { LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
+import { LANGUAGES, VIDEO_TAGS, VideoTag, VISIBILITY_OPTIONS } from "@/utils/const";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
 import _ from "lodash";
@@ -579,6 +579,7 @@ const AddVideosForm: React.FC<{
 // EditableCell component removed as we now use the card-based design
 
 const VideoManagement: React.FC = () => {
+  const { t } = useTranslation();
   const [channels, setChannels] = useState<Channel[]>([]);
   const [videos, setVideos] = useState<Video[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -2446,6 +2447,38 @@ const VideoManagement: React.FC = () => {
         >
           {refined_at ? formatUnixTimestamp(refined_at) : ""}
         </span>
+      ),
+    },
+    {
+      // Picked by AI (2-3); fixed by hand here when it got one wrong
+      title: "Tags",
+      dataIndex: "tags",
+      key: "tags",
+      width: "18%",
+      filters: VIDEO_TAGS.map((tag) => ({ text: t(`tag_${tag}`), value: tag })),
+      onFilter: (value: string | number | boolean | bigint, record: Video) =>
+        (record.tags ?? []).includes(value as VideoTag),
+      render: (tags: VideoTag[] | undefined, record: Video) => (
+        <Select
+          mode="multiple"
+          maxCount={3}
+          size="small"
+          value={tags ?? []}
+          style={{ width: "100%", minWidth: 160 }}
+          placeholder="-"
+          options={VIDEO_TAGS.map((tag) => ({ value: tag, label: t(`tag_${tag}`) }))}
+          onChange={async (value: VideoTag[]) => {
+            try {
+              await api.updateVideo(selectedChannel!, record.video_id, { tags: value });
+              setVideos((current) =>
+                current.map((item) => (item.video_id === record.video_id ? { ...item, tags: value } : item))
+              );
+            } catch (error) {
+              console.error("Error updating tags:", error);
+              message.error("Failed to update tags");
+            }
+          }}
+        />
       ),
     },
     {

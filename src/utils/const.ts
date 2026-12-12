@@ -153,3 +153,20 @@ export const LANGUAGES = {
   Korean: "ko",
   All: "all",
 };
+
+// Topic tags of a video, picked by AI from this list (the backend's content/tags.py); named as tag_<key>
+export const VIDEO_TAGS = [
+  "science_tech",
+  "nature_animals",
+  "health_body",
+  "mind_brain",
+  "history_culture",
+  "society_people",
+  "work_business",
+  "education_learning",
+  "daily_life",
+  "food",
+  "travel_geography",
+  "arts_entertainment",
+] as const;
+export type VideoTag = (typeof VIDEO_TAGS)[number];

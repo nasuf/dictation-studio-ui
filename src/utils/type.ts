@@ -1,3 +1,4 @@
+import type { VideoTag } from "./const";
 export interface UserInfo {
   username: string;
   email: string;
@@ -74,6 +75,8 @@ export interface Video {
   review_count?: number;
   // 1 (easiest) - 5, computed by the backend; null when the video can't be graded
   difficulty?: VideoDifficulty | null;
+  // Topic tags (VIDEO_TAGS), most fitting first
+  tags?: VideoTag[];
 }
 
 // A video in the all-videos view, with its channel and the user's progress

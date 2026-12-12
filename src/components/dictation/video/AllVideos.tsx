@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import { setChannelName, setVideoName } from "@/redux/navigationSlice";
 import { LibraryVideo } from "@/utils/type";
+import { VIDEO_TAGS, VideoTag } from "@/utils/const";
 import { VideoCardGrid } from "./Widget";
 import VideoCard, { DifficultyMeter } from "./VideoCard";
 
@@ -108,6 +109,10 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const [sort, setSort] = useState<LibrarySort>("progress");
+  // Topic tags chosen: videos with any of them; none = every video
+  const [tags, setTags] = useState<VideoTag[]>([]);
+  // How many videos have each tag in this language, whatever tags are chosen
+  const [tagCounts, setTagCounts] = useState<Partial<Record<VideoTag, number>>>({});
   const [videos, setVideos] = useState<LibraryVideo[]>([]);
   const [total, setTotal] = useState(0);
   const [nextOffset, setNextOffset] = useState<number | null>(0);
@@ -126,10 +131,17 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
       setLoading(true);
       setFailed(false);
       try {
-        const { data } = await api.getLibraryVideos({ language, sort, offset, limit: PAGE_SIZE });
+        const { data } = await api.getLibraryVideos({
+          language,
+          sort,
+          offset,
+          limit: PAGE_SIZE,
+          ...(tags.length ? { tags: tags.join(",") } : {}),
+        });
         if (request !== requestRef.current) return;
         setVideos((current) => (reset ? data.videos : [...current, ...data.videos]));
         setTotal(data.total);
+        setTagCounts(data.tags ?? {});
         setNextOffset(data.next_offset);
       } catch {
         if (request === requestRef.current) setFailed(true);
@@ -140,10 +152,13 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
         }
       }
     },
-    [language, sort]
+    [language, sort, tags]
   );
 
-  // Start over when the language or the sort changes
+  const toggleTag = (tag: VideoTag) =>
+    setTags((current) => (current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag]));
+
+  // Start over when the language, the sort or the tags change
   useEffect(() => {
     setVideos([]);
     setNextOffset(0);
@@ -191,6 +206,36 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
           <span className="text-xs text-gray-500 dark:text-gray-400">{t("libraryVideoCount", { count: total })}</span>
         )}
       </div>
+
+      {/* Topic tags, any number at once; a tag no video in this language has is greyed out */}
+      {Object.keys(tagCounts).length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-5">
+          <button
+            type="button"
+            onClick={() => setTags([])}
+            className={`library-tag ${tags.length === 0 ? "library-tag-active" : ""}`}
+          >
+            {t("libraryAllTopics")}
+          </button>
+          {VIDEO_TAGS.map((tag) => {
+            const count = tagCounts[tag] ?? 0;
+            const active = tags.includes(tag);
+            return (
+              <button
+                key={tag}
+                type="button"
+                aria-pressed={active}
+                disabled={count === 0 && !active}
+                onClick={() => toggleTag(tag)}
+                className={`library-tag ${active ? "library-tag-active" : ""}`}
+              >
+                {t(`tag_${tag}`)}
+                <span className="ml-1 text-[11px] tabular-nums opacity-60">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {videos.length === 0 && !loading ? (
         <div className="py-16">
