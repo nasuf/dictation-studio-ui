@@ -59,6 +59,9 @@ export interface Channel {
   image_url: string;
   // The stored 800px one, for the small spots (the server sends it with the channel list)
   image_url_small?: string;
+  // A 16:9 picture for the channel card, set by hand for a channel whose avatar is too small to be
+  // sharp there (the card falls back to image_url)
+  cover_url?: string;
   visibility: string;
   language: string;
   link: string;

@@ -109,9 +109,16 @@ const ChannelList: React.FC<ChannelListProps> = ({
                       <div className="relative overflow-hidden" style={{ paddingTop: "56.25%" }}>
                         <img
                           alt={channel.name}
-                          src={channel.image_url}
+                          src={channel.cover_url || channel.image_url}
                           onError={(e) => {
-                            e.currentTarget.src = "/404.jpg";
+                            // The cover first, then the avatar, then the placeholder
+                            const img = e.currentTarget;
+                            if (channel.cover_url && img.dataset.fallback !== "avatar") {
+                              img.dataset.fallback = "avatar";
+                              img.src = channel.image_url;
+                            } else {
+                              img.src = "/404.jpg";
+                            }
                           }}
                           className="absolute inset-0 w-full h-full object-cover transition-transform duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.07]"
                         />
