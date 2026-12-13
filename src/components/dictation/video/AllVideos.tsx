@@ -14,7 +14,7 @@ import {
   setLibraryPage,
 } from "@/redux/videoCacheSlice";
 import { VIDEO_TAGS, VideoTag } from "@/utils/const";
-import { VideoCardGrid } from "./Widget";
+import { ScrollableContainer, VideoCardGrid } from "./Widget";
 import VideoCard, { DifficultyMeter } from "./VideoCard";
 import { smallAvatar } from "@/utils/image";
 
@@ -63,8 +63,6 @@ const PROGRESS_DOTS: Record<string, string> = {
 
 interface Props {
   language: string;
-  // The scrolling element; the next page loads when the end of the grid comes into it
-  scrollRoot: React.RefObject<HTMLElement>;
 }
 
 // A section's label with a hairline running to the edge
@@ -112,7 +110,7 @@ const SectionHeading: React.FC<{ section: Section }> = ({ section }) => {
 
 // Every public video of every channel in the selected language, loaded page by page as the user
 // scrolls
-const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
+const AllVideos: React.FC<Props> = ({ language }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const library = useSelector((state: RootState) => state.videoCache.library);
@@ -136,6 +134,8 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
     setLoadedImages({});
   }, [gridKey]);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  // The grid scrolls here, under the sort and topics; the next page loads when its end comes into it
+  const scrollRef = useRef<HTMLDivElement>(null);
   // Responses for an older language, sort or tags are dropped
   const requestRef = useRef(0);
   const loadingRef = useRef(false);
@@ -217,119 +217,124 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
       (observed) => {
         if (observed[0].isIntersecting && !loadingRef.current && nextOffset) load(nextOffset, false);
       },
-      { root: scrollRoot.current, rootMargin: "600px 0px" }
+      { root: scrollRef.current, rootMargin: "600px 0px" }
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [nextOffset, failed, load, scrollRoot]);
+  }, [nextOffset, failed, load]);
 
   return (
-    <div>
-      <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
-        <div className="glass-segmented">
-          {SORTS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => setSort(option)}
-              className="glass-segmented-item"
-              data-active={sort === option}
-            >
-              {sort === option && (
-                <motion.span
-                  layoutId="library-sort"
-                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                  className="glass-segmented-pill"
-                />
-              )}
-              <span className="relative">{t(SORT_LABELS[option])}</span>
-            </button>
-          ))}
+    <div className="flex-1 min-h-0 flex flex-col">
+      {/* Sort and topics stay put under the tabs; only the grid below scrolls. Same 20px reach past
+          the content edge as the tabs, so a selected pill's glow isn't clipped */}
+      <div className="shrink-0 flex flex-col gap-4 px-5 pt-2 pb-3 md:-ml-5 max-[360px]:px-0.5">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="glass-segmented">
+            {SORTS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => setSort(option)}
+                className="glass-segmented-item"
+                data-active={sort === option}
+              >
+                {sort === option && (
+                  <motion.span
+                    layoutId="library-sort"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    className="glass-segmented-pill"
+                  />
+                )}
+                <span className="relative">{t(SORT_LABELS[option])}</span>
+              </button>
+            ))}
+          </div>
+          {total > 0 && (
+            <span className="text-xs text-gray-500 dark:text-gray-400">{t("libraryVideoCount", { count: total })}</span>
+          )}
         </div>
-        {total > 0 && (
-          <span className="text-xs text-gray-500 dark:text-gray-400">{t("libraryVideoCount", { count: total })}</span>
+
+        {/* Topic tags, any number at once; a tag no video in this language has is greyed out */}
+        {Object.keys(tagCounts).length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTags([])}
+              className={`library-tag ${tags.length === 0 ? "library-tag-active" : ""}`}
+            >
+              {t("libraryAllTopics")}
+            </button>
+            {VIDEO_TAGS.map((tag) => {
+              const count = tagCounts[tag] ?? 0;
+              const active = tags.includes(tag);
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={count === 0 && !active}
+                  onClick={() => toggleTag(tag)}
+                  className={`library-tag ${active ? "library-tag-active" : ""}`}
+                >
+                  {t(`tag_${tag}`)}
+                  <span className="ml-1 text-[11px] tabular-nums opacity-60">{count}</span>
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
+      <ScrollableContainer ref={scrollRef} className="flex-1 min-h-0 md:-ml-5">
+        {videos.length === 0 && !loading ? (
+          <div className="py-16">
+            <Empty description={failed ? t("libraryLoadFailed") : t("noVideosFound")} />
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {toSections(sort, videos).map((section) => (
+              <section key={section.key}>
+                {sort !== "recent" && <SectionHeading section={section} />}
+                <VideoCardGrid>
+                  {section.videos.map((video) => (
+                    <VideoCard
+                      key={`${video.channel_id}:${video.video_id}`}
+                      videoId={video.video_id}
+                      videoTitle={video.title}
+                      progress={video.progress}
+                      locked={video.locked}
+                      isImageLoaded={loadedImages[video.video_id] ?? null}
+                      onImageLoad={(id) => setLoadedImages((current) => ({ ...current, [id]: true }))}
+                      onImageFail={(id) => setLoadedImages((current) => ({ ...current, [id]: false }))}
+                      onVideoClick={(_, title) => {
+                        dispatch(setChannelName(video.channel_name));
+                        dispatch(setVideoName(title));
+                      }}
+                      linkPath={`/dictation/video/${video.channel_id}/${video.video_id}`}
+                      difficultyLevel={video.difficulty?.level}
+                      channelName={video.channel_name}
+                      channelImageUrl={video.channel_image_url}
+                    />
+                  ))}
+                </VideoCardGrid>
+              </section>
+            ))}
+          </div>
+        )}
 
-      {/* Topic tags, any number at once; a tag no video in this language has is greyed out */}
-      {Object.keys(tagCounts).length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 mb-5">
-          <button
-            type="button"
-            onClick={() => setTags([])}
-            className={`library-tag ${tags.length === 0 ? "library-tag-active" : ""}`}
-          >
-            {t("libraryAllTopics")}
-          </button>
-          {VIDEO_TAGS.map((tag) => {
-            const count = tagCounts[tag] ?? 0;
-            const active = tags.includes(tag);
-            return (
-              <button
-                key={tag}
-                type="button"
-                aria-pressed={active}
-                disabled={count === 0 && !active}
-                onClick={() => toggleTag(tag)}
-                className={`library-tag ${active ? "library-tag-active" : ""}`}
-              >
-                {t(`tag_${tag}`)}
-                <span className="ml-1 text-[11px] tabular-nums opacity-60">{count}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {videos.length === 0 && !loading ? (
-        <div className="py-16">
-          <Empty description={failed ? t("libraryLoadFailed") : t("noVideosFound")} />
-        </div>
-      ) : (
-        <div className="space-y-8">
-          {toSections(sort, videos).map((section) => (
-            <section key={section.key}>
-              {sort !== "recent" && <SectionHeading section={section} />}
-              <VideoCardGrid>
-                {section.videos.map((video) => (
-                  <VideoCard
-                    key={`${video.channel_id}:${video.video_id}`}
-                    videoId={video.video_id}
-                    videoTitle={video.title}
-                    progress={video.progress}
-                    locked={video.locked}
-                    isImageLoaded={loadedImages[video.video_id] ?? null}
-                    onImageLoad={(id) => setLoadedImages((current) => ({ ...current, [id]: true }))}
-                    onImageFail={(id) => setLoadedImages((current) => ({ ...current, [id]: false }))}
-                    onVideoClick={(_, title) => {
-                      dispatch(setChannelName(video.channel_name));
-                      dispatch(setVideoName(title));
-                    }}
-                    linkPath={`/dictation/video/${video.channel_id}/${video.video_id}`}
-                    difficultyLevel={video.difficulty?.level}
-                    channelName={video.channel_name}
-                    channelImageUrl={video.channel_image_url}
-                  />
-                ))}
-              </VideoCardGrid>
-            </section>
-          ))}
-        </div>
-      )}
-
-      <div ref={sentinelRef} className="h-px" />
-      {loading && (
-        <div className="flex justify-center py-6">
-          <Spin />
-        </div>
-      )}
-      {failed && videos.length > 0 && (
-        <div className="flex justify-center py-6">
-          <button type="button" className="glass-btn" onClick={() => nextOffset !== null && load(nextOffset, false)}>
-            {t("libraryRetry")}
-          </button>
-        </div>
-      )}
+        <div ref={sentinelRef} className="h-px" />
+        {loading && (
+          <div className="flex justify-center py-6">
+            <Spin />
+          </div>
+        )}
+        {failed && videos.length > 0 && (
+          <div className="flex justify-center py-6">
+            <button type="button" className="glass-btn" onClick={() => nextOffset !== null && load(nextOffset, false)}>
+              {t("libraryRetry")}
+            </button>
+          </div>
+        )}
+      </ScrollableContainer>
     </div>
   );
 };
