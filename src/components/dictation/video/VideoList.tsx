@@ -30,16 +30,19 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
   // cache straight away, never the last channel's
   const followChannel = useRef(channelId);
   followChannel.current = channelId;
-  const [videos, setVideos] = useState<Video[]>([]);
-  const [progress, setProgress] = useState<{ [key: string]: number }>({});
-  // Videos not opened on a Free user's dictation quota yet
-  const [locked, setLocked] = useState<Set<string>>(new Set());
   const [loadedImages, setLoadedImages] = useState<{ [key: string]: boolean }>(
     {}
   );
   const [isUnauthorized, setIsUnauthorized] = useState(false);
-  // Shown from the cache at once when the channel was listed before; refreshed behind it
-  const cached = useSelector((state: RootState) => (channelId ? state.videoCache.channelVideos[channelId] : undefined));
+  // Shown from the cache at once when the channel was listed before; refreshed behind it. What the
+  // cache has for THIS channel before anything renders, so switching channels never shows the last
+  // one's videos or a spinner over them
+  const channelVideos = useSelector((state: RootState) => state.videoCache.channelVideos);
+  const cached = channelId ? channelVideos[channelId] : undefined;
+  const [shown, setShown] = useState<string | undefined>(undefined);
+  const [videos, setVideos] = useState<Video[]>(() => cached?.videos ?? []);
+  const [progress, setProgress] = useState<{ [key: string]: number }>(() => cached?.progress ?? {});
+  const [locked, setLocked] = useState<Set<string>>(() => new Set(cached?.locked ?? []));
   const [loading, setLoading] = useState(!cached);
   const [progressFilterState, setProgressFilterState] = useState(progressFilter);
   // null = all levels
@@ -50,13 +53,17 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
     setProgressFilterState(progressFilter);
   }, [progressFilter]);
 
-  // What is on screen. Until a loaded channel's fresh copy comes back, its cache; one it must follow
+  // What is on screen: another channel's cache, at once, or its fresh copy as it lands (shown guards
+  // it, so a copy arriving late from a channel just left can never show)
   useEffect(() => {
-    if (!cached) return;
-    setVideos(cached.videos);
-    setProgress(cached.progress);
-    setLocked(new Set(cached.locked));
-  }, [cached]);
+    if (shown === channelId) return;
+    setShown(channelId);
+    setVideos(cached?.videos ?? []);
+    setProgress(cached?.progress ?? {});
+    setLocked(new Set(cached?.locked ?? []));
+    setIsUnauthorized(false);
+    setLoading(!cached);
+  }, [channelId, cached, shown]);
 
   const fetchData = async () => {
     if (!cached) setLoading(true);
