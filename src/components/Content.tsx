@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Dropdown, Layout, message, Modal } from "antd";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -42,6 +42,7 @@ import SettingsModal from "@/components/dictation/video/SettingsModal";
 import { api } from "@/api/api";
 import { setIsLoginModalVisible, setMissedWords } from "@/redux/userSlice";
 import { clearVideoCache, setCachedChannels } from "@/redux/videoCacheSlice";
+import { forgetChannelVideos } from "@/hooks/channelVideos";
 import { DEFAULT_LANGUAGE, LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
 import { Channel } from "@/utils/type";
 import ChannelRecommendation from "@/components/profile/ChannelRecommendation";
@@ -104,11 +105,20 @@ const AppContent: React.FC<AppContentProps> = ({
   
   // Video list state for status filtering
   const [progressFilter, setProgressFilter] = useState('all');
-  const [videoStatusCounts, setVideoStatusCounts] = useState({
-    completed: 0,
-    in_progress: 0,
-    not_started: 0,
-  });
+  // Counted from what the list page loaded for this channel (it keeps the cache fresh), so a click
+  // on a channel asks the server once, not twice
+  const cachedChannelVideos = useSelector((state: RootState) => state.videoCache.channelVideos);
+  const videoStatusCounts = useMemo(() => {
+    const counts = { completed: 0, in_progress: 0, not_started: 0 };
+    const cached = currentChannelId ? cachedChannelVideos[currentChannelId] : undefined;
+    cached?.videos.forEach((video) => {
+      const videoProgress = cached.progress[video.video_id] || 0;
+      if (videoProgress >= 100) counts.completed++;
+      else if (videoProgress > 0) counts.in_progress++;
+      else counts.not_started++;
+    });
+    return counts;
+  }, [cachedChannelVideos, currentChannelId]);
   
   // Use props if provided, otherwise fallback to local state
   const [localSiderCollapsed, setLocalSiderCollapsed] = useState(false);
@@ -225,7 +235,10 @@ const AppContent: React.FC<AppContentProps> = ({
 
   // Signing out drops what this account loaded
   useEffect(() => {
-    if (!userInfo) dispatch(clearVideoCache());
+    if (!userInfo) {
+      dispatch(clearVideoCache());
+      forgetChannelVideos();
+    }
   }, [dispatch, userInfo]);
 
   useEffect(() => {
@@ -245,10 +258,6 @@ const AppContent: React.FC<AppContentProps> = ({
       fetchChannelName();
     }
 
-    // 如果是视频列表页面，获取视频状态统计
-    if (isVideoListPage) {
-      fetchVideoStatusCounts();
-    }
   }, [
     location.pathname,
     dispatch,
@@ -286,36 +295,6 @@ const AppContent: React.FC<AppContentProps> = ({
       }
     } catch (error) {
       console.error("Error fetching channel name:", error);
-    }
-  };
-
-  // 获取视频状态统计
-  const fetchVideoStatusCounts = async () => {
-    if (!isVideoListPage || !currentChannelId) return;
-    
-    try {
-      const [videoResponse, progressResponse] = await Promise.all([
-        api.getVideoList(currentChannelId, VISIBILITY_OPTIONS.Public),
-        api.getChannelProgress(currentChannelId),
-      ]);
-      
-      const videos = videoResponse.data.videos;
-      const progress = progressResponse.data.progress;
-      const counts = videos.reduce((acc: any, video: any) => {
-        const videoProgress = progress[video.video_id] || 0;
-        if (videoProgress >= 100) {
-          acc.completed++;
-        } else if (videoProgress > 0) {
-          acc.in_progress++;
-        } else {
-          acc.not_started++;
-        }
-        return acc;
-      }, { completed: 0, in_progress: 0, not_started: 0 });
-      
-      setVideoStatusCounts(counts);
-    } catch (error) {
-      console.error("Error fetching video status counts:", error);
     }
   };
 

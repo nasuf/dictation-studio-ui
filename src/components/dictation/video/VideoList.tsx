@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { Empty } from "antd";
-import { api } from "@/api/api";
 import { Video } from "@/utils/type";
 import {
   ScrollableContainer,
@@ -13,10 +12,10 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { setCachedChannelVideos } from "@/redux/videoCacheSlice";
 import { nextLoadGeneration } from "@/redux/loadGenerationSlice";
+import { loadChannelVideos } from "@/hooks/channelVideos";
 import { setVideoName } from "@/redux/navigationSlice";
 import { setChannelData } from "@/redux/videoProgressSlice";
 import { useTranslation } from "react-i18next";
-import { VISIBILITY_OPTIONS } from "@/utils/const";
 
 interface VideoListProps {
   progressFilter?: string;
@@ -53,44 +52,34 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
     setProgressFilterState(progressFilter);
   }, [progressFilter]);
 
-  // What is on screen: another channel's cache, at once, or its fresh copy as it lands (shown guards
-  // it, so a copy arriving late from a channel just left can never show)
-  useEffect(() => {
-    if (shown === channelId) return;
+  // What is on screen: another channel's cache, or its fresh copy as it lands. Switched while
+  // rendering, not in an effect, so the first frame after a click is already the new channel's
+  if (shown !== channelId) {
     setShown(channelId);
     setVideos(cached?.videos ?? []);
     setProgress(cached?.progress ?? {});
     setLocked(new Set(cached?.locked ?? []));
     setIsUnauthorized(false);
     setLoading(!cached);
-  }, [channelId, cached, shown]);
+  }
 
   const fetchData = async () => {
     if (!cached) setLoading(true);
     try {
-      const [videoResponse, progressResponse] = await Promise.all([
-        api.getVideoList(channelId!, VISIBILITY_OPTIONS.Public),
-        api.getChannelProgress(channelId!),
-      ]);
+      // The same request a hover over the channel may have started already
+      const data = await loadChannelVideos(channelId!);
       if (followChannel.current !== channelId) return;
-      setVideos(videoResponse.data.videos);
-      setProgress(progressResponse.data.progress);
-      setLocked(new Set(progressResponse.data.locked ?? []));
+      setVideos(data.videos);
+      setProgress(data.progress);
+      setLocked(new Set(data.locked));
       setIsUnauthorized(false);
-      dispatch(
-        setCachedChannelVideos({
-          channelId: channelId!,
-          videos: videoResponse.data.videos,
-          progress: progressResponse.data.progress,
-          locked: progressResponse.data.locked ?? [],
-        })
-      );
+      dispatch(setCachedChannelVideos({ channelId: channelId!, ...data }));
       
       // Store data in Redux for other components to use
       dispatch(setChannelData({
         channelId: channelId!,
-        videos: videoResponse.data.videos,
-        progress: progressResponse.data.progress
+        videos: data.videos,
+        progress: data.progress
       }));
       
       // Shown from the cache first, then this fresh copy: the same pictures, so they stay as they are

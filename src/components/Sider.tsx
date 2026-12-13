@@ -9,6 +9,7 @@ import { setChannelData } from "@/redux/videoProgressSlice";
 import { MenuItem, Channel, Video } from "@/utils/type";
 import ScrollingText from "@/components/ScrollingText";
 import GlideHighlight from "@/components/GlideHighlight";
+import { usePrefetchChannel } from "@/hooks/channelVideos";
 import { api } from "@/api/api";
 import { VISIBILITY_OPTIONS, LANGUAGES } from "@/utils/const";
 import {
@@ -49,6 +50,7 @@ const AppSider: React.FC<AppSiderProps> = ({
   const cachedChannels = useSelector((state: RootState) => state.videoCache.channels);
   const cachedChannelVideos = useSelector((state: RootState) => state.videoCache.channelVideos);
   const currentChannelId = location.pathname.split("/")[3] || "";
+  const prefetchChannel = usePrefetchChannel();
   const [siderItems, setSiderItems] = useState<MenuItem[]>([]);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -508,9 +510,15 @@ const AppSider: React.FC<AppSiderProps> = ({
         key={channel.id}
         className="modern-menu-item-sider sider-video-item"
       >
-        <Link to={`/dictation/video/${channel.id}`} className="flex items-center gap-3 min-w-0">
-          <img 
-            src={channel.image_url} 
+        <Link
+          to={`/dictation/video/${channel.id}`}
+          className="flex items-center gap-3 min-w-0"
+          onMouseEnter={() => prefetchChannel(channel.id)}
+          onFocus={() => prefetchChannel(channel.id)}
+          onTouchStart={() => prefetchChannel(channel.id)}
+        >
+          <img
+            src={channel.image_url_small || channel.image_url}
             alt={channel.name}
             className="w-6 h-6 rounded-full object-cover flex-shrink-0"
             onError={(e) => {

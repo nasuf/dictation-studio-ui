@@ -9,6 +9,7 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import AllVideos from "./AllVideos";
+import { usePrefetchChannel } from "@/hooks/channelVideos";
 import { setChannelName } from "@/redux/navigationSlice";
 import { useTranslation } from "react-i18next";
 import { Empty } from "antd";
@@ -24,6 +25,7 @@ const ChannelList: React.FC<ChannelListProps> = ({
 }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
+  const prefetchChannel = usePrefetchChannel();
   const selectedLanguage = useSelector((state: RootState) => state.navigation.selectedLanguage);
   // Channels, or every channel's videos in one list; kept in the URL so Back returns to it
   const [searchParams, setSearchParams] = useSearchParams();
@@ -99,6 +101,9 @@ const ChannelList: React.FC<ChannelListProps> = ({
                   key={channel.id}
                   to={`/dictation/video/${channel.id}`}
                   onClick={() => dispatch(setChannelName(channel.name))}
+                  onMouseEnter={() => prefetchChannel(channel.id)}
+                  onFocus={() => prefetchChannel(channel.id)}
+                  onTouchStart={() => prefetchChannel(channel.id)}
                   state={{ name: channel.name }}
                   className="group block"
                 >
@@ -107,7 +112,7 @@ const ChannelList: React.FC<ChannelListProps> = ({
                     <div className="relative overflow-hidden" style={{ paddingTop: "56.25%" }}>
                       <img
                         alt={channel.name}
-                        src={channel.image_url_small || channel.image_url}
+                        src={channel.image_url}
                         onError={(e) => {
                           e.currentTarget.src = "/404.jpg";
                         }}
