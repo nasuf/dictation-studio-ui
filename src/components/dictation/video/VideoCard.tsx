@@ -114,7 +114,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
           
           {/* Modern progress bar */}
           {showProgress && (
-            <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-white/20 backdrop-blur-sm">
+            <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-white/20">
               <div
                 className="h-full transition-all duration-500 relative overflow-hidden"
                 style={{
@@ -122,8 +122,9 @@ const VideoCard: React.FC<VideoCardProps> = ({
                   backgroundColor: getStatusColor(progress),
                 }}
               >
-                {/* Animated shimmer effect for progress */}
-                <div className="absolute inset-0 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-pulse" />
+                {/* A sheen along the top of the bar, painted once: a pulse here would repaint every
+                    card's bar every frame while the grid scrolls, for the same look */}
+                <div className="absolute inset-x-0 top-0 h-px bg-white/50" />
               </div>
             </div>
           )}
@@ -131,7 +132,8 @@ const VideoCard: React.FC<VideoCardProps> = ({
           {/* Enhanced play button; a lock on a video not opened on the quota yet */}
           {showPlayButton && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-12 h-12 md:w-14 md:h-14 bg-white/15 dark:bg-black/25 backdrop-blur-md saturate-150 rounded-full flex items-center justify-center border border-white/30 shadow-lg transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:bg-white/25 dark:group-hover:bg-black/35">
+              {/* No backdrop blur on the button: it already sits on a dark gradient made for it */}
+              <div className="w-12 h-12 md:w-14 md:h-14 bg-white/15 dark:bg-black/25 rounded-full flex items-center justify-center border border-white/30 shadow-lg transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:bg-white/25 dark:group-hover:bg-black/35">
                 {locked ? (
                   <LockOutlined className="text-white text-lg md:text-xl drop-shadow-lg" title={t("videoLockedTip")} />
                 ) : (
@@ -144,7 +146,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
           {difficultyLevel && (
             <div className="absolute top-3 left-3">
               <div
-                className="inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-black/45 backdrop-blur-md saturate-150 border border-white/15 text-white text-[11px] font-semibold shadow-lg"
+                className="inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-black/45 border border-white/15 text-white text-[11px] font-semibold shadow-lg"
                 title={t("difficultyHint")}
               >
                 <DifficultyMeter level={difficultyLevel} />
@@ -156,9 +158,9 @@ const VideoCard: React.FC<VideoCardProps> = ({
           {/* Modern progress percentage badge */}
           {showProgress && (
             <div className="absolute top-3 right-3">
-              <div className="inline-flex items-center px-2.5 py-1.5 rounded-full bg-white/10 dark:bg-black/20 backdrop-blur-md border border-white/20 dark:border-white/10 shadow-lg">
-                <div 
-                  className="w-2 h-2 rounded-full mr-2 animate-pulse" 
+              <div className="inline-flex items-center px-2.5 py-1.5 rounded-full bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/10 shadow-lg">
+                <div
+                  className="w-2 h-2 rounded-full mr-2 group-hover:animate-pulse"
                   style={{ backgroundColor: getStatusColor(progress) }}
                 />
                 <span className="text-white text-xs font-semibold">
@@ -193,7 +195,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
           <div className="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-4 flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <div
-                className="w-2 h-2 rounded-full animate-pulse shadow-lg"
+                className="w-2 h-2 rounded-full group-hover:animate-pulse shadow-lg"
                 style={{
                   backgroundColor: getStatusColor(progress),
                   boxShadow: `0 0 4px ${getStatusColor(progress)}40`

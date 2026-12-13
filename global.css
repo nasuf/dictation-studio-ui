@@ -2749,7 +2749,6 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.42s ease, border-color 0.42s ease;
-  will-change: transform;
 }
 
 .glass-card:hover {
@@ -4717,6 +4716,7 @@ html.dark .ant-table-filter-dropdown .ant-checkbox-wrapper > span {
 .sider-menu.ant-menu {
   padding: 0 8px 0 0;
 }
+
 
 /* Segmented controls in light mode: the track is a visible tinted groove and the pill a
    bright raised drop with an indigo tint, so the selected option reads at a glance */

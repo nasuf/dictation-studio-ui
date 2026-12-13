@@ -119,9 +119,9 @@ const ChannelList: React.FC<ChannelListProps> = ({
                       
                       {/* Modern language tag */}
                       <div className="absolute bottom-3 left-3">
-                        <div className="inline-flex items-center px-3 py-1.5 rounded-full bg-black/35 backdrop-blur-md saturate-150 border border-white/25 text-white text-xs font-semibold shadow-lg [text-shadow:0_1px_2px_rgb(0_0_0/0.4)]">
+                        <div className="inline-flex items-center px-3 py-1.5 rounded-full bg-black/35 border border-white/25 text-white text-xs font-semibold shadow-lg [text-shadow:0_1px_2px_rgb(0_0_0/0.4)]">
                           <div 
-                            className="w-2 h-2 rounded-full mr-2 animate-pulse" 
+                            className="w-2 h-2 rounded-full mr-2 group-hover:animate-pulse" 
                             style={{ backgroundColor: getLanguageColor() }}
                           />
                           {getLanguageDisplay(channel.language)}
