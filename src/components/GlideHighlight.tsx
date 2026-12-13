@@ -44,6 +44,8 @@ const GlideHighlight: React.FC<Props> = ({ containerRef, itemSelector, activeSel
     const container = containerRef.current;
     if (!container) return;
     let hovered: Element | null = null;
+    // The row the hidden hover drop sits under, so it slides from there next time
+    let last: Element | null = null;
     let frame = 0;
 
     const update = () => {
@@ -52,9 +54,12 @@ const GlideHighlight: React.FC<Props> = ({ containerRef, itemSelector, activeSel
         setActive(measure(container, container.querySelector(activeSelector)));
         // The selected row already has its own drop
         const target = hovered && container.contains(hovered) && !hovered.matches(activeSelector) ? hovered : null;
-        const rect = measure(container, target);
-        if (rect) setHover(rect);
-        setHoverVisible(Boolean(rect));
+        if (target) last = target;
+        else if (last && !container.contains(last)) last = null;
+        // Measured again each time, under a row that is still there: left where a removed row was
+        // (a long video list replaced by the short channel list) it would stretch the list down to it
+        setHover(measure(container, last));
+        setHoverVisible(Boolean(target));
       });
     };
 
