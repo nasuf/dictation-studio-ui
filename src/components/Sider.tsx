@@ -6,10 +6,10 @@ import { useTranslation } from "react-i18next";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/redux/store";
 import { setChannelData } from "@/redux/videoProgressSlice";
+import { setCachedChannels, setCachedChannelVideos } from "@/redux/videoCacheSlice";
 import { MenuItem, Channel, Video } from "@/utils/type";
 import ScrollingText from "@/components/ScrollingText";
 import GlideHighlight from "@/components/GlideHighlight";
-import { usePrefetchChannel } from "@/hooks/channelVideos";
 import { api } from "@/api/api";
 import { VISIBILITY_OPTIONS, LANGUAGES } from "@/utils/const";
 import {
@@ -50,7 +50,6 @@ const AppSider: React.FC<AppSiderProps> = ({
   const cachedChannels = useSelector((state: RootState) => state.videoCache.channels);
   const cachedChannelVideos = useSelector((state: RootState) => state.videoCache.channelVideos);
   const currentChannelId = location.pathname.split("/")[3] || "";
-  const prefetchChannel = usePrefetchChannel();
   const [siderItems, setSiderItems] = useState<MenuItem[]>([]);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -161,6 +160,8 @@ const AppSider: React.FC<AppSiderProps> = ({
       );
       if (response && response.data && Array.isArray(response.data)) {
         setChannels(response.data);
+        // Kept, so the next page that lists channels does not ask again
+        dispatch(setCachedChannels(response.data));
       } else {
         console.warn('Invalid channel data received:', response);
       }
@@ -201,6 +202,12 @@ const AppSider: React.FC<AppSiderProps> = ({
             channelId: channelId,
             videos: videoResponse.data.videos,
             progress: progressResponse.data.progress
+          }));
+          dispatch(setCachedChannelVideos({
+            channelId,
+            videos: videoResponse.data.videos,
+            progress: progressResponse.data.progress,
+            locked: progressResponse.data.locked ?? [],
           }));
         }
       } else {
@@ -352,21 +359,18 @@ const AppSider: React.FC<AppSiderProps> = ({
         setIsLoadingChannels(false);
         const currentChannelId = pathSegments[3];
         const currentVideoId = pathSegments[4];
-        await fetchVideos(currentChannelId);
-        
-        // 设置当前选中的视频
+        // The selection follows the URL at once; the list refreshes behind it (the cache shows first)
         setSelectedKeys([currentVideoId]);
+        fetchVideos(currentChannelId);
       } else if (isVideoListPage) {
         // 进入频道列表模式
         setIsChannelListMode(true);
         setIsVideoListMode(false);
         // Videos stay as they are: a channel's list is kept, so coming back shows it at once
         setIsLoadingVideos(false);
-        await fetchChannels();
-        
-        // 设置当前选中的频道
-        const currentChannelId = pathSegments[3];
-        setSelectedKeys([currentChannelId]);
+        // The selection follows the URL at once, never waiting for the channel list
+        setSelectedKeys([pathSegments[3]]);
+        fetchChannels();
       } else {
         // 正常的侧边栏模式
         setIsChannelListMode(false);
@@ -510,13 +514,7 @@ const AppSider: React.FC<AppSiderProps> = ({
         key={channel.id}
         className="modern-menu-item-sider sider-video-item"
       >
-        <Link
-          to={`/dictation/video/${channel.id}`}
-          className="flex items-center gap-3 min-w-0"
-          onMouseEnter={() => prefetchChannel(channel.id)}
-          onFocus={() => prefetchChannel(channel.id)}
-          onTouchStart={() => prefetchChannel(channel.id)}
-        >
+        <Link to={`/dictation/video/${channel.id}`} className="flex items-center gap-3 min-w-0">
           <img
             src={channel.image_url_small || channel.image_url}
             alt={channel.name}

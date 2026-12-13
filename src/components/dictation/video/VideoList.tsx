@@ -11,8 +11,8 @@ import VideoCard, { DifficultyMeter } from "./VideoCard";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { setCachedChannelVideos } from "@/redux/videoCacheSlice";
-import { nextLoadGeneration } from "@/redux/loadGenerationSlice";
-import { loadChannelVideos } from "@/hooks/channelVideos";
+import { api } from "@/api/api";
+import { VISIBILITY_OPTIONS } from "@/utils/const";
 import { setVideoName } from "@/redux/navigationSlice";
 import { setChannelData } from "@/redux/videoProgressSlice";
 import { useTranslation } from "react-i18next";
@@ -66,8 +66,15 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
   const fetchData = async () => {
     if (!cached) setLoading(true);
     try {
-      // The same request a hover over the channel may have started already
-      const data = await loadChannelVideos(channelId!);
+      const [videoResponse, progressResponse] = await Promise.all([
+        api.getVideoList(channelId!, VISIBILITY_OPTIONS.Public),
+        api.getChannelProgress(channelId!),
+      ]);
+      const data = {
+        videos: videoResponse.data.videos as Video[],
+        progress: progressResponse.data.progress as { [key: string]: number },
+        locked: (progressResponse.data.locked ?? []) as string[],
+      };
       if (followChannel.current !== channelId) return;
       setVideos(data.videos);
       setProgress(data.progress);
@@ -82,8 +89,6 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
         progress: data.progress
       }));
       
-      // Shown from the cache first, then this fresh copy: the same pictures, so they stay as they are
-      dispatch(nextLoadGeneration());
     } catch (error: any) {
       if (followChannel.current !== channelId) return;
       setIsUnauthorized(error.response?.status === 401);

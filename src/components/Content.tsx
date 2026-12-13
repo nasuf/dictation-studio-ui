@@ -42,7 +42,6 @@ import SettingsModal from "@/components/dictation/video/SettingsModal";
 import { api } from "@/api/api";
 import { setIsLoginModalVisible, setMissedWords } from "@/redux/userSlice";
 import { clearVideoCache, setCachedChannels } from "@/redux/videoCacheSlice";
-import { forgetChannelVideos } from "@/hooks/channelVideos";
 import { DEFAULT_LANGUAGE, LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
 import { Channel } from "@/utils/type";
 import ChannelRecommendation from "@/components/profile/ChannelRecommendation";
@@ -235,10 +234,7 @@ const AppContent: React.FC<AppContentProps> = ({
 
   // Signing out drops what this account loaded
   useEffect(() => {
-    if (!userInfo) {
-      dispatch(clearVideoCache());
-      forgetChannelVideos();
-    }
+    if (!userInfo) dispatch(clearVideoCache());
   }, [dispatch, userInfo]);
 
   useEffect(() => {
