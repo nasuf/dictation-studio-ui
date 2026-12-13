@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { Empty } from "antd";
 import { api } from "@/api/api";
@@ -9,7 +9,9 @@ import {
 } from "./Widget";
 import { motion } from "framer-motion";
 import VideoCard, { DifficultyMeter } from "./VideoCard";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/redux/store";
+import { setCachedChannelVideos } from "@/redux/videoCacheSlice";
 import { setVideoName } from "@/redux/navigationSlice";
 import { setChannelData } from "@/redux/videoProgressSlice";
 import { useTranslation } from "react-i18next";
@@ -23,6 +25,10 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
   const { channelId } = useParams<{ channelId: string }>();
   const dispatch = useDispatch();
   const { t } = useTranslation();
+  // Following the component's channel rather than its own: going to another channel shows that one's
+  // cache straight away, never the last channel's
+  const followChannel = useRef(channelId);
+  followChannel.current = channelId;
   const [videos, setVideos] = useState<Video[]>([]);
   const [progress, setProgress] = useState<{ [key: string]: number }>({});
   // Videos not opened on a Free user's dictation quota yet
@@ -31,7 +37,9 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
     {}
   );
   const [isUnauthorized, setIsUnauthorized] = useState(false);
-  const [loading, setLoading] = useState(true);
+  // Shown from the cache at once when the channel was listed before; refreshed behind it
+  const cached = useSelector((state: RootState) => (channelId ? state.videoCache.channelVideos[channelId] : undefined));
+  const [loading, setLoading] = useState(!cached);
   const [progressFilterState, setProgressFilterState] = useState(progressFilter);
   // null = all levels
   const [difficultyFilter, setDifficultyFilter] = useState<number | null>(null);
@@ -41,16 +49,34 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
     setProgressFilterState(progressFilter);
   }, [progressFilter]);
 
+  // What is on screen. Until a loaded channel's fresh copy comes back, its cache; one it must follow
+  useEffect(() => {
+    if (!cached) return;
+    setVideos(cached.videos);
+    setProgress(cached.progress);
+    setLocked(new Set(cached.locked));
+  }, [cached]);
+
   const fetchData = async () => {
-    setLoading(true);
+    if (!cached) setLoading(true);
     try {
       const [videoResponse, progressResponse] = await Promise.all([
         api.getVideoList(channelId!, VISIBILITY_OPTIONS.Public),
         api.getChannelProgress(channelId!),
       ]);
+      if (followChannel.current !== channelId) return;
       setVideos(videoResponse.data.videos);
       setProgress(progressResponse.data.progress);
       setLocked(new Set(progressResponse.data.locked ?? []));
+      setIsUnauthorized(false);
+      dispatch(
+        setCachedChannelVideos({
+          channelId: channelId!,
+          videos: videoResponse.data.videos,
+          progress: progressResponse.data.progress,
+          locked: progressResponse.data.locked ?? [],
+        })
+      );
       
       // Store data in Redux for other components to use
       dispatch(setChannelData({
@@ -69,11 +95,10 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
         )
       );
     } catch (error: any) {
-      if (error.response && error.response.status === 401) {
-        setIsUnauthorized(true);
-      }
+      if (followChannel.current !== channelId) return;
+      setIsUnauthorized(error.response?.status === 401);
     } finally {
-      setLoading(false);
+      if (followChannel.current === channelId) setLoading(false);
     }
   };
 

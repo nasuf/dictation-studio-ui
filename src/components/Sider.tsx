@@ -45,6 +45,10 @@ const AppSider: React.FC<AppSiderProps> = ({
   const dispatch = useDispatch();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const videoProgressState = useSelector((state: RootState) => state.videoProgress);
+  // What the pages have loaded already (see videoCacheSlice), so the sidebar never shows a blank
+  const cachedChannels = useSelector((state: RootState) => state.videoCache.channels);
+  const cachedChannelVideos = useSelector((state: RootState) => state.videoCache.channelVideos);
+  const currentChannelId = location.pathname.split("/")[3] || "";
   const [siderItems, setSiderItems] = useState<MenuItem[]>([]);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -146,7 +150,7 @@ const AppSider: React.FC<AppSiderProps> = ({
       setIsLoadingChannels(true);
       
       // 首先尝试从Redux获取数据
-      const reduxChannels = videoProgressState.channels;
+      const reduxChannels = cachedChannels;
       
       if (reduxChannels && reduxChannels.length > 0) {
         console.log('Using channels from Redux store');
@@ -178,25 +182,19 @@ const AppSider: React.FC<AppSiderProps> = ({
     }
   };
 
-  // 获取视频数据 - 优先从Redux获取，如果没有则从API获取
+  // The page's cache for the channel on screen
+  useEffect(() => {
+    const cached = currentChannelId ? cachedChannelVideos[currentChannelId] : undefined;
+    if (cached) {
+      setVideos(cached.videos);
+      setIsLoadingVideos(false);
+    }
+  }, [cachedChannelVideos, currentChannelId]);
+
+  // 获取视频数据: what the page has loaded for the channel shows at once, then a fresh copy loads
   const fetchVideos = async (channelId: string) => {
     try {
-      console.log('Fetching videos for channel:', channelId);
-      setIsLoadingVideos(true);
-      
-      // 首先尝试从Redux获取数据
-      const reduxVideos = videoProgressState.videos[channelId];
-      const reduxProgress = videoProgressState.videoProgress[channelId];
-      
-      if (reduxVideos && reduxProgress) {
-        console.log('Using data from Redux store');
-        setVideos(reduxVideos);
-        setIsLoadingVideos(false);
-        return;
-      }
-      
-      // 如果Redux中没有数据，则从API获取
-      console.log('Redux data not available, fetching from API');
+      if (!cachedChannelVideos[channelId]) setIsLoadingVideos(true);
       const [videoResponse, progressResponse] = await Promise.all([
         api.getVideoList(channelId, VISIBILITY_OPTIONS.Public),
         api.getChannelProgress(channelId),
@@ -361,7 +359,7 @@ const AppSider: React.FC<AppSiderProps> = ({
         // 进入视频列表模式
         setIsChannelListMode(false);
         setIsVideoListMode(true);
-        setChannels([]); // Clear channels when switching modes
+        // Channels stay as they are: coming from the channel list, they are what shows here
         setIsLoadingChannels(false); // Reset loading state
         const currentChannelId = pathSegments[3];
         const currentVideoId = pathSegments[4];
@@ -373,7 +371,7 @@ const AppSider: React.FC<AppSiderProps> = ({
         // 进入频道列表模式
         setIsChannelListMode(true);
         setIsVideoListMode(false);
-        setVideos([]); // Clear videos when switching modes
+        // Videos stay as they are: a channel's list is kept, so coming back shows it at once
         setIsLoadingVideos(false); // Reset loading state
         await fetchChannels();
         
@@ -384,8 +382,7 @@ const AppSider: React.FC<AppSiderProps> = ({
         // 正常的侧边栏模式
         setIsChannelListMode(false);
         setIsVideoListMode(false);
-        setChannels([]); // Clear data when switching to normal mode
-        setVideos([]);
+        // The channel list is kept: only the page that shows it sets is loading state
         setIsLoadingChannels(false); // Reset loading states
         setIsLoadingVideos(false);
         let items: MenuItem[] = [];

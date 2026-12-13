@@ -41,7 +41,7 @@ import VideoErrorReportModal from "@/components/dictation/video/VideoErrorReport
 import SettingsModal from "@/components/dictation/video/SettingsModal";
 import { api } from "@/api/api";
 import { setIsLoginModalVisible, setMissedWords } from "@/redux/userSlice";
-import { setChannels } from "@/redux/videoProgressSlice";
+import { clearVideoCache, setCachedChannels } from "@/redux/videoCacheSlice";
 import { DEFAULT_LANGUAGE, LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
 import { Channel } from "@/utils/type";
 import ChannelRecommendation from "@/components/profile/ChannelRecommendation";
@@ -143,6 +143,9 @@ const AppContent: React.FC<AppContentProps> = ({
 
   // 从Redux中获取用户信息
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
+
+  // Channels once loaded, kept here in Redux so coming back to this page shows them at once
+  const cachedChannels = useSelector((state: RootState) => state.videoCache.channels);
   // Signed-out visitors may browse the video lists; opening a video asks them to sign in
   const isSignedOut = useSelector((state: RootState) => state.user.authStatus === "anonymous");
   const openRandomVideo = () =>
@@ -188,11 +191,9 @@ const AppContent: React.FC<AppContentProps> = ({
   }, [location.pathname, sideListOverlay]);
 
 
-  // 获取所有频道数据
+  // 获取所有频道数据: already loaded channels show at once; only the first load shows a spinner
   const fetchAllChannels = async () => {
-    if (allChannels.length > 0) return; // 已经加载过则不再重复加载
-
-    setIsLoadingChannels(true);
+    if (!allChannels.length) setIsLoadingChannels(true);
     try {
       const response = await api.getChannels(
         VISIBILITY_OPTIONS.Public,
@@ -201,8 +202,8 @@ const AppContent: React.FC<AppContentProps> = ({
       setAllChannels(response.data);
       filterChannelsByLanguage(response.data, selectedLanguage);
       
-      // Store channels in Redux for other components to use
-      dispatch(setChannels(response.data));
+      // Kept in Redux for this page and the sidebar
+      dispatch(setCachedChannels(response.data));
     } catch (error) {
       console.error("Error fetching channels:", error);
     } finally {
@@ -222,12 +223,10 @@ const AppContent: React.FC<AppContentProps> = ({
     }
   };
 
+  // Signing out drops what this account loaded
   useEffect(() => {
-    // If on channels page, load channel data
-    if (location.pathname === "/") {
-      dispatch(fetchAllChannels() as any);
-    }
-  }, [dispatch, location.pathname]);
+    if (!userInfo) dispatch(clearVideoCache());
+  }, [dispatch, userInfo]);
 
   useEffect(() => {
     const pathParts = location.pathname.split("/");
@@ -319,6 +318,10 @@ const AppContent: React.FC<AppContentProps> = ({
       console.error("Error fetching video status counts:", error);
     }
   };
+
+  useEffect(() => {
+    if (cachedChannels) setAllChannels(cachedChannels);
+  }, [cachedChannels]);
 
   useEffect(() => {
     if (allChannels.length > 0) {

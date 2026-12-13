@@ -1,17 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Empty, Spin } from "antd";
 import { motion } from "framer-motion";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/redux/store";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import { setChannelName, setVideoName } from "@/redux/navigationSlice";
-import { LibraryVideo } from "@/utils/type";
+import { LibrarySort, LibraryVideo } from "@/utils/type";
+import {
+  libraryByChannelKey,
+  libraryFirstPageKey,
+  setLibraryByChannel,
+  setLibraryPage,
+} from "@/redux/videoCacheSlice";
 import { VIDEO_TAGS, VideoTag } from "@/utils/const";
 import { VideoCardGrid } from "./Widget";
 import VideoCard, { DifficultyMeter } from "./VideoCard";
 import { smallAvatar } from "@/utils/image";
 
-export type LibrarySort = "recent" | "channel" | "difficulty" | "progress";
 const SORTS: LibrarySort[] = ["progress", "channel", "difficulty", "recent"];
 const SORT_LABELS: Record<LibrarySort, string> = {
   recent: "sortRecent",
@@ -109,21 +115,27 @@ const SectionHeading: React.FC<{ section: Section }> = ({ section }) => {
 const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
+  const library = useSelector((state: RootState) => state.videoCache.library);
   const [sort, setSort] = useState<LibrarySort>("progress");
   // Topic tags chosen: videos with any of them; none = every video
   const [tags, setTags] = useState<VideoTag[]>([]);
-  // How many videos have each tag in this language, whatever tags are chosen
-  const [tagCounts, setTagCounts] = useState<Partial<Record<VideoTag, number>>>({});
+  // The pages loaded for the current query, from the cache when it has them: shown at once, and
+  // refreshed from the top in the background
   const [videos, setVideos] = useState<LibraryVideo[]>([]);
   const [total, setTotal] = useState(0);
+  const [tagCounts, setTagCounts] = useState<Partial<Record<VideoTag, number>>>({});
   const [nextOffset, setNextOffset] = useState<number | null>(0);
-  const [loading, setLoading] = useState(false);
+  // A page is on its way (to show a spinner when there is nothing yet)
+  const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [loadedImages, setLoadedImages] = useState<Record<string, boolean>>({});
   const sentinelRef = useRef<HTMLDivElement>(null);
-  // Responses for an older language or sort are dropped
+  // Responses for an older language, sort or tags are dropped
   const requestRef = useRef(0);
   const loadingRef = useRef(false);
+
+  // Every video of one language in one fetch, grouped in the grid (the groupings by channel there)
+  const wholeLanguage = sort === "channel";
 
   const load = useCallback(
     async (offset: number, reset: boolean) => {
@@ -136,13 +148,29 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
           language,
           sort,
           offset,
-          limit: PAGE_SIZE,
+          limit: wholeLanguage && !offset ? PAGE_SIZE * 4 : PAGE_SIZE,
           ...(tags.length ? { tags: tags.join(",") } : {}),
         });
         if (request !== requestRef.current) return;
-        setVideos((current) => (reset ? data.videos : [...current, ...data.videos]));
-        setTotal(data.total);
-        setTagCounts(data.tags ?? {});
+        const videos: LibraryVideo[] = data.videos;
+        // The first page is kept whole: by channel for the whole language, otherwise page by page,
+        // since the groupings by level and progress can't be joined across pages
+        if (offset === 0 && wholeLanguage) {
+          dispatch(
+            setLibraryByChannel({
+              key: libraryByChannelKey(language),
+              page: { videos, tags: data.tags ?? {}, total: data.total, next: null },
+            })
+          );
+        } else if (offset === 0) {
+          const page = { videos, tags: data.tags ?? {}, total: data.total, next: data.next_offset };
+          dispatch(setLibraryPage({ key: libraryFirstPageKey(language, sort, tags), page }));
+        }
+        setVideos((current) => (reset ? videos : [...current, ...videos]));
+        if (offset === 0) {
+          setTotal(data.total);
+          setTagCounts(data.tags ?? {});
+        }
         setNextOffset(data.next_offset);
       } catch {
         if (request === requestRef.current) setFailed(true);
@@ -153,18 +181,27 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
         }
       }
     },
-    [language, sort, tags]
+    [language, sort, tags, wholeLanguage, dispatch]
   );
+
+  // Start from what the cache has for this query: at once, then a fresh first page behind it
+  useEffect(() => {
+    const cached = wholeLanguage
+      ? library.byChannel[libraryByChannelKey(language)]
+      : library.pages[libraryFirstPageKey(language, sort, tags)];
+    const known = cached?.videos ?? [];
+    setVideos(known);
+    setTotal(cached?.total ?? 0);
+    setTagCounts(cached?.tags ?? {});
+    setNextOffset(known.length ? cached!.next : wholeLanguage ? null : 0);
+    setLoading(!known.length);
+    load(0, true);
+    // library changes as pages land; re-running on it would restart the load
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language, sort, tags, wholeLanguage, load]);
 
   const toggleTag = (tag: VideoTag) =>
     setTags((current) => (current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag]));
-
-  // Start over when the language, the sort or the tags change
-  useEffect(() => {
-    setVideos([]);
-    setNextOffset(0);
-    load(0, true);
-  }, [load]);
 
   // Load the next page when the end of the grid is near
   useEffect(() => {

@@ -82,6 +82,9 @@ export interface Video {
   tags?: VideoTag[];
 }
 
+// How the all-videos view is ordered
+export type LibrarySort = "recent" | "channel" | "difficulty" | "progress";
+
 // A video in the all-videos view, with its channel and the user's progress
 export interface LibraryVideo extends Video {
   channel_id: string;

@@ -69,6 +69,7 @@ import {
 } from "./SentenceInsight";
 import { RootState } from "@/redux/store";
 import { store } from "@/redux/store";
+import { markVideoOpened } from "@/redux/videoCacheSlice";
 import { detectLanguage } from "@/utils/languageUtils";
 import { dictationProgress, gradeAnswer, GradeStatus, missedWords as missedWordsOf } from "@/utils/grading";
 import { formatDate } from "@/utils/util";
@@ -441,6 +442,8 @@ const VideoMain: React.ForwardRefRenderFunction<
           }
           try {
             await api.registerDictationVideo(channelId!, videoId!);
+            // The lists show it as opened, not locked, once they are next shown
+            dispatch(markVideoOpened({ channelId: channelId!, videoId: videoId! }));
           } catch (error) {
             console.error("Error registering video:", error);
             message.error(t("failedToRegisterVideo"));
@@ -1408,6 +1411,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       const registerVideo = async () => {
         try {
           await api.registerDictationVideo(channelId!, videoId!);
+          dispatch(markVideoOpened({ channelId: channelId!, videoId: videoId! }));
           setHasRegisteredVideo(true);
 
           // Update quota information
