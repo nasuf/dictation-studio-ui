@@ -665,7 +665,8 @@ const AppContent: React.FC<AppContentProps> = ({
           {sideListOverlay && !siderCollapsed && (
             <div className="absolute inset-0 z-30" onClick={() => setSiderCollapsed(true)} aria-hidden />
           )}
-          <Content className={`${isProgressPage ? "overflow-visible" : "overflow-hidden"} bg-transparent custom-scrollbar`}>
+          {/* The channel list scrolls in its own container, which reaches past this edge (see ChannelList) */}
+          <Content className={`${isProgressPage || isChannelListPage ? "overflow-visible" : "overflow-hidden"} bg-transparent custom-scrollbar`}>
             <Routes>
               <Route
                 path="/"

@@ -58,8 +58,9 @@ const ChannelList: React.FC<ChannelListProps> = ({
   return (
     <div className="flex flex-col h-full">
 
-      {/* Channel List Content */}
-      <ScrollableContainer ref={scrollRef} className="md:!pl-0">
+      {/* Channel List Content. From md up it reaches 20px left of the content edge and pads that back,
+          so the page still lines up with Go Back but the glow of a selected pill isn't clipped there */}
+      <ScrollableContainer ref={scrollRef} className="md:-ml-5">
         <div className="glass-segmented mb-4">
           {(["channels", "videos"] as const).map((option) => (
             <button
