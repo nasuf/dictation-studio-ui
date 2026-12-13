@@ -143,40 +143,27 @@ const AppSider: React.FC<AppSiderProps> = ({
     autoScrollTimeoutRef.current = setTimeout(scrollToElement, 800);
   }, [userIsScrolling, hasAutoScrolledOnce]);
 
-  // 获取频道数据 - 优先从Redux获取，如果没有则从API获取
+  // The channels the pages have loaded (the channels page keeps the cache fresh), and only from the
+  // API when nothing has loaded them yet. The list is never cleared while switching pages.
+  useEffect(() => {
+    if (cachedChannels) setChannels(cachedChannels);
+  }, [cachedChannels]);
+
   const fetchChannels = async () => {
+    if (cachedChannels?.length) return;
     try {
-      console.log('Fetching channels');
       setIsLoadingChannels(true);
-      
-      // 首先尝试从Redux获取数据
-      const reduxChannels = cachedChannels;
-      
-      if (reduxChannels && reduxChannels.length > 0) {
-        console.log('Using channels from Redux store');
-        setChannels(reduxChannels);
-        setIsLoadingChannels(false);
-        return;
-      }
-      
-      // 如果Redux中没有数据，则从API获取
-      console.log('Redux channels not available, fetching from API');
       const response = await api.getChannels(
         VISIBILITY_OPTIONS.Public,
         LANGUAGES.All
       );
-      console.log('Channel API response:', response);
-      
-      // Ensure we always set an array
       if (response && response.data && Array.isArray(response.data)) {
         setChannels(response.data);
       } else {
         console.warn('Invalid channel data received:', response);
-        setChannels([]);
       }
     } catch (error) {
       console.error("Error fetching channels:", error);
-      setChannels([]);
     } finally {
       setIsLoadingChannels(false);
     }
@@ -359,8 +346,8 @@ const AppSider: React.FC<AppSiderProps> = ({
         // 进入视频列表模式
         setIsChannelListMode(false);
         setIsVideoListMode(true);
-        // Channels stay as they are: coming from the channel list, they are what shows here
-        setIsLoadingChannels(false); // Reset loading state
+        // Channels stay as they are: coming from any page, what is loaded shows at once
+        setIsLoadingChannels(false);
         const currentChannelId = pathSegments[3];
         const currentVideoId = pathSegments[4];
         await fetchVideos(currentChannelId);
@@ -372,7 +359,7 @@ const AppSider: React.FC<AppSiderProps> = ({
         setIsChannelListMode(true);
         setIsVideoListMode(false);
         // Videos stay as they are: a channel's list is kept, so coming back shows it at once
-        setIsLoadingVideos(false); // Reset loading state
+        setIsLoadingVideos(false);
         await fetchChannels();
         
         // 设置当前选中的频道
@@ -678,9 +665,9 @@ const AppSider: React.FC<AppSiderProps> = ({
           theme="light"
         >
           {isVideoListMode 
-            ? (isLoadingVideos ? <SiderLoading /> : renderVideoItems())
+            ? isLoadingVideos && !videos.length ? <SiderLoading /> : renderVideoItems()
             : isChannelListMode 
-              ? (isLoadingChannels ? <SiderLoading /> : renderChannelItems())
+              ? isLoadingChannels && !channels.length ? <SiderLoading /> : renderChannelItems()
               : renderMenuItems(siderItems)}
         </Menu>
       </div>

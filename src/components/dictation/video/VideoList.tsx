@@ -12,6 +12,7 @@ import VideoCard, { DifficultyMeter } from "./VideoCard";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { setCachedChannelVideos } from "@/redux/videoCacheSlice";
+import { nextLoadGeneration } from "@/redux/loadGenerationSlice";
 import { setVideoName } from "@/redux/navigationSlice";
 import { setChannelData } from "@/redux/videoProgressSlice";
 import { useTranslation } from "react-i18next";
@@ -85,15 +86,8 @@ const VideoList: React.FC<VideoListProps> = ({ progressFilter = "all" }) => {
         progress: progressResponse.data.progress
       }));
       
-      setLoadedImages(
-        videoResponse.data.videos.reduce(
-          (acc: { [key: string]: boolean }, video: Video) => {
-            acc[video.video_id] = false;
-            return acc;
-          },
-          {}
-        )
-      );
+      // Shown from the cache first, then this fresh copy: the same pictures, so they stay as they are
+      dispatch(nextLoadGeneration());
     } catch (error: any) {
       if (followChannel.current !== channelId) return;
       setIsUnauthorized(error.response?.status === 401);

@@ -35,8 +35,10 @@ interface VideoCardProps {
   progress: number;
   // Not opened on a Free user's dictation quota yet
   locked?: boolean;
-  isImageLoaded: boolean;
+  // Null while unknown (a fresh grid knows nothing yet); then onImageLoad or onImageFail
+  isImageLoaded: boolean | null;
   onImageLoad: (videoId: string) => void;
+  onImageFail?: (videoId: string) => void;
   onVideoClick?: (videoId: string, videoTitle: string) => void;
   linkPath?: string | undefined;
   showPlayButton?: boolean;
@@ -53,6 +55,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
   locked = false,
   isImageLoaded,
   onImageLoad,
+  onImageFail,
   onVideoClick,
   linkPath,
   showPlayButton = true,
@@ -98,17 +101,25 @@ const VideoCard: React.FC<VideoCardProps> = ({
       <div className="glass-card relative overflow-hidden rounded-2xl group-hover:border-blue-400/40 dark:group-hover:border-blue-400/30">
         {/* Main video thumbnail container */}
         <div className="relative overflow-hidden" style={{ paddingTop: "56.25%" }}>
-          {!isImageLoaded && (
+          {/* Nothing yet: the browser draws a picture it has cached at once, so only an empty
+              spot is a skeleton; a failure is a plain placeholder, not a spinner that never ends */}
+          {isImageLoaded == null ? (
+            <div className="absolute inset-0 bg-gray-200 dark:bg-gray-800" />
+          ) : isImageLoaded ? null : onImageFail ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-gray-200 dark:bg-gray-800">
+              <PlayCircleOutlined className="text-gray-400 dark:text-gray-500 text-2xl" />
+            </div>
+          ) : (
             <SkeletonImage active />
           )}
           <img
             alt={videoTitle}
             // hqdefault (480x360) fills a card; mqdefault is only 320x180, blurry at card width
             src={thumbnailUrl(videoId, CARD_THUMBNAIL)}
-            onError={fallbackThumbnail(videoId, CARD_THUMBNAIL)}
+            onError={fallbackThumbnail(videoId, CARD_THUMBNAIL, () => onImageFail?.(videoId))}
             onLoad={() => onImageLoad(videoId)}
             className={`absolute inset-0 w-full h-full object-cover transition-transform duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.07] ${
-              isImageLoaded ? "opacity-100" : "opacity-0"
+              isImageLoaded === false ? "opacity-0" : "opacity-100"
             }`}
           />
           

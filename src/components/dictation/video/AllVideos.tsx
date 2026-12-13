@@ -13,6 +13,7 @@ import {
   setLibraryByChannel,
   setLibraryPage,
 } from "@/redux/videoCacheSlice";
+import { nextLoadGeneration } from "@/redux/loadGenerationSlice";
 import { VIDEO_TAGS, VideoTag } from "@/utils/const";
 import { VideoCardGrid } from "./Widget";
 import VideoCard, { DifficultyMeter } from "./VideoCard";
@@ -128,7 +129,14 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
   // A page is on its way (to show a spinner when there is nothing yet)
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  // videoId -> whether its picture loaded or failed; unknown until then
   const [loadedImages, setLoadedImages] = useState<Record<string, boolean>>({});
+  const loadGeneration = useSelector((state: RootState) => state.loadGeneration);
+  // A fresh grid (another language, sort or tags) starts with no answers
+  const gridKey = `${language}|${sort}|${tags.join(",")}`;
+  useEffect(() => {
+    setLoadedImages({});
+  }, [gridKey]);
   const sentinelRef = useRef<HTMLDivElement>(null);
   // Responses for an older language, sort or tags are dropped
   const requestRef = useRef(0);
@@ -172,6 +180,7 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
           setTagCounts(data.tags ?? {});
         }
         setNextOffset(data.next_offset);
+        dispatch(nextLoadGeneration());
       } catch {
         if (request === requestRef.current) setFailed(true);
       } finally {
@@ -287,13 +296,15 @@ const AllVideos: React.FC<Props> = ({ language, scrollRoot }) => {
               <VideoCardGrid>
                 {section.videos.map((video) => (
                   <VideoCard
-                    key={`${video.channel_id}:${video.video_id}`}
+                    // A fresh load gets fresh cards (no stale "loading")
+                    key={`${video.channel_id}:${video.video_id}:${loadGeneration}`}
                     videoId={video.video_id}
                     videoTitle={video.title}
                     progress={video.progress}
                     locked={video.locked}
-                    isImageLoaded={loadedImages[video.video_id] || false}
+                    isImageLoaded={loadedImages[video.video_id] ?? null}
                     onImageLoad={(id) => setLoadedImages((current) => ({ ...current, [id]: true }))}
+                    onImageFail={(id) => setLoadedImages((current) => ({ ...current, [id]: false }))}
                     onVideoClick={(_, title) => {
                       dispatch(setChannelName(video.channel_name));
                       dispatch(setVideoName(title));
