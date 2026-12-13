@@ -9,6 +9,7 @@ import { LibraryVideo } from "@/utils/type";
 import { VIDEO_TAGS, VideoTag } from "@/utils/const";
 import { VideoCardGrid } from "./Widget";
 import VideoCard, { DifficultyMeter } from "./VideoCard";
+import { smallAvatar } from "@/utils/image";
 
 export type LibrarySort = "recent" | "channel" | "difficulty" | "progress";
 const SORTS: LibrarySort[] = ["progress", "channel", "difficulty", "recent"];
@@ -70,7 +71,7 @@ const SectionHeading: React.FC<{ section: Section }> = ({ section }) => {
     label = (
       <>
         {first.channel_image_url && (
-          <img src={first.channel_image_url} alt="" className="w-5 h-5 rounded-full object-cover" />
+          <img src={smallAvatar(first.channel_image_url)} alt="" className="w-5 h-5 rounded-full object-cover" />
         )}
         {first.channel_name}
       </>

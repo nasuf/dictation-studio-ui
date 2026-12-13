@@ -55,7 +55,10 @@ export interface ShortcutKeys {
 export interface Channel {
   name: string;
   id: string;
+  // 2400px, for the cards
   image_url: string;
+  // The stored 800px one, for the small spots (the server sends it with the channel list)
+  image_url_small?: string;
   visibility: string;
   language: string;
   link: string;

@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useExplanationLanguage } from "@/hooks/useExplanationLanguage";
 import { api } from "@/api/api";
 import { setChannelName, setVideoName } from "@/redux/navigationSlice";
+import { fallbackThumbnail, thumbnailUrl, WIDE_THUMBNAIL } from "@/utils/image";
 import { AiQuota, DictationSummary, RecommendedVideo, VideoRecommendations } from "@/utils/type";
 import { DictationAnalysis } from "@/utils/weakPoints";
 import { AI_CARD_CLASS, AiGlow, QuotaDots, UpgradeLink } from "./InsightsPanel";
@@ -385,11 +386,11 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
                           >
                             <div className="relative aspect-video bg-gray-200 dark:bg-gray-800">
                               <img
-                                src={`https://img.youtube.com/vi/${video.video_id}/mqdefault.jpg`}
+                                src={thumbnailUrl(video.video_id, WIDE_THUMBNAIL)}
                                 alt=""
                                 loading="lazy"
                                 className="absolute inset-0 w-full h-full object-cover"
-                                onError={(event) => (event.currentTarget.src = "/404.jpg")}
+                                onError={fallbackThumbnail(video.video_id, WIDE_THUMBNAIL, (event) => (event.currentTarget.src = "/404.jpg"))}
                               />
                               {video.progress > 0 && (
                                 <div className="absolute bottom-0 left-0 h-1 bg-blue-500" style={{ width: `${video.progress}%` }} />

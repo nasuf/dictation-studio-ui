@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Channel } from "@/utils/type";
+import { smallAvatar } from "@/utils/image";
 
 // The video's channel as a round logo beside its title, leading back to the channel's video list.
 // The name shows on hover.
@@ -14,7 +15,7 @@ const ChannelBadge: React.FC<{ channel: Channel; size?: number }> = ({ channel, 
   >
     {channel.image_url ? (
       <img
-        src={channel.image_url}
+        src={smallAvatar(channel.image_url)}
         alt=""
         loading="lazy"
         referrerPolicy="no-referrer"

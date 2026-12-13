@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { LockOutlined, PlayCircleOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { SkeletonImage } from "./Widget";
+import { CARD_THUMBNAIL, fallbackThumbnail, smallAvatar, thumbnailUrl } from "@/utils/image";
 
 // Level 1 (easiest) to 5
 export const DIFFICULTY_COLORS = ["#16a34a", "#65a30d", "#ca8a04", "#ea580c", "#dc2626"];
@@ -102,7 +103,9 @@ const VideoCard: React.FC<VideoCardProps> = ({
           )}
           <img
             alt={videoTitle}
-            src={`https://img.youtube.com/vi/${videoId}/mqdefault.jpg`}
+            // hqdefault (480x360) fills a card; mqdefault is only 320x180, blurry at card width
+            src={thumbnailUrl(videoId, CARD_THUMBNAIL)}
+            onError={fallbackThumbnail(videoId, CARD_THUMBNAIL)}
             onLoad={() => onImageLoad(videoId)}
             className={`absolute inset-0 w-full h-full object-cover transition-transform duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.07] ${
               isImageLoaded ? "opacity-100" : "opacity-0"
@@ -179,7 +182,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
           {channelName && (
             <div className="flex items-center gap-1.5 mb-1.5 min-w-0">
               {channelImageUrl && (
-                <img src={channelImageUrl} alt="" className="w-4 h-4 rounded-full object-cover flex-shrink-0" />
+                <img src={smallAvatar(channelImageUrl)} alt="" className="w-4 h-4 rounded-full object-cover flex-shrink-0" />
               )}
               <span className="truncate text-[11px] md:text-xs text-gray-500 dark:text-gray-400">{channelName}</span>
             </div>

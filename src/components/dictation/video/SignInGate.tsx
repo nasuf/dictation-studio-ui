@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRightOutlined, LockOutlined } from "@ant-design/icons";
 import { RootState } from "@/redux/store";
 import { setIsLoginModalVisible } from "@/redux/userSlice";
+import { fallbackThumbnail, thumbnailUrl, WIDE_THUMBNAIL } from "@/utils/image";
 
 // Shown in place of the dictation page to signed-out visitors: they may browse the video lists,
 // but dictating a video needs an account
@@ -19,7 +20,8 @@ const SignInGate: React.FC = () => {
       <div className="glass glass-card w-full max-w-md rounded-3xl overflow-hidden">
         <div className="relative aspect-video bg-gray-200 dark:bg-gray-800">
           <img
-            src={`https://img.youtube.com/vi/${videoId}/mqdefault.jpg`}
+            src={thumbnailUrl(videoId ?? "", WIDE_THUMBNAIL)}
+            onError={fallbackThumbnail(videoId ?? "", WIDE_THUMBNAIL)}
             alt=""
             className="w-full h-full object-cover"
           />
