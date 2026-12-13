@@ -3,7 +3,6 @@ import userReducer from "./userSlice";
 import navigationReducer from "./navigationSlice";
 import videoProgressReducer from "./videoProgressSlice";
 import videoCacheReducer from "./videoCacheSlice";
-import loadGenerationReducer from "./loadGenerationSlice";
 
 export const store = configureStore({
   reducer: {
@@ -11,7 +10,6 @@ export const store = configureStore({
     navigation: navigationReducer,
     videoProgress: videoProgressReducer,
     videoCache: videoCacheReducer,
-    loadGeneration: loadGenerationReducer,
   },
 });
 
