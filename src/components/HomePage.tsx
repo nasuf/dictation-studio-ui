@@ -9,6 +9,7 @@ import { supabase } from "@/utils/supabaseClient";
 import { EMAIL_VERIFIED_KEY } from "@/utils/const";
 import { RootState } from "@/redux/store";
 import AuthForm from "@/components/AuthForm";
+import ResetPasswordCard from "@/components/ResetPassword";
 
 const TITLE = "Dictation Studio";
 const TYPE_MS = 150;
@@ -64,9 +65,15 @@ const HomePage: React.FC = () => {
     }
   }, [location, t]);
 
-  // The glass card: confirm the email, sign in or up, or, once signed in, go straight to practice
+  // The reset email's link signs in as well, so this comes before the signed-in card
+  const isResettingPassword = location.pathname === "/reset-password";
+
+  // The glass card: set a new password, confirm the email, sign in or up, or, once signed in, go
+  // straight to practice
   let card: React.ReactNode;
-  if (isSignUpPendingConfirmation) {
+  if (isResettingPassword) {
+    card = <ResetPasswordCard />;
+  } else if (isSignUpPendingConfirmation) {
     card = (
       <div className="home-card-center">
         <p className="home-card-text">Please confirm your email to complete registration</p>
@@ -124,7 +131,7 @@ const HomePage: React.FC = () => {
         <section className="home-intro">
           <TypewriterTitle text={TITLE} />
           <p className="home-lead">{t("homePageDescription")}</p>
-          {!userInfo && !isSignUpPendingConfirmation && (
+          {!userInfo && !isSignUpPendingConfirmation && !isResettingPassword && (
             <Link to="/dictation/video" className="home-link">
               {t("homeBrowseFirst")}
               <ArrowRightOutlined />

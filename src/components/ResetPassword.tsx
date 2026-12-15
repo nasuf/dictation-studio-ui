@@ -8,9 +8,9 @@ import { supabase } from "@/utils/supabaseClient";
 import { EMAIL_VERIFIED_KEY } from "@/utils/const";
 import { authErrorKey, setPassword } from "@/utils/passwordAuth";
 
-// Where the reset email leads. Supabase reads the session from the link before this page mounts, so the
-// page waits for it, then sets the new password.
-const ResetPassword: React.FC = () => {
+// The home page card at /reset-password, where the reset email leads. Supabase reads the session from
+// the link before this mounts, so the card waits for it, then sets the new password.
+const ResetPasswordCard: React.FC = () => {
   const { t } = useTranslation();
   // undefined while the link is being read, null when it gave no session (used or expired)
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -43,15 +43,15 @@ const ResetPassword: React.FC = () => {
     }
   };
 
-  let card: React.ReactNode;
   if (session === undefined) {
-    card = (
+    return (
       <div className="home-card-center" aria-busy>
         <LoadingOutlined className="text-2xl text-indigo-500" />
       </div>
     );
-  } else if (!session) {
-    card = (
+  }
+  if (!session) {
+    return (
       <div className="home-card-center">
         <p className="home-card-text">{t("resetLinkInvalid")}</p>
         <Link to="/" className="home-cta">
@@ -60,28 +60,15 @@ const ResetPassword: React.FC = () => {
         </Link>
       </div>
     );
-  } else {
-    card = (
-      <>
-        <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{t("resetPasswordTitle")}</h3>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-          {t("resetPasswordSubtitle", { email: session.user.email })}
-        </p>
-        <NewPasswordForm onFinish={save} saving={saving} />
-      </>
-    );
   }
-
   return (
-    <div className="home">
-      <div className="home-bg" aria-hidden>
-        <div className="home-aurora home-aurora-a" />
-        <div className="home-aurora home-aurora-b" />
-      </div>
-      <main className="home-stage">
-        <section className="home-card">{card}</section>
-      </main>
-    </div>
+    <>
+      <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{t("resetPasswordTitle")}</h3>
+      <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
+        {t("resetPasswordSubtitle", { email: session.user.email })}
+      </p>
+      <NewPasswordForm onFinish={save} saving={saving} />
+    </>
   );
 };
 
@@ -145,4 +132,4 @@ export const NewPasswordForm: React.FC<{
   );
 };
 
-export default ResetPassword;
+export default ResetPasswordCard;
