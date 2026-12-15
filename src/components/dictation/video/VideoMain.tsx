@@ -15,6 +15,8 @@ import {
   PlayCircleOutlined,
   CheckCircleOutlined,
   LockOutlined,
+  ShrinkOutlined,
+  SwitcherOutlined,
 } from "@ant-design/icons";
 import YouTube, { YouTubePlayer } from "react-youtube";
 import { useParams, useNavigate } from "react-router-dom";
@@ -49,6 +51,8 @@ import DictationSummaryModal from "./DictationSummaryModal";
 import { analyzeDictation, DictationAnalysis, diagnoseSentence } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { ResizeCorner, useFloatingPlayer } from "@/hooks/useFloatingPlayer";
 import { useSemanticDictation } from "@/hooks/useSemanticDictation";
 import { SemanticScore, SemanticSentenceBody } from "./SemanticSentence";
 import SemanticSummaryModal from "./SemanticSummaryModal";
@@ -58,6 +62,14 @@ const VOICE_AUTO_KEY = "voiceInputAuto";
 // Word by word (graded against the subtitles) or semantic (retold in the learner's words, scored by the AI)
 const DICTATION_MODE_KEY = "dictationMode";
 type DictationMode = "words" | "semantic";
+// Docked beside the subtitles, or floating over the page with the subtitles and answer box in one column
+const VIDEO_LAYOUT_KEY = "dictationVideoLayout";
+const RESIZE_CORNERS: { corner: ResizeCorner; className: string }[] = [
+  { corner: "nw", className: "top-0 left-0 cursor-nwse-resize" },
+  { corner: "ne", className: "top-0 right-0 cursor-nesw-resize" },
+  { corner: "sw", className: "bottom-0 left-0 cursor-nesw-resize" },
+  { corner: "se", className: "bottom-0 right-0 cursor-nwse-resize" },
+];
 import { useVideoInsights } from "@/hooks/useVideoInsights";
 import { useChannel } from "@/hooks/useChannel";
 import ChannelBadge from "./ChannelBadge";
@@ -254,6 +266,17 @@ const VideoMain: React.ForwardRefRenderFunction<
   const desktopLeftRef = useRef<HTMLDivElement>(null);
   const desktopRightRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const [floatingPreferred, setFloatingPreferred] = useState(
+    () => localStorage.getItem(VIDEO_LAYOUT_KEY) === "floating"
+  );
+  // Narrower than lg the page already stacks the video above the answer box
+  const isWide = useMediaQuery("(min-width: 1024px)");
+  const floating = floatingPreferred && isWide;
+  const floatingPlayer = useFloatingPlayer(floating);
+  const setVideoFloating = (on: boolean) => {
+    setFloatingPreferred(on);
+    localStorage.setItem(VIDEO_LAYOUT_KEY, on ? "floating" : "docked");
+  };
 
   const semantic = useSemanticDictation(channelId, videoId, semanticMode && !isLoadingTranscript);
   const semanticSession = semantic.session;
@@ -1696,21 +1719,34 @@ const VideoMain: React.ForwardRefRenderFunction<
 
       <div
         className="flex justify-center items-start h-full w-full p-5"
-        // The empty margins scroll the video column, which is the only part that can scroll there
+        // The empty margins scroll the video column (the subtitles with a floating video), the only
+        // part that can scroll there
         onWheel={(event) => {
           const target = event.target as Node;
-          const left = desktopLeftRef.current;
-          if (!left || left.contains(target) || desktopRightRef.current?.contains(target)) return;
-          left.scrollTop += event.deltaY;
+          const scroller = floating ? subtitlesRef.current : desktopLeftRef.current;
+          if (!scroller || desktopLeftRef.current?.contains(target) || desktopRightRef.current?.contains(target)) return;
+          scroller.scrollTop += event.deltaY;
         }}
       >
-        {/* Side by side from lg; narrower, the video and answer box sit above the subtitles */}
-        <div className="flex flex-col lg:flex-row lg:justify-between items-center lg:items-stretch w-full max-w-7xl h-full">
+        {/* Side by side from lg; narrower, the video and answer box sit above the subtitles. With a
+            floating video the left column dissolves (display: contents) and its parts are ordered
+            around the subtitles, so the player keeps its place in the tree and never reloads. */}
+        <div
+          className={
+            floating
+              ? "flex flex-col items-stretch gap-3 w-full max-w-2xl h-full"
+              : "flex flex-col lg:flex-row lg:justify-between items-center lg:items-stretch w-full max-w-7xl h-full"
+          }
+        >
           <div
             ref={desktopLeftRef}
-            className="flex-shrink-0 lg:flex-1 flex flex-col items-center justify-center gap-3 lg:pr-5 pb-4 lg:py-4 w-full max-w-2xl lg:h-full min-h-0 overflow-hidden"
+            className={
+              floating
+                ? "contents"
+                : "flex-shrink-0 lg:flex-1 flex flex-col items-center justify-center gap-3 lg:pr-5 pb-4 lg:py-4 w-full max-w-2xl lg:h-full min-h-0 overflow-hidden"
+            }
           >
-            <div className="w-full max-w-xl flex-shrink-0 min-h-0 flex flex-col gap-2">
+            <div className={`${floating ? "order-1" : "max-w-xl"} w-full flex-shrink-0 min-h-0 flex flex-col gap-2`}>
               {/* Desktop quota info */}
               {quotaInfo &&
                 quotaInfo.limit !== -1 && (
@@ -1755,12 +1791,29 @@ const VideoMain: React.ForwardRefRenderFunction<
                     videoId={videoId}
                     insights={insights}
                     onChange={setInsights}
+                    // Over the video's corner when docked; above the subtitles when the video floats
+                    className={floating ? "relative z-40 w-fit" : undefined}
                   />
                 )}
-              {/* The player keeps its 16:9 shape but is capped by the viewport height, so the
-                  answer box below it never needs scrolling */}
-              <div className="video-stage relative aspect-video w-full max-h-[min(30vh,20rem)] lg:max-h-[min(45vh,20rem)] mx-auto bg-black rounded-xl overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-full z-20" />
+              {/* Docked, the player keeps its 16:9 shape but is capped by the viewport height, so the
+                  answer box below it never needs scrolling. Floating, it is fixed to the viewport and
+                  placed by useFloatingPlayer. */}
+              <div
+                ref={floatingPlayer.frameRef}
+                style={floatingPlayer.frameStyle}
+                // Dragging or resizing the floating player leaves the focus in the answer box
+                onMouseDown={floating ? (event) => event.preventDefault() : undefined}
+                className={
+                  floating
+                    ? "video-stage group fixed z-50 bg-black rounded-xl overflow-hidden shadow-2xl ring-1 ring-black/10 dark:ring-white/10"
+                    : "video-stage relative aspect-video w-full max-h-[min(30vh,20rem)] lg:max-h-[min(45vh,20rem)] mx-auto bg-black rounded-xl overflow-hidden"
+                }
+              >
+                {/* Keeps clicks off the YouTube player; floating, it is the handle that moves it */}
+                <div
+                  className={`absolute top-0 left-0 w-full h-full z-20 ${floating ? "cursor-move touch-none" : ""}`}
+                  onPointerDown={floating ? floatingPlayer.startDrag : undefined}
+                />
                 {hasAccess ? (
                   <YouTube
                     videoId={videoId}
@@ -1774,10 +1827,30 @@ const VideoMain: React.ForwardRefRenderFunction<
                     <LockOutlined />
                   </div>
                 )}
+                {floating && (
+                  <>
+                    {RESIZE_CORNERS.map(({ corner, className }) => (
+                      <div
+                        key={corner}
+                        className={`absolute z-30 w-4 h-4 touch-none ${className}`}
+                        onPointerDown={floatingPlayer.startResize(corner)}
+                      />
+                    ))}
+                    <button
+                      type="button"
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={() => setVideoFloating(false)}
+                      title={t("dockVideo")}
+                      className="absolute top-4 right-4 z-30 w-7 h-7 rounded-full flex items-center justify-center text-white bg-black/55 hover:bg-black/75 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                    >
+                      <ShrinkOutlined />
+                    </button>
+                  </>
+                )}
               </div>
               </div>
             </div>
-            <div className="w-full max-w-xl flex-shrink-0 space-y-3">
+            <div className={`${floating ? "order-3" : "max-w-xl"} w-full flex-shrink-0 space-y-3`}>
               <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
                 <div className="glass inline-flex rounded-full p-0.5" role="radiogroup">
                   {(["words", "semantic"] as const).map((key) => (
@@ -1798,6 +1871,20 @@ const VideoMain: React.ForwardRefRenderFunction<
                     </button>
                   ))}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setVideoFloating(!floating)}
+                  aria-pressed={floating}
+                  title={t(floating ? "dockVideoHint" : "floatVideoHint")}
+                  className={`hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass transition-colors ${
+                    floating
+                      ? "text-blue-600 dark:text-blue-300"
+                      : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                  }`}
+                >
+                  <SwitcherOutlined />
+                  {t(floating ? "dockVideo" : "floatVideo")}
+                </button>
                 {semanticMode && semanticSession && !semanticSession.quota.videoUnlocked && semanticSession.quota.limit <= 10 && (
                   <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
                     <QuotaDots used={semanticSession.quota.used} limit={semanticSession.quota.limit} />
@@ -1891,7 +1978,10 @@ const VideoMain: React.ForwardRefRenderFunction<
           </div>
 
           {/* Desktop Right Column */}
-          <div ref={desktopRightRef} className="flex-1 flex flex-col min-h-0 w-full lg:h-full max-w-2xl">
+          <div
+            ref={desktopRightRef}
+            className={`${floating ? "order-2" : "lg:h-full max-w-2xl"} flex-1 flex flex-col min-h-0 w-full`}
+          >
             {isLoadingTranscript || isCheckingQuota ? (
               <div className="flex items-center justify-center h-full">
                 <Spin size="large" />

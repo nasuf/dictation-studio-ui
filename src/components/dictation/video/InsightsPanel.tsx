@@ -14,6 +14,8 @@ interface InsightsPanelProps {
   videoId: string;
   insights: VideoInsights | null;
   onChange: (insights: VideoInsights) => void;
+  // Where the button sits; by default over the video's top-left corner
+  className?: string;
 }
 
 export const POPOVER_SPRING = { type: "spring", stiffness: 380, damping: 30, mass: 0.8 } as const;
@@ -73,7 +75,13 @@ export const QuotaDots: React.FC<{ used: number; limit: number }> = ({ used, lim
 
 // The video overview as a popover floating over the top-left corner of the video.
 // Place it inside a `relative` wrapper around the player.
-const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insights, onChange }) => {
+const InsightsPanel: React.FC<InsightsPanelProps> = ({
+  channelId,
+  videoId,
+  insights,
+  onChange,
+  className = "absolute top-2 left-2 z-40 max-w-[calc(100%-1rem)]",
+}) => {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const explanationLanguage = useExplanationLanguage();
@@ -199,7 +207,7 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({ channelId, videoId, insig
   );
 
   return (
-    <div ref={rootRef} className="absolute top-2 left-2 z-40 max-w-[calc(100%-1rem)]">
+    <div ref={rootRef} className={className}>
       <motion.button
         onClick={() => setOpen(!open)}
         whileHover={reduceMotion ? undefined : { scale: 1.05 }}
