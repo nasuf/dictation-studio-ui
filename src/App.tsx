@@ -18,6 +18,7 @@ import { RootState } from "@/redux/store";
 import { DEFAULT_LANGUAGE } from "@/utils/const";
 import { supabase } from "@/utils/supabaseClient";
 import PaymentSuccess from "@/components/PaymentSuccess";
+import ResetPassword from "@/components/ResetPassword";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { guessExplanationLanguage } from "@/hooks/useExplanationLanguage";
 import { inviteCodeForLogin, takeInviteResult } from "@/utils/invite";
@@ -124,6 +125,7 @@ const App: React.FC = () => {
         <Route path="/" element={<HomePage />} />
         <Route path="/signup-confirmation" element={<HomePage />} />
         <Route path="/signup-success" element={<HomePage />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/payment/success" element={<PaymentSuccess />} />
         <Route
           path="*"

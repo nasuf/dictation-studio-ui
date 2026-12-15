@@ -20,6 +20,7 @@ import {
 } from "@/hooks/useExplanationLanguage";
 import ExplanationLanguageDropdown from "@/components/ExplanationLanguageDropdown";
 import InviteCard from "@/components/profile/InviteCard";
+import PasswordCard from "@/components/profile/PasswordCard";
 
 const Information: React.FC = () => {
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
@@ -215,6 +216,8 @@ const Information: React.FC = () => {
             <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white">{t("preferences")}</h2>
             {explanationLanguageRow}
           </motion.div>
+
+          <PasswordCard />
 
           <InviteCard />
 

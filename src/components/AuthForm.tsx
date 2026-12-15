@@ -22,9 +22,10 @@ import { AvatarGrid } from "@/components/dictation/video/Widget";
 import { localStorageCleanup } from "@/utils/util";
 import { encryptPasswordDeterministic } from "@/utils/encryption";
 import { inviteCodeForLogin, normalizeInviteCode, pendingInviteCode, takeInviteResult } from "@/utils/invite";
+import { authErrorKey, sendResetEmail } from "@/utils/passwordAuth";
 
-// Sign in and sign up: email and password or Google, with an avatar picked on sign-up.
-// Used by the login modal and the home page.
+// Sign in and sign up: email and password or Google, with an avatar picked on sign-up, and a reset
+// link for a forgotten password. Used by the login modal and the home page.
 interface AuthFormProps {
   // After a sign-up, a Google redirect starts, or a sign-in succeeds
   onDone?: () => void;
@@ -34,8 +35,18 @@ interface AuthFormProps {
   redirectPath?: string;
 }
 
+const VIEW_TEXT = {
+  login: { title: "authWelcomeTitle", subtitle: "authWelcomeSubtitle" },
+  register: { title: "authCreateTitle", subtitle: "authCreateSubtitle" },
+  forgot: { title: "forgotPasswordTitle", subtitle: "forgotPasswordSubtitle" },
+};
+
 const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }) => {
   const [isRegistering, setIsRegistering] = useState(false);
+  // Asking for a reset link instead of signing in
+  const [isForgot, setIsForgot] = useState(false);
+  // Filled into the sign-in and reset forms when they open
+  const [loginEmail, setLoginEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [avatar, setAvatar] = useState<string>("");
   const [isAvatarModalVisible, setIsAvatarModalVisible] = useState(false);
@@ -68,7 +79,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
         values.email,
       );
 
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email: values.email,
         password: encryptedPassword, // Use encrypted password
         options: {
@@ -83,6 +94,15 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
           },
         },
       });
+
+      // An email that already has an account: while emails need confirming Supabase answers with a
+      // user without identities instead of an error, otherwise with user_already_exists
+      if (error?.code === "user_already_exists" || (!error && data.user?.identities?.length === 0)) {
+        message.warning(t("signUpEmailExists"), 8);
+        setLoginEmail(values.email);
+        setIsRegistering(false);
+        return;
+      }
 
       if (error) {
         message.error(error.message);
@@ -270,13 +290,57 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
     }
   };
 
+  const handleSendResetEmail = async (values: { email: string }) => {
+    setIsLoading(true);
+    try {
+      const { error } = await sendResetEmail(values.email);
+      if (error) {
+        message.error(t(authErrorKey(error, "resetLinkSendFailed")));
+        return;
+      }
+      message.success(t("resetLinkSent", { email: values.email }), 10);
+      setLoginEmail(values.email);
+      setIsForgot(false);
+    } catch (error) {
+      console.error("Reset email error:", error);
+      message.error(t("resetLinkSendFailed"));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const toggleForm = () => {
+    setIsForgot(false);
     setIsRegistering(!isRegistering);
   };
 
+  const view = isRegistering ? "register" : isForgot ? "forgot" : "login";
   const field = "auth-field";
   const primaryButton =
     "auth-primary glass-press h-12 rounded-xl text-base font-semibold border-0 shadow-lg shadow-indigo-500/30";
+  // The email field of the sign-in and reset forms
+  const emailItem = (
+    <Form.Item
+      name="email"
+      rules={[
+        {
+          required: true,
+          message: t("loginFormUsernameOrEmailPrompt"),
+        },
+        {
+          type: "email",
+          message: t("loginFormUsernameOrEmailPrompt"),
+        },
+      ]}
+    >
+      <Input
+        className={field}
+        prefix={<MailOutlined />}
+        placeholder={t("loginFormUsernameOrEmailPrompt")}
+        autoComplete="email"
+      />
+    </Form.Item>
+  );
 
   return (
     <>
@@ -286,7 +350,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
           <button
             key={String(register)}
             type="button"
-            onClick={() => register !== isRegistering && toggleForm()}
+            onClick={() => (register !== isRegistering ? toggleForm() : setIsForgot(false))}
             className={`relative z-10 h-9 rounded-lg text-sm font-medium transition-colors ${
               isRegistering === register
                 ? "text-gray-900 dark:text-white"
@@ -307,20 +371,20 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={isRegistering ? "register" : "login"}
+          key={view}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
         >
           <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {isRegistering ? t("authCreateTitle") : t("authWelcomeTitle")}
+            {t(VIEW_TEXT[view].title)}
           </h3>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-            {isRegistering ? t("authCreateSubtitle") : t("authWelcomeSubtitle")}
+            {t(VIEW_TEXT[view].subtitle)}
           </p>
 
-          {!isRegistering && (
+          {view === "login" && (
             <>
               <Button
                 icon={<GoogleOutlined />}
@@ -478,38 +542,42 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
                 <ArrowRightOutlined />
               </Button>
             </Form>
+          ) : isForgot ? (
+            <Form
+              layout="vertical"
+              onFinish={handleSendResetEmail}
+              requiredMark={false}
+              initialValues={{ email: loginEmail }}
+              className="auth-form"
+            >
+              {emailItem}
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={isLoading}
+                block
+                className={primaryButton}
+              >
+                {t("sendResetLink")}
+                <ArrowRightOutlined />
+              </Button>
+            </Form>
           ) : (
             <Form
               layout="vertical"
               onFinish={handleEmailLogin}
+              onValuesChange={(changed) => "email" in changed && setLoginEmail(changed.email ?? "")}
               requiredMark={false}
+              initialValues={{ email: loginEmail }}
               className="auth-form"
             >
-              <Form.Item
-                name="email"
-                rules={[
-                  {
-                    required: true,
-                    message: t("loginFormUsernameOrEmailPrompt"),
-                  },
-                  {
-                    type: "email",
-                    message: t("loginFormUsernameOrEmailPrompt"),
-                  },
-                ]}
-              >
-                <Input
-                  className={field}
-                  prefix={<MailOutlined />}
-                  placeholder={t("loginFormUsernameOrEmailPrompt")}
-                  autoComplete="email"
-                />
-              </Form.Item>
+              {emailItem}
               <Form.Item
                 name="password"
                 rules={[
                   { required: true, message: t("loginFormPasswordPrompt") },
                 ]}
+                className="!mb-2"
               >
                 <Input.Password
                   className={field}
@@ -518,6 +586,15 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
                   autoComplete="current-password"
                 />
               </Form.Item>
+              <div className="flex justify-end mb-4">
+                <button
+                  type="button"
+                  onClick={() => setIsForgot(true)}
+                  className="text-sm text-indigo-600 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200 transition-colors"
+                >
+                  {t("forgotPassword")}
+                </button>
+              </div>
               <Button
                 type="primary"
                 htmlType="submit"
@@ -533,10 +610,10 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
 
           <button
             type="button"
-            onClick={toggleForm}
+            onClick={isForgot ? () => setIsForgot(false) : toggleForm}
             className="block mx-auto mt-6 text-sm text-indigo-600 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200 transition-colors"
           >
-            {isRegistering ? t("haveAnAccount") : t("noAccount")}
+            {t(isRegistering ? "haveAnAccount" : isForgot ? "backToSignIn" : "noAccount")}
           </button>
         </motion.div>
       </AnimatePresence>
