@@ -10,6 +10,7 @@ import { EMAIL_VERIFIED_KEY } from "@/utils/const";
 import { RootState } from "@/redux/store";
 import AuthForm from "@/components/AuthForm";
 import ResetPasswordCard from "@/components/ResetPassword";
+import DictationDemo from "@/components/DictationDemo";
 
 const TITLE = "Dictation Studio";
 const TYPE_MS = 150;
@@ -131,6 +132,7 @@ const HomePage: React.FC = () => {
         <section className="home-intro">
           <TypewriterTitle text={TITLE} />
           <p className="home-lead">{t("homePageDescription")}</p>
+          <DictationDemo />
           {!userInfo && !isSignUpPendingConfirmation && !isResettingPassword && (
             <Link to="/dictation/video" className="home-link">
               {t("homeBrowseFirst")}

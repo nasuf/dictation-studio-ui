@@ -7158,6 +7158,140 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   transform: translateX(3px);
 }
 
+/* The looping dictation demo under the intro: a flat tinted block, set off from the page without a
+   border, shadow or blur, so the glass card stays the only card */
+.home-demo {
+  max-width: 460px;
+  margin-top: 32px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgb(99 102 241 / 0.06);
+  animation: home-rise 0.8s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.dark .home-demo {
+  background: rgb(129 140 248 / 0.08);
+}
+
+.home-demo-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--home-muted);
+}
+
+.home-demo-lang {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(99 102 241 / 0.1);
+  color: #4f46e5;
+}
+
+.dark .home-demo-lang {
+  background: rgb(165 180 252 / 0.12);
+  color: #a5b4fc;
+}
+
+/* Bars that dance while the sentence plays and settle low while it's typed and checked */
+.home-demo-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+}
+
+.home-demo-wave > span {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: #6366f1;
+  transform: scaleY(0.18);
+  transition: transform 0.4s ease;
+}
+
+.dark .home-demo-wave > span {
+  background: #818cf8;
+}
+
+.home-demo-wave[data-playing="true"] > span {
+  animation: home-wave 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes home-wave {
+  from { transform: scaleY(0.18); }
+  to { transform: scaleY(var(--peak)); }
+}
+
+/* Two labelled rows, like a sentence on the dictation page: the original, then the answer */
+.home-demo-rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px 14px;
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.home-demo-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--home-muted);
+}
+
+/* Blurred while it plays, so the answer is typed by ear; clear once it's checked */
+.home-demo-original {
+  color: var(--home-ink);
+  filter: blur(5px);
+  opacity: 0.55;
+  transition: filter 0.4s ease, opacity 0.4s ease;
+}
+
+.home-demo-original[data-revealed="true"] {
+  filter: none;
+  opacity: 1;
+}
+
+.home-demo-mark {
+  padding: 1px 3px;
+  border-radius: 4px;
+}
+
+.home-demo-answer {
+  min-height: 1.6em;
+  color: var(--home-ink);
+}
+
+/* The caret sits in running text here rather than a heading */
+.home-demo-answer .home-caret {
+  height: 1.05em;
+  vertical-align: -0.18em;
+}
+
+/* Pushes itself and the language tag after it to the right of the header */
+.home-demo-score {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #4f46e5;
+}
+
+.home-demo-score + .home-demo-lang {
+  margin-left: 0;
+}
+
+.dark .home-demo-score {
+  color: #a5b4fc;
+}
+
 /* The frosted card. The rim is a 1px gradient border drawn by a masked ::before. */
 .home-card {
   position: relative;
@@ -7266,6 +7400,11 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
     margin-inline: auto;
   }
 
+  .home-demo {
+    margin-inline: auto;
+    text-align: left;
+  }
+
   /* The card's form already offers a way in; browsing stays one tap away under it */
   .home-link {
     margin-top: 16px;
@@ -7276,6 +7415,8 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   .home-aurora,
   .home-intro,
   .home-card,
+  .home-demo,
+  .home-demo-wave > span,
   .home-caret {
     animation: none !important;
   }
