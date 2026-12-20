@@ -289,3 +289,132 @@ test("before calibration, pause errors are bounded at both ends of the latency w
     assert.ok(Math.abs(player.time - 6) <= 0.03);
   }
 });
+
+test("a delayed first PLAYING sample after buffering never seeks back to the start", async (t) => {
+  const tick = configureClock(t);
+  const player = new Player();
+  const c = new VideoPlaybackController(player);
+  const play = player.playVideo.bind(player);
+  const completions: number[] = [];
+  const rows = [
+    { start: 12.73, end: 24.46 },
+    { start: 12.73, end: 24.46 },
+    { start: 24.46, end: 30.07 },
+  ];
+  for (const [index, row] of rows.entries()) {
+    player.playVideo = () => {
+      play();
+      player.status = state.BUFFERING;
+      // Media advances before the iframe reports PLAYING. A seek during
+      // this window used to restart the sentence every quarter second.
+      setTimeout(() => { player.status = state.PLAYING; }, 190);
+    };
+    const done = c.playSegment(row, () => completions.push(index));
+    tick(1200);
+    assert.equal(player.seeks.length, index + 1);
+    assert.ok(player.getCurrentTime() > row.start + 1);
+    tick(12000);
+    await done;
+    assert.ok(Math.abs(player.time - row.end) < 0.04);
+  }
+  assert.deepEqual(completions, [0, 1, 2]);
+  assert.deepEqual(player.seeks, rows.map((row) => row.start));
+  assert.equal(player.plays, 3);
+});
+
+test("a running media clock with a persistent offset is allowed to reach the sentence end", async (t) => {
+  const tick = configureClock(t);
+  for (const offset of [0.08, 0.35, -0.13]) {
+    const player = new Player();
+    const play = player.playVideo.bind(player);
+    player.playVideo = () => {
+      play();
+      player.time += offset;
+    };
+    const c = new VideoPlaybackController(player);
+    const done = c.playSegment({ start: 30.07, end: 33.99 });
+    tick(5000);
+    assert.deepEqual(player.seeks, [30.07]);
+    await done;
+    assert.ok(Math.abs(player.time - 33.99) < 0.04);
+    assert.equal(player.plays, 1);
+  }
+});
+
+test("pause while waiting for a trustworthy position never restarts the player", async (t) => {
+  const tick = configureClock(t);
+  const player = new Player();
+  const events: string[] = [];
+  player.getCurrentTime = () => 70.43; // Still the old row's end.
+  const c = new VideoPlaybackController(player, { onInterrupted: () => events.push("paused") });
+  const done = c.playSegment({ start: 24.46, end: 30.07 }, () => events.push("completed"));
+  tick(90);
+  player.pauseVideo();
+  tick(1100);
+  assert.equal(player.plays, 1);
+  await done;
+  assert.deepEqual(events, ["paused"]);
+});
+
+test("a slow or blocked start issues one play command, then times out without retrying", async (t) => {
+  const tick = configureClock(t);
+  const player = new Player();
+  player.playVideo = () => { player.plays++; };
+  const c = new VideoPlaybackController(player, { playbackTimeout: 1300 });
+  const done = c.playSegment({ start: 12.73, end: 24.46 });
+  tick(1400);
+  await assert.rejects(done, /stalled/);
+  assert.equal(player.plays, 1);
+  assert.deepEqual(player.seeks, [12.73]);
+});
+
+test("a buffer longer than the row cannot turn the last pause position into a completed replay", async (t) => {
+  const tick = configureClock(t);
+  const player = new Player();
+  const c = new VideoPlaybackController(player);
+  const row = { start: 437.05, end: 438.62 };
+  const first = c.playSegment(row);
+  tick(1700);
+  await first;
+  const previousEnd = row.end - 0.021;
+  const clock = player.getCurrentTime.bind(player);
+  const play = player.playVideo.bind(player);
+  let stale = true;
+  player.getCurrentTime = () => stale ? previousEnd : clock();
+  player.playVideo = () => {
+    player.status = state.BUFFERING;
+    setTimeout(() => {
+      play();
+      setTimeout(() => { stale = false; }, 190);
+    }, 1700);
+  };
+  let completed = false;
+  const replay = c.playSegment(row, () => { completed = true; });
+  tick(1850);
+  assert.equal(completed, false);
+  assert.equal(player.status, state.PLAYING);
+  tick(1700);
+  await replay;
+  assert.equal(completed, true);
+  assert.equal(player.seeks.length, 2);
+  assert.ok(Math.abs(player.time - row.end) < 0.04);
+});
+
+test("a very short answer which passes the end before the iframe reports PLAYING still stops", async (t) => {
+  const tick = configureClock(t);
+  const player = new Player();
+  const play = player.playVideo.bind(player);
+  player.playVideo = () => {
+    play();
+    player.getPlayerState = () =>
+      Date.now() - player.playingAt < 220 ? state.BUFFERING : player.status;
+  };
+  const c = new VideoPlaybackController(player);
+  const task = c.playSegment({ start: 5, end: 5.2 });
+  tick(400);
+  await task;
+  assert.equal(player.plays, 1);
+  assert.equal(player.seeks.length, 1);
+  assert.equal(player.status, state.PAUSED);
+  assert.ok(player.time < 5.26);
+});

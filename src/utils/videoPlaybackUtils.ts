@@ -120,9 +120,10 @@ export const playTranscriptSegment = (
     let timer: ReturnType<typeof setTimeout>;
     let deadline: ReturnType<typeof setTimeout>;
     let lastProgress = -Infinity;
-    let startedAt = 0;
-    let lastPlayRequest = 0;
-    let stalePosition: number | undefined;
+    let seekSentAt = 0;
+    let previousClock = -Infinity;
+    let sawPlaying = false;
+    let pausedSince: number | undefined;
     let pausePosition: number | undefined;
     let pauseSentAt = 0;
 
@@ -205,40 +206,44 @@ export const playTranscriptSegment = (
         return;
       }
 
+      // Observe the iframe here. Only begin() may seek or request playback.
+      // Its state and media clock arrive separately, sometimes several polls apart.
       if (state === BUFFERING) {
-        if (!playing) startedAt = now;
-        // The clock can still point at the previous sentence while seeking.
+        pausedSince = undefined;
         schedule();
         return;
       }
 
       if (!playing) {
         if (state !== PLAYING) {
-          startedAt = now;
-          if (now - lastPlayRequest >= 300) {
-            lastPlayRequest = now;
-            const play = player.playVideo();
-            if (play instanceof Promise) await play;
+          // A pause from the previous row can briefly arrive between seek and
+          // play. Allow it to settle without ever overriding a user's pause.
+          if (sawPlaying && state === PAUSED) {
+            pausedSince ??= now;
+            if (now - pausedSince >= 250) {
+              finish(true);
+              return;
+            }
           }
           schedule();
           return;
         }
-        const elapsed = (now - startedAt) / 1000;
-        const seekTolerance = Math.min(bufferTolerance, 0.05, (end - start) / 4);
-        if (
-          !Number.isFinite(time) ||
-          time === stalePosition ||
-          time < start - seekTolerance ||
-          time > start + elapsed * playbackSpeed + seekTolerance
-        ) {
-          stalePosition = time;
-          // Ignore the previous playhead, especially when replaying the
-          // same sentence. Re-seek if it persists rather than playing on.
-          if (elapsed > 0.25) {
-            startedAt = now;
-            const seek = player.seekTo(start, true);
-            if (seek instanceof Promise) await seek;
-          }
+        sawPlaying = true;
+        pausedSince = undefined;
+        // Buffering can last longer than the row. Wall time must never make
+        // the previous pause position look like a successful seek.
+        const tolerance = Math.min(bufferTolerance, (end - start) / 2);
+        const nearStart = time >= start && time <= start + tolerance && time < pauseAt;
+        // A delayed first reading may already be partway through the row.
+        // Require a second, advancing clock sample before trusting it.
+        const advancing = previousClock >= start && time > previousClock;
+        const advancingInRow = advancing && previousClock < end;
+        // Very short answers can finish between two iframe updates. Stop on
+        // confirmed movement just past the end, never on a frozen old value.
+        const justPassed = advancing && previousClock <= end + bufferTolerance &&
+          (now - seekSentAt) * playbackSpeed >= (end - start) * 1000;
+        if (!Number.isFinite(time) || (!nearStart && !advancingInRow && !justPassed)) {
+          previousClock = time;
           schedule();
           return;
         }
@@ -278,10 +283,10 @@ export const playTranscriptSegment = (
       const rate = player.setPlaybackRate(playbackSpeed);
       if (rate instanceof Promise) await rate;
       if (!active) return;
+      seekSentAt = performance.now();
       const seek = player.seekTo(start, true);
       if (seek instanceof Promise) await seek;
       if (!active) return;
-      startedAt = lastPlayRequest = performance.now();
       const play = player.playVideo();
       if (play instanceof Promise) await play;
       // The old fixed 300 ms delay missed the end of very short answers.
