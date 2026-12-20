@@ -3,6 +3,8 @@
 // each unit is marked correct, near (a close misspelling, half credit), missing or extra.
 // Chinese and Japanese are compared character by character, Korean by syllable.
 
+import { changesMeaning, normalizeSpokenNumbers, numericKeys, numericWord, smallNumberKeys } from "./englishNumbers.ts";
+
 export type GradeStatus = "correct" | "near" | "missing" | "extra";
 
 export interface GradedToken {
@@ -30,26 +32,6 @@ interface Unit {
 
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const SYLLABIC = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
-
-const ONES = [
-  "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-  "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
-];
-const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
-const ORDINALS = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
-
-// "21" → twenty one, "100" → one hundred, "3rd" → third; other numbers stay digits
-const numberWords = (word: string): string[] => {
-  const ordinal = /^(\d+)(?:st|nd|rd|th)$/.exec(word);
-  if (ordinal && ORDINALS[Number(ordinal[1])]) return [ORDINALS[Number(ordinal[1])]];
-  if (!/^\d+$/.test(word) || (word.length > 1 && word.startsWith("0"))) return [word];
-  const n = Number(word);
-  if (n < 20) return [ONES[n]];
-  if (n < 100) return n % 10 ? [TENS[Math.floor(n / 10)], ONES[n % 10]] : [TENS[n / 10]];
-  if (n === 100) return ["one", "hundred"];
-  if (n === 1000) return ["one", "thousand"];
-  return [word];
-};
 
 const CONTRACTIONS: Record<string, string> = {
   "can't": "can not",
@@ -80,16 +62,27 @@ const expandContraction = (word: string): string => {
 
 // The comparable units of one token: lower-cased words without punctuation, contractions and
 // numbers spelled out, hyphenated words split; CJK and Hangul one character each
-const unitKeys = (token: string): string[] => {
+const unitKeys = (token: string, english: boolean): string[] => {
+  if (english) {
+    const number = numericKeys(token.toLowerCase());
+    if (number) return number;
+  }
   const keys: string[] = [];
   for (const part of token.toLowerCase().split(/[-‐‑–—/]+/)) {
+    if (english && part !== token.toLowerCase()) {
+      const number = numericKeys(part);
+      if (number) {
+        keys.push(...number);
+        continue;
+      }
+    }
     const word = part.replace(/[^\p{L}\p{N}\p{M}']/gu, "").replace(/^'+|'+$/g, "");
     if (!word) continue;
     if (SYLLABIC.test(word)) {
       // Latin letters mixed into CJK text stay together as a word
       for (const piece of word.match(/[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+|./gsu)!) {
         if (SYLLABIC.test(piece)) keys.push(piece);
-        else keys.push(...unitKeys(piece));
+        else keys.push(...unitKeys(piece, false));
       }
       continue;
     }
@@ -97,7 +90,7 @@ const unitKeys = (token: string): string[] => {
     const plain = word.normalize("NFD").replace(/\p{M}/gu, "");
     for (const expanded of expandContraction(plain).split(" ")) {
       const bare = expanded.replace(/'/g, "");
-      if (bare) keys.push(...numberWords(bare));
+      if (bare) keys.push(...smallNumberKeys(bare));
     }
   }
   return keys;
@@ -106,18 +99,19 @@ const unitKeys = (token: string): string[] => {
 // Display tokens split on spaces; Chinese and Japanese (written without spaces) one character
 // each, with runs of Latin letters or digits kept whole
 const tokenize = (text: string) => {
+  const english = !SYLLABIC.test(text);
   const tokens: string[] = [];
   const units: Unit[] = [];
   const add = (token: string) => {
     const index = tokens.push(token) - 1;
-    for (const key of unitKeys(token)) units.push({ key, token: index });
+    for (const key of unitKeys(token, english)) units.push({ key, token: index });
   };
   const prepared = text.normalize("NFKC").replace(/[’‘`´ʼ]/g, "'");
   for (const chunk of prepared.split(/\s+/).filter(Boolean)) {
     if (CJK.test(chunk)) chunk.match(/[\p{Script=Latin}\p{N}'-]+|./gsu)!.forEach(add);
     else add(chunk);
   }
-  return { tokens, units };
+  return { tokens, units: english ? normalizeSpokenNumbers(units, tokens) : units };
 };
 
 const editDistance = (a: string[], b: string[]): number => {
@@ -148,7 +142,7 @@ const NEAR_COST = 0.5;
 
 // Align the units in order (Levenshtein over words); near substitutions cost less than unrelated
 // ones so a misspelt word pairs with the word it was meant to be
-const align = (expected: string[], actual: string[]) => {
+const align = (expected: string[], actual: string[], english: boolean) => {
   const n = expected.length;
   const m = actual.length;
   const cost = Array.from({ length: n + 1 }, (_, i) => {
@@ -189,6 +183,21 @@ const align = (expected: string[], actual: string[]) => {
     if (i > 0 && cost[i][j] === cost[i - 1][j] + 1) i--;
     else j--;
   }
+  // Repetitions remain free. An extra quantity, unit or negation can turn an
+  // otherwise exact answer into a different claim (e.g. 20 vs 21, can vs cannot).
+  if (english && !expectedStatus.some((s) => s !== "correct")) {
+    let matched = 0;
+    actualStatus.forEach((status, index) => {
+      if (status !== "extra") {
+        matched++;
+        return;
+      }
+      if (changesMeaning(actual, index)) {
+        const at = numericWord(expected[matched] ?? "") ? matched : Math.max(0, matched - 1);
+        if (at < n) expectedStatus[at] = "missing";
+      }
+    });
+  }
   return { expectedStatus, actualStatus };
 };
 
@@ -212,7 +221,8 @@ export const gradeAnswer = (input: string, transcript: string): Grade => {
   const actual = tokenize(input);
   const { expectedStatus, actualStatus } = align(
     expected.units.map((u) => u.key),
-    actual.units.map((u) => u.key)
+    actual.units.map((u) => u.key),
+    !SYLLABIC.test(transcript) && !SYLLABIC.test(input)
   );
   const credit = expectedStatus.reduce((sum, s) => sum + (s === "correct" ? 1 : s === "near" ? 0.5 : 0), 0);
   return {

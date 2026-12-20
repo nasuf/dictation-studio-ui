@@ -113,8 +113,14 @@ export const api = {
   // tags: comma-separated, videos with any of them
   getLibraryVideos: (params: { language: string; sort: string; offset: number; limit: number; tags?: string }) =>
     axiosInstance.get("/service/videos", { params }),
-  getVideoTranscript: (channelId: string, videoId: string) =>
-    axiosInstance.get(`/service/video-transcript/${channelId}/${videoId}`),
+  getVideoTranscript: (channelId: string, videoId: string, editing = false) =>
+    axiosInstance.get(`/service/video-transcript/${channelId}/${videoId}`, {
+      params: editing ? { editing: 1 } : { versioned: 1 },
+    }),
+  getTranscriptVersions: (channelId: string, videoId: string) =>
+    axiosInstance.get(`/service/${channelId}/${videoId}/transcript-versions`),
+  activateTranscriptVersion: (channelId: string, videoId: string, version: string, expected: string) =>
+    axiosInstance.put(`/service/${channelId}/${videoId}/transcript-versions`, { version, expected }),
   uploadVideos: async (formData: FormData) => {
     const response = await axiosInstance.post("/service/video-list", formData, {
       headers: {
@@ -184,11 +190,12 @@ export const api = {
   updateFullTranscript: async (
     channelId: string,
     videoId: string,
-    transcript: TranscriptItem[]
+    transcript: TranscriptItem[],
+    expected?: string
   ) => {
     const response = await axiosInstance.put(
       `/service/${channelId}/${videoId}/full-transcript`,
-      { transcript }
+      { transcript, expected }
     );
     return response.data;
   },
@@ -232,7 +239,7 @@ export const api = {
     axiosInstance.put(`/service/channel/${channelId}`, { language }),
   restoreTranscript: async (channelId: string, videoId: string) => {
     const response = await axiosInstance.post(
-      `/service/${channelId}/${videoId}/restore-transcript`
+      `/service/${channelId}/${videoId}/restore-transcript?versioned=1`
     );
     return response.data;
   },
@@ -301,8 +308,8 @@ export const api = {
   // Semantic dictation: retellings scored by meaning, five at a time, and the overall summary
   getSemanticSession: (channelId: string, videoId: string) =>
     axiosInstance.get(`/ai/semantic/${channelId}/${videoId}`),
-  saveSemanticAnswer: (channelId: string, videoId: string, index: number, retelling: string) =>
-    axiosInstance.post(`/ai/semantic/${channelId}/${videoId}/answers`, { index, retelling }),
+  saveSemanticAnswer: (channelId: string, videoId: string, index: number, retelling: string, transcriptVersion?: string) =>
+    axiosInstance.post(`/ai/semantic/${channelId}/${videoId}/answers`, { index, retelling, transcriptVersion }),
   requestSemanticSummary: (channelId: string, videoId: string) =>
     axiosInstance.post(`/ai/semantic/${channelId}/${videoId}/summary`),
   // Videos to dictate next: easier, same and harder (or similar when the video isn't graded)

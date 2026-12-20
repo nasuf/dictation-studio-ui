@@ -10,28 +10,34 @@ const POLL_MS = 2000;
 // The user's semantic dictation of a video: their retellings with the AI scores, and the overall
 // summary. Retellings are stored as they are sent; the server scores them five at a time in the
 // background, so this polls while a batch or the summary is being worked on.
-export function useSemanticDictation(channelId?: string, videoId?: string, enabled = true) {
+export function useSemanticDictation(channelId?: string, videoId?: string, enabled = true, transcriptVersion?: string) {
   const { t } = useTranslation();
   const [session, setSession] = useState<SemanticSession | null>(null);
   const [loading, setLoading] = useState(false);
   const keyRef = useRef("");
+  const key = `${channelId}:${videoId}:${transcriptVersion ?? ""}`;
+  const receive = useCallback((response: { data: SemanticSession }) => {
+    if (keyRef.current !== key) return;
+    if (transcriptVersion && response.data.transcriptVersion !== transcriptVersion) return;
+    setSession(response.data);
+  }, [key, transcriptVersion]);
 
   const load = useCallback(() => {
     if (!channelId || !videoId) return Promise.resolve();
-    const key = `${channelId}:${videoId}`;
     return api
       .getSemanticSession(channelId, videoId)
-      .then((response) => keyRef.current === key && setSession(response.data))
+      .then(receive)
       .catch(() => undefined);
-  }, [channelId, videoId]);
+  }, [channelId, videoId, receive]);
 
   useEffect(() => {
     setSession(null);
-    keyRef.current = `${channelId}:${videoId}`;
+    keyRef.current = enabled ? key : "";
     if (!channelId || !videoId || !enabled) return;
     setLoading(true);
-    load().finally(() => setLoading(false));
-  }, [channelId, videoId, enabled, load]);
+    load().finally(() => { if (keyRef.current === key) setLoading(false); });
+    return () => { keyRef.current = ""; };
+  }, [channelId, videoId, enabled, key, load]);
 
   const busy = !!session && (session.answers.some((a) => a.scoring) || session.summary?.status === "generating");
   useEffect(() => {
@@ -40,7 +46,9 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
     return () => clearInterval(timer);
   }, [busy, enabled, load]);
 
-  const failed = (error: any) => {
+  const failed = (error: {
+    response?: { status?: number; data?: { error?: string; quota?: SemanticSession["quota"] } };
+  }) => {
     const data = error?.response?.data;
     if (error?.response?.status === 403 && data?.quota) {
       setSession((prev) => (prev ? { ...prev, quota: { ...prev.quota, ...data.quota } } : prev));
@@ -67,9 +75,10 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
       return { ...prev, answers: [...kept, answer].sort((a, b) => a.index - b.index) };
     });
     api
-      .saveSemanticAnswer(channelId, videoId, index, retelling)
-      .then((response) => setSession(response.data))
+      .saveSemanticAnswer(channelId, videoId, index, retelling, transcriptVersion)
+      .then(receive)
       .catch((error) => {
+        if (keyRef.current !== key) return;
         setSession(previous);
         failed(error);
       });
@@ -82,8 +91,9 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
     );
     api
       .requestSemanticSummary(channelId, videoId)
-      .then((response) => setSession(response.data))
+      .then(receive)
       .catch((error) => {
+        if (keyRef.current !== key) return;
         load();
         failed(error);
       });

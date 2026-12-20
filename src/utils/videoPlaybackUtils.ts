@@ -3,9 +3,6 @@
  * Extracted from VideoMain.tsx for reusability
  */
 
-// Types for video player interface (compatible with YouTube Player)
-
-// Interface definitions
 export interface VideoPlaybackState {
   isPlaying: boolean;
   targetEndTime: number;
@@ -32,10 +29,11 @@ export interface VideoPlayer {
 export interface PlaybackControlConfig {
   playbackSpeed: number;
   timeAccuracy: number; // seconds, default 0.05
-  checkInterval: number; // milliseconds, default 25
-  playbackTimeout: number; // milliseconds, default 5000
-  bufferTolerance: number; // seconds, default 0.3
+  checkInterval: number; // milliseconds, default 15
+  playbackTimeout: number; // milliseconds, default 8000
+  bufferTolerance: number; // seconds, default 0.2
   onComplete?: () => void;
+  onInterrupted?: () => void;
   onError?: (error: Error) => void;
   onStateChange?: (state: VideoPlaybackState) => void;
 }
@@ -50,255 +48,249 @@ export const YOUTUBE_PLAYER_STATE = {
   CUED: 5,
 } as const;
 
+// react-youtube forwards the native IFrame event.target on ready. The
+// youtube-player wrapper instead returns promises for these same methods.
+type Player =
+  | VideoPlayer
+  | {
+      getCurrentTime(): number | Promise<number>;
+      getPlayerState(): number | Promise<number>;
+      seekTo(seconds: number, allowSeekAhead?: boolean): void | Promise<unknown>;
+      playVideo(): void | Promise<unknown>;
+      pauseVideo(): void | Promise<unknown>;
+      setPlaybackRate(rate: number): void | Promise<unknown>;
+    };
+
+const stopped = (): VideoPlaybackState => ({
+  isPlaying: false,
+  targetEndTime: 0,
+  actualStartTime: 0,
+});
+
+const validSegment = (segment: TranscriptSegment) =>
+  Number.isFinite(segment?.start) &&
+  Number.isFinite(segment?.end) &&
+  segment.start >= 0 &&
+  segment.start < segment.end;
+
+// Cap the lead for brief replies. 50 ms of a 200 ms interjection
+// can be an entire final consonant.
+const pauseThreshold = (segment: TranscriptSegment, lead: number) =>
+  segment.end - Math.min(Math.max(0, lead), (segment.end - segment.start) / 10);
+
+const samplePlayer = (player: Player) => {
+  const state = player.getPlayerState();
+  const time = player.getCurrentTime();
+  if (typeof state === "number" && typeof time === "number") return { state, time };
+  return Promise.all([state, time]).then(([state, time]) => ({ state, time }));
+};
+
 /**
- * Play a specific segment of video with precise timing control
- * @param player - YouTube player instance
- * @param segment - Segment with start and end times
- * @param config - Playback configuration
- * @returns Promise that resolves when segment playback completes
+ * Use the player's media clock. A seek, pause or new sentence can arrive
+ * between any two async player operations, including during buffering.
  */
 export const playTranscriptSegment = (
-  player: VideoPlayer,
+  player: Player,
   segment: TranscriptSegment,
-  config: PlaybackControlConfig
+  config: PlaybackControlConfig,
+  onPauseLatency?: (seconds: number) => void
 ): { promise: Promise<void>; cancel: () => void } => {
-  // Parameter validation
-  if (!segment || typeof segment !== "object") {
+  if (!validSegment(segment)) {
     return {
-      promise: Promise.reject(new Error(`Invalid segment: ${JSON.stringify(segment)}`)),
-      cancel: () => {}
+      promise: Promise.reject(new Error("Invalid segment start/end")),
+      cancel: () => {},
     };
   }
-
-  if (typeof segment.start !== "number" || typeof segment.end !== "number") {
-    return {
-      promise: Promise.reject(new Error(`Invalid times: start=${segment.start}, end=${segment.end}`)),
-      cancel: () => {}
-    };
-  }
-
+  const { start, end } = segment;
   const {
     playbackSpeed = 1,
     timeAccuracy = 0.05,
-    checkInterval = 20,
-    bufferTolerance = 0.3,
+    checkInterval = 15,
+    playbackTimeout = 8000,
+    bufferTolerance = 0.2,
     onComplete,
     onError,
     onStateChange,
   } = config;
-
-  // Set playback speed
-  player.setPlaybackRate(playbackSpeed);
-
-  let cancelFn: (() => void) | null = null;
-
+  const pauseAt = pauseThreshold(segment, timeAccuracy);
+  let cancel: () => void = () => {};
   const promise = new Promise<void>((resolve, reject) => {
-    let monitoringInterval: NodeJS.Timeout | null = null;
-    let hasEnded = false;
-    let isCancelled = false;
-    const activeTimeouts: NodeJS.Timeout[] = [];
+    let active = true;
+    let playing = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let deadline: ReturnType<typeof setTimeout>;
+    let lastProgress = -Infinity;
+    let startedAt = 0;
+    let lastPlayRequest = 0;
+    let stalePosition: number | undefined;
+    let pausePosition: number | undefined;
+    let pauseSentAt = 0;
 
     const cleanup = () => {
-      if (monitoringInterval) {
-        clearInterval(monitoringInterval);
-        monitoringInterval = null;
-      }
-      // Clear all active timeouts
-      activeTimeouts.forEach(timeout => clearTimeout(timeout));
-      activeTimeouts.length = 0;
+      active = false;
+      clearTimeout(timer);
+      clearTimeout(deadline);
     };
-
-    // Add cancellation mechanism
-    const cancel = () => {
-      isCancelled = true;
-      hasEnded = true;
+    cancel = () => {
+      if (!active) return;
       cleanup();
-      resolve(); // Resolve immediately when cancelled
+      resolve();
+    };
+    const fail = (cause: unknown) => {
+      if (!active) return;
+      cleanup();
+      const error = cause instanceof Error ? cause : new Error(String(cause));
+      // A detached iframe can throw even when trying to pause it.
+      try {
+        const pause = player.pauseVideo();
+        if (pause instanceof Promise) void pause.catch(() => {});
+      } catch {
+        /* preserve the original error */
+      }
+      reject(error);
+      onStateChange?.(stopped());
+      onError?.(error);
     };
 
-    // Expose cancel function
-    cancelFn = cancel;
+    // A timeout bounds *inactivity*, not the length of the sentence or
+    // background music. A stalled or unresolved player must not hang forever.
+    const armTimeout = () => {
+      clearTimeout(deadline);
+      deadline = setTimeout(
+        () => fail(new Error("Playback stalled or could not start")),
+        playbackTimeout
+      );
+    };
 
-    // Helper to create cancellable timeout
-    const setCancellableTimeout = (callback: () => void, delay: number) => {
-      if (isCancelled) return;
-      const timeout = setTimeout(() => {
-        if (!isCancelled) {
-          // Remove from active timeouts array
-          const index = activeTimeouts.indexOf(timeout);
-          if (index > -1) activeTimeouts.splice(index, 1);
-          callback();
+    const finish = (interrupted = false) => {
+      cleanup();
+      try {
+        onStateChange?.(stopped());
+        if (interrupted) config.onInterrupted?.();
+        else onComplete?.();
+        resolve();
+      } catch (error) {
+        reject(error);
+      }
+    };
+
+    const schedule = (delay = checkInterval) => {
+      if (active) timer = setTimeout(() => void monitor().catch(fail), delay);
+    };
+    const monitor = async (): Promise<void> => {
+      if (!active) return;
+      const sample = samplePlayer(player);
+      const { state, time } = sample instanceof Promise ? await sample : sample;
+      if (!active) return;
+      const now = performance.now();
+      const { PLAYING, BUFFERING, PAUSED, ENDED } = YOUTUBE_PLAYER_STATE;
+
+      if (pausePosition !== undefined) {
+        if (state === PAUSED || state === ENDED) {
+          // Check acknowledgement before reporting completion. Don't measure
+          // a seek, a natural ending or a late wakeup in a background tab.
+          const advance = time - pausePosition;
+          if (
+            state === PAUSED &&
+            now - pauseSentAt < 300 &&
+            advance >= 0 &&
+            advance <= 0.12 * playbackSpeed
+          ) {
+            onPauseLatency?.(advance / playbackSpeed);
+          }
+          finish();
+        } else {
+          schedule();
         }
-      }, delay);
-      activeTimeouts.push(timeout);
-      return timeout;
-    };
-
-    const startMonitoring = () => {
-      const actualStartTime = player.getCurrentTime();
-
-      // Update state
-      if (onStateChange) {
-        onStateChange({
-          isPlaying: true,
-          targetEndTime: segment.end,
-          actualStartTime: actualStartTime,
-        });
+        return;
       }
 
-      monitoringInterval = setInterval(() => {
-        if (hasEnded || isCancelled) {
-          cleanup();
+      if (state === BUFFERING) {
+        if (!playing) startedAt = now;
+        // The clock can still point at the previous sentence while seeking.
+        schedule();
+        return;
+      }
+
+      if (!playing) {
+        if (state !== PLAYING) {
+          startedAt = now;
+          if (now - lastPlayRequest >= 300) {
+            lastPlayRequest = now;
+            const play = player.playVideo();
+            if (play instanceof Promise) await play;
+          }
+          schedule();
           return;
         }
-
-        const currentTime = player.getCurrentTime();
-        const playerState = player.getPlayerState();
-
-        // Check if we should stop
-        const shouldStop =
-          currentTime >= segment.end - timeAccuracy ||
-          currentTime > segment.end + bufferTolerance ||
-          playerState === YOUTUBE_PLAYER_STATE.PAUSED ||
-          playerState === YOUTUBE_PLAYER_STATE.ENDED;
-
-        if (shouldStop) {
-          hasEnded = true;
-          cleanup();
-
-          if (
-            playerState !== YOUTUBE_PLAYER_STATE.PAUSED &&
-            playerState !== YOUTUBE_PLAYER_STATE.ENDED
-          ) {
-            player.pauseVideo();
+        const elapsed = (now - startedAt) / 1000;
+        const seekTolerance = Math.min(bufferTolerance, 0.05, (end - start) / 4);
+        if (
+          !Number.isFinite(time) ||
+          time === stalePosition ||
+          time < start - seekTolerance ||
+          time > start + elapsed * playbackSpeed + seekTolerance
+        ) {
+          stalePosition = time;
+          // Ignore the previous playhead, especially when replaying the
+          // same sentence. Re-seek if it persists rather than playing on.
+          if (elapsed > 0.25) {
+            startedAt = now;
+            const seek = player.seekTo(start, true);
+            if (seek instanceof Promise) await seek;
           }
-
-          // Update final state
-          if (onStateChange && !isCancelled) {
-            onStateChange({
-              isPlaying: false,
-              targetEndTime: 0,
-              actualStartTime: 0,
-            });
-          }
-
-          setCancellableTimeout(() => {
-            if (onComplete && !isCancelled) onComplete();
-            if (!isCancelled) resolve();
-          }, 50);
+          schedule();
+          return;
         }
-      }, checkInterval);
-    };
-
-    // Enhanced playback sequence with better error handling
-    const attemptPlayback = (attemptNumber = 1, maxAttempts = 3) => {
-      try {
-        // Always pause first to ensure clean state
-        if (!isCancelled) {
-          player.pauseVideo();
-        }
-
-        setCancellableTimeout(() => {
-          if (!isCancelled) {
-            player.seekTo(segment.start, true);
-          }
-
-          setCancellableTimeout(() => {
-            if (!isCancelled) {
-              player.playVideo();
-            }
-
-            // Check playback status with multiple retries
-            const checkPlaybackStatus = (checkAttempt = 1, maxChecks = 10) => {
-              if (isCancelled) return;
-
-              const state = player.getPlayerState();
-
-              if (
-                state === YOUTUBE_PLAYER_STATE.PLAYING ||
-                state === YOUTUBE_PLAYER_STATE.BUFFERING
-              ) {
-                startMonitoring();
-              } else if (
-                state === YOUTUBE_PLAYER_STATE.UNSTARTED &&
-                checkAttempt < maxChecks
-              ) {
-                // Still unstarted, wait and check again
-                setCancellableTimeout(() => {
-                  checkPlaybackStatus(checkAttempt + 1, maxChecks);
-                }, 200);
-              } else if (
-                state === YOUTUBE_PLAYER_STATE.PAUSED &&
-                checkAttempt < maxChecks
-              ) {
-                // Paused, try to play again
-                if (!isCancelled) {
-                  player.playVideo();
-                }
-                setCancellableTimeout(() => {
-                  checkPlaybackStatus(checkAttempt + 1, maxChecks);
-                }, 200);
-              } else if (attemptNumber < maxAttempts) {
-                // This attempt failed, try again
-                setCancellableTimeout(() => {
-                  if (!isCancelled) {
-                    attemptPlayback(attemptNumber + 1, maxAttempts);
-                  }
-                }, 500);
-              } else {
-                // All attempts failed
-                cleanup();
-                let errorMessage = `Playback failed after ${maxAttempts} attempts. Final state: ${getVideoPlayerStateDescription(
-                  state
-                )}`;
-
-                // Provide helpful error message for common issues
-                if (state === YOUTUBE_PLAYER_STATE.UNSTARTED) {
-                  errorMessage +=
-                    ". This might be due to browser autoplay restrictions. Please try clicking on the video player first.";
-                }
-
-                const error = new Error(errorMessage);
-                if (onError) onError(error);
-                reject(error);
-              }
-            };
-
-            // Start checking after a short delay
-            setCancellableTimeout(() => {
-              checkPlaybackStatus();
-            }, 300);
-          }, 150);
-        }, 100);
-      } catch (error) {
-        if (attemptNumber < maxAttempts) {
-          setCancellableTimeout(() => {
-            if (!isCancelled) {
-              attemptPlayback(attemptNumber + 1, maxAttempts);
-            }
-          }, 500);
-        } else {
-          cleanup();
-          const errorObj =
-            error instanceof Error ? error : new Error(String(error));
-          if (onError) onError(errorObj);
-          reject(errorObj);
-        }
+        playing = true;
+        onStateChange?.({ isPlaying: true, targetEndTime: end, actualStartTime: time });
+        if (!active) return;
       }
+
+      if (state === ENDED || state === PAUSED) {
+        // No pause was requested. A learner pausing the iframe must not
+        // trigger another repetition or turn on the microphone.
+        finish(state === PAUSED || time < end - bufferTolerance);
+        return;
+      }
+      if (!Number.isFinite(time)) throw new Error("Invalid player clock");
+      if (time > lastProgress) {
+        armTimeout();
+        lastProgress = time;
+      }
+      if (time >= pauseAt) {
+        pausePosition = time;
+        pauseSentAt = now;
+        const pause = player.pauseVideo();
+        if (pause instanceof Promise) await pause;
+        schedule(50);
+        return;
+      }
+      const remaining = (1000 * (pauseAt - time)) / playbackSpeed;
+      schedule(Math.max(4, Math.min(checkInterval, remaining)));
     };
 
-    // Start the playback attempts
-    attemptPlayback();
+    const begin = async () => {
+      armTimeout();
+      const pause = player.pauseVideo();
+      if (pause instanceof Promise) await pause;
+      if (!active) return;
+      const rate = player.setPlaybackRate(playbackSpeed);
+      if (rate instanceof Promise) await rate;
+      if (!active) return;
+      const seek = player.seekTo(start, true);
+      if (seek instanceof Promise) await seek;
+      if (!active) return;
+      startedAt = lastPlayRequest = performance.now();
+      const play = player.playVideo();
+      if (play instanceof Promise) await play;
+      // The old fixed 300 ms delay missed the end of very short answers.
+      await monitor();
+    };
+    void begin().catch(fail);
   });
-  
-  return {
-    promise,
-    cancel: () => {
-      if (cancelFn) {
-        cancelFn();
-      }
-    }
-  };
+
+  return { promise, cancel: () => cancel() };
 };
 
 /**
@@ -314,15 +306,7 @@ export const stopVideoPlayback = (
     player.pauseVideo();
   }
 
-  const finalState: VideoPlaybackState = {
-    isPlaying: false,
-    targetEndTime: 0,
-    actualStartTime: 0,
-  };
-
-  if (onStateChange) {
-    onStateChange(finalState);
-  }
+  onStateChange?.(stopped());
 };
 
 /**
@@ -330,40 +314,33 @@ export const stopVideoPlayback = (
  * @param player - YouTube player instance
  * @param segment - Current segment
  * @param config - Playback configuration
- * @param startTime - Playback start timestamp
- * @param actualStartTime - Actual video start time
+ * @param _legacyTiming - Accepted for older callers that supplied wall-clock times
  * @returns Object with stop decision and reason
  */
 export const shouldStopPlayback = (
   player: VideoPlayer,
   segment: TranscriptSegment,
   config: PlaybackControlConfig,
-  startTime: number,
-  actualStartTime: number
+  ..._legacyTiming: [startTime?: number, actualStartTime?: number]
 ): { shouldStop: boolean; reason: string } => {
   const currentTime = player.getCurrentTime();
-  const elapsedTime = Date.now() - startTime;
   const playerState = player.getPlayerState();
-  const {
-    playbackSpeed = 1,
-    timeAccuracy = 0.05,
-    bufferTolerance = 0.3,
-  } = config;
+  // Retain the former positional arguments for callers, but never expire
+  // a segment on elapsed wall time (which includes any time spent buffering).
+  void _legacyTiming;
+  const { timeAccuracy = 0.05, bufferTolerance = 0.2 } = config;
 
-  const actualDuration = (segment.end - actualStartTime) * 1000;
-  const adjustedDuration = actualDuration / playbackSpeed;
-
-  // Check conditions
-  const timeBasedStop = currentTime >= segment.end - timeAccuracy;
-  const durationBasedStop = elapsedTime >= adjustedDuration;
+  if (playerState === YOUTUBE_PLAYER_STATE.BUFFERING) {
+    return { shouldStop: false, reason: "buffering" };
+  }
+  const target = pauseThreshold(segment, timeAccuracy);
+  const timeBasedStop = currentTime >= target;
   const bufferOverrun = currentTime > segment.end + bufferTolerance;
   const playerPaused =
-    playerState === YOUTUBE_PLAYER_STATE.PAUSED ||
-    playerState === YOUTUBE_PLAYER_STATE.ENDED;
+    playerState === YOUTUBE_PLAYER_STATE.PAUSED || playerState === YOUTUBE_PLAYER_STATE.ENDED;
 
-  if (timeBasedStop) return { shouldStop: true, reason: "time-based" };
-  if (durationBasedStop) return { shouldStop: true, reason: "duration-based" };
   if (bufferOverrun) return { shouldStop: true, reason: "buffer-overrun" };
+  if (timeBasedStop) return { shouldStop: true, reason: "time-based" };
   if (playerPaused) return { shouldStop: true, reason: "player-paused" };
 
   return { shouldStop: false, reason: "continue" };
@@ -373,137 +350,104 @@ export const shouldStopPlayback = (
  * High-level video playback controller class
  */
 export class VideoPlaybackController {
-  private player: VideoPlayer;
-  private currentInterval: NodeJS.Timeout | null = null;
-  private currentPlaybackPromise: Promise<void> | null = null;
-  private currentPlaybackCancelFn: (() => void) | null = null;
+  private player: Player;
   private currentTranscriptCancelFn: (() => void) | null = null;
-  private currentPlaybackId: number = 0;
-  private playbackState: VideoPlaybackState = {
-    isPlaying: false,
-    targetEndTime: 0,
-    actualStartTime: 0,
-  };
+  private currentPlaybackId = 0;
+  private playbackState = stopped();
   private config: PlaybackControlConfig;
-  private isStopRequested: boolean = false;
+  private pauseSamples: number[] = [];
+  private calibrate: boolean;
 
-  constructor(
-    player: VideoPlayer,
-    config: Partial<PlaybackControlConfig> = {}
-  ) {
+  constructor(player: Player, config: Partial<PlaybackControlConfig> = {}) {
     this.player = player;
     this.config = {
       playbackSpeed: 1,
       timeAccuracy: 0.05,
-      checkInterval: 15, // Reduced for better precision
-      playbackTimeout: 8000, // Increased for first-time loading
-      bufferTolerance: 0.2, // Reduced for more precise stopping
+      checkInterval: 15,
+      playbackTimeout: 8000,
+      bufferTolerance: 0.2,
       ...config,
     };
+    this.calibrate = config.timeAccuracy === undefined;
   }
 
-  /**
-   * Play a transcript segment
-   */
-  async playSegment(
-    segment: TranscriptSegment,
-    onComplete?: () => void
-  ): Promise<void> {
-    // Stop any current playback immediately (non-blocking)
-    this.stop().catch(console.error);
-
-    // Generate unique playback ID
-    const playbackId = ++this.currentPlaybackId;
-
-    // Reset stop request flag
-    this.isStopRequested = false;
-
-    const segmentConfig = {
-      ...this.config,
-      onComplete: () => {
-        // Only execute if this is still the current playback
-        if (playbackId === this.currentPlaybackId) {
-          this.currentPlaybackPromise = null;
-          this.currentTranscriptCancelFn = null;
-          if (onComplete && !this.isStopRequested) {
-            onComplete();
-          }
-        }
-      },
-      onStateChange: (state: VideoPlaybackState) => {
-        // Only update state if this is still the current playback
-        if (playbackId === this.currentPlaybackId) {
-          this.playbackState = state;
-          if (this.config.onStateChange) {
-            this.config.onStateChange(state);
-          }
-        }
-      },
-    };
-
-    // Start the actual playback with proper cancellation support
-    const playbackResult = playTranscriptSegment(this.player, segment, segmentConfig);
-
-    // Store the promise and cancel function
-    this.currentPlaybackPromise = playbackResult.promise;
-    this.currentTranscriptCancelFn = playbackResult.cancel;
-
-    try {
-      await this.currentPlaybackPromise;
-    } catch (error) {
-      // If playback was stopped, don't propagate the error
-      if (!this.isStopRequested) {
-        throw error;
-      }
-    } finally {
-      // Only clear if this is still the current playback
-      if (playbackId === this.currentPlaybackId) {
-        this.currentPlaybackPromise = null;
-        this.currentTranscriptCancelFn = null;
-      }
-    }
+  private pauseLead(): number {
+    if (!this.calibrate) return this.config.timeAccuracy;
+    // Until we have a median, use the midpoint of the 0–50 ms latency
+    // window at normal speed. A full 50 ms lead can clip final consonants.
+    if (this.pauseSamples.length < 3)
+      return Math.min(this.config.timeAccuracy, 0.025 * this.config.playbackSpeed);
+    const sorted = [...this.pauseSamples].sort((a, b) => a - b);
+    // Latency is in wall seconds; the threshold is in media seconds.
+    return Math.min(
+      this.config.timeAccuracy,
+      sorted[Math.floor(sorted.length / 2)] * this.config.playbackSpeed
+    );
   }
 
-  /**
-   * Stop current playback
-   */
-  async stop(): Promise<void> {
-    this.isStopRequested = true;
-    
-    // Cancel current transcript playback monitoring immediately
-    if (this.currentTranscriptCancelFn) {
-      this.currentTranscriptCancelFn();
-      this.currentTranscriptCancelFn = null;
+  async playSegment(segment: TranscriptSegment, onComplete?: () => void): Promise<void> {
+    if (!validSegment(segment)) {
+      await this.stop();
+      throw new Error("Invalid segment start/end");
     }
-    
-    // Cancel current playback monitoring immediately
-    if (this.currentPlaybackCancelFn) {
-      this.currentPlaybackCancelFn();
-      this.currentPlaybackCancelFn = null;
-    }
-    
-    if (this.currentInterval) {
-      clearInterval(this.currentInterval);
-      this.currentInterval = null;
-    }
-
-    // Don't wait for playback promise - just stop immediately
-    this.currentPlaybackPromise = null;
-
-    stopVideoPlayback(this.player, (state) => {
+    const id = ++this.currentPlaybackId;
+    this.currentTranscriptCancelFn?.();
+    this.currentTranscriptCancelFn = null;
+    const speed = this.config.playbackSpeed;
+    const guardedState = (state: VideoPlaybackState) => {
+      if (id !== this.currentPlaybackId) return;
       this.playbackState = state;
-      if (this.config.onStateChange) {
-        this.config.onStateChange(state);
+      this.config.onStateChange?.(state);
+    };
+    if (this.playbackState.isPlaying) guardedState(stopped());
+    if (id !== this.currentPlaybackId) return;
+    const result = playTranscriptSegment(
+      this.player,
+      segment,
+      {
+        ...this.config,
+        timeAccuracy: this.pauseLead(),
+        onStateChange: guardedState,
+        onInterrupted: () => {
+          if (id === this.currentPlaybackId) this.config.onInterrupted?.();
+        },
+        onComplete: () => {
+          if (id === this.currentPlaybackId) onComplete?.();
+        },
+      },
+      (seconds) => {
+        if (!this.calibrate || id !== this.currentPlaybackId || this.config.playbackSpeed !== speed)
+          return;
+        this.pauseSamples.push(seconds);
+        if (this.pauseSamples.length > 5) this.pauseSamples.shift();
       }
-    });
+    );
+    if (id !== this.currentPlaybackId) result.cancel();
+    else this.currentTranscriptCancelFn = result.cancel;
+    try {
+      await result.promise;
+    } finally {
+      if (id === this.currentPlaybackId) this.currentTranscriptCancelFn = null;
+    }
   }
 
-  /**
-   * Update playback speed
-   */
+  async stop(): Promise<void> {
+    const id = ++this.currentPlaybackId;
+    this.currentTranscriptCancelFn?.();
+    this.currentTranscriptCancelFn = null;
+    this.playbackState = stopped();
+    try {
+      const pause = this.player.pauseVideo();
+      if (pause instanceof Promise) await pause;
+    } finally {
+      if (id === this.currentPlaybackId) this.config.onStateChange?.(this.playbackState);
+    }
+  }
+
   setPlaybackSpeed(speed: number): void {
     this.config.playbackSpeed = speed;
-    this.player.setPlaybackRate(speed);
+    const rate = this.player.setPlaybackRate(speed);
+    if (rate instanceof Promise) void rate.catch(console.error);
   }
 
   /**
@@ -524,6 +468,7 @@ export class VideoPlaybackController {
    * Update configuration
    */
   updateConfig(newConfig: Partial<PlaybackControlConfig>): void {
+    if (newConfig.timeAccuracy !== undefined) this.calibrate = false;
     this.config = { ...this.config, ...newConfig };
   }
 }
@@ -535,10 +480,7 @@ export const isVideoPlaying = (player: VideoPlayer): boolean => {
 
 export const isVideoPaused = (player: VideoPlayer): boolean => {
   const state = player.getPlayerState();
-  return (
-    state === YOUTUBE_PLAYER_STATE.PAUSED ||
-    state === YOUTUBE_PLAYER_STATE.ENDED
-  );
+  return state === YOUTUBE_PLAYER_STATE.PAUSED || state === YOUTUBE_PLAYER_STATE.ENDED;
 };
 
 export const getVideoPlayerStateDescription = (state: number): string => {

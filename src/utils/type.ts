@@ -108,6 +108,7 @@ export interface VideoDifficulty {
 }
 
 export interface ProgressData {
+  transcriptVersion?: string;
   channelId: string;
   videoId: string;
   userInput: { [key: number]: string };
@@ -293,6 +294,7 @@ export interface VideoOverview {
 }
 
 export interface VideoInsights {
+  transcriptVersion?: string;
   // generating: the first viewer started it and it fills in batch by batch, so poll again
   status: "ready" | "generating" | "failed" | "unavailable";
   access?: {
@@ -526,6 +528,7 @@ export interface SemanticSummaryContent {
 }
 
 export interface SemanticSession {
+  transcriptVersion?: string;
   answers: SemanticAnswer[];
   // scored: how many scored sentences it was written from
   summary: { status: "generating" | "ready" | "failed"; content: SemanticSummaryContent | null; scored: number } | null;

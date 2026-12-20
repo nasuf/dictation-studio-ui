@@ -46,6 +46,7 @@ import {
 } from "@ant-design/icons";
 import { api } from "@/api/api";
 import getYoutubeId from "get-youtube-id";
+import TranscriptVersions from "./TranscriptVersions";
 import AnalyticsDisplay from "./AnalyticsDisplay";
 import TranscriptSegmentRow, { RowReview } from "./TranscriptSegmentRow";
 import {
@@ -65,11 +66,11 @@ import {
   formatTimestamp,
   findTextSplitOffset,
 } from "@/utils/util";
-import {
-  VideoPlaybackController,
-  VideoPlaybackState,
-  TranscriptSegment,
-} from "@/utils/videoPlaybackUtils";
+import { VideoPlaybackController } from "@/utils/videoPlaybackUtils";
+import { useDispatch } from "react-redux";
+import { checkBatchVisibility } from "@/utils/videoVisibility";
+import { clearVideoCache, setCachedChannels } from "@/redux/videoCacheSlice";
+import { setChannels as setPublicChannels, setChannelVideos } from "@/redux/videoProgressSlice";
 
 const { Option } = Select;
 
@@ -579,6 +580,7 @@ const AddVideosForm: React.FC<{
 // EditableCell component removed as we now use the card-based design
 
 const VideoManagement: React.FC = () => {
+  const dispatch = useDispatch();
   const { t } = useTranslation();
   const [channels, setChannels] = useState<Channel[]>([]);
   const [videos, setVideos] = useState<Video[]>([]);
@@ -593,6 +595,7 @@ const VideoManagement: React.FC = () => {
   const [currentTranscript, setCurrentTranscript] = useState<TranscriptItem[]>(
     []
   );
+  const [transcriptVersion, setTranscriptVersion] = useState<string>();
   const [isTranscriptLoading, setIsTranscriptLoading] = useState(false);
   const [editingKey, setEditingKey] = useState<string>("");
   const [currentVideoId, setCurrentVideoId] = useState<string | null>(null);
@@ -623,14 +626,14 @@ const VideoManagement: React.FC = () => {
   const [youtubePlayer, setYoutubePlayer] = useState<YouTubePlayer | null>(
     null
   );
-  const [playbackController, setPlaybackController] =
-    useState<VideoPlaybackController | null>(null);
+  const controllerRef = useRef<VideoPlaybackController | null>(null);
+  const editorSession = useRef(0);
+  const playbackRun = useRef(0);
+  const [playerSession, setPlayerSession] = useState(0);
   const [currentPlayingIndex, setCurrentPlayingIndex] = useState<number | null>(
     null
   );
-  const [isContinuousPlay, setIsContinuousPlay] = useState(false);
-  const [isPlayerReady, setIsPlayerReady] = useState(false);
-  const [currentVideoLink, setCurrentVideoLink] = useState<string>("");
+  const isPlayerReady = youtubePlayer !== null;
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
 
   const [timeRecords, setTimeRecords] = useState<{
@@ -729,9 +732,12 @@ const VideoManagement: React.FC = () => {
   const [reviewMarks, setReviewMarks] = useState<ReviewMark[]>([]);
   const [reviewCursor, setReviewCursor] = useState<number | null>(null);
   // Video visibility related state
-  const [currentVideoVisibility, setCurrentVideoVisibility] =
-    useState<string>("private");
-  const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
+  const [updatingVisibility, setUpdatingVisibility] = useState<string | null>(null);
+  const currentVideoVisibility = videos.find((v) => v.video_id === currentVideoId)?.visibility;
+  const channel = channels.find((item) => item.id === selectedChannel);
+  const channelIsPublic = channel?.visibility === VISIBILITY_OPTIONS.Public;
+  const listRequest = useRef(0);
+  const activeChannel = useRef(selectedChannel);
 
   // Video analytics related state
   const [isAnalyticsModalVisible, setIsAnalyticsModalVisible] = useState(false);
@@ -746,8 +752,12 @@ const VideoManagement: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    activeChannel.current = selectedChannel;
     if (selectedChannel) {
       fetchVideos(selectedChannel, selectedLanguage);
+    } else {
+      listRequest.current++;
+      setIsLoading(false);
     }
   }, [selectedChannel, selectedLanguage]);
 
@@ -819,6 +829,8 @@ const VideoManagement: React.FC = () => {
     channelId: string,
     language: string = LANGUAGES.All
   ) => {
+    if (activeChannel.current !== channelId) return;
+    const request = ++listRequest.current;
     setIsLoading(true);
     try {
       const response = await api.getVideoList(
@@ -826,6 +838,7 @@ const VideoManagement: React.FC = () => {
         VISIBILITY_OPTIONS.All,
         language
       );
+      if (request !== listRequest.current) return;
       setVideos(
         response.data.videos.sort((a: Video, b: Video) => {
           if (b.updated_at && !a.updated_at) {
@@ -847,10 +860,11 @@ const VideoManagement: React.FC = () => {
         })
       );
     } catch (error) {
+      if (request !== listRequest.current) return;
       console.error("Error fetching videos:", error);
       message.error("Failed to fetch videos");
     } finally {
-      setIsLoading(false);
+      if (request === listRequest.current) setIsLoading(false);
     }
   };
 
@@ -873,32 +887,62 @@ const VideoManagement: React.FC = () => {
   };
 
 
+  // Invalidate pending playback *before* asking the iframe to pause. Its
+  // promise can settle after another row or another video has started.
+  const cancelPlayback = useCallback(() => {
+    playbackRun.current++;
+    void controllerRef.current?.stop().catch(console.error);
+  }, []);
+
+  const stopPlayback = useCallback(() => {
+    cancelPlayback();
+    setCurrentPlayingIndex(null);
+  }, [cancelPlayback]);
+
+  const detachPlayer = useCallback(() => {
+    editorSession.current++;
+    cancelPlayback();
+    controllerRef.current = null;
+  }, [cancelPlayback]);
+
+  useEffect(() => detachPlayer, [detachPlayer]);
+
   const showTranscript = async (
     channelId: string,
     videoId: string,
     videoTitle: string
   ) => {
+    detachPlayer();
+    const session = editorSession.current;
+    setPlayerSession(session);
+    setYoutubePlayer(null);
+    setCurrentPlayingIndex(null);
+    setTranscriptVersion(undefined);
+    setCurrentTranscript([]);
+    setTranscriptHistory([]);
+    setEditingKey("");
+    setTimeRecords({});
+    setSelectedRows([]);
+    setSelectedRowKeys([]);
+    setReviewMarks([]);
+    setReviewCursor(null);
+    setIsVideoRefined(false);
     setIsTranscriptLoading(true);
     setIsModalVisible(true);
     setCurrentVideoId(videoId);
     setSelectedChannel(channelId);
     setCurrentVideoTitle(videoTitle);
 
-    // Find the video to get its link and visibility
-    const video = videos.find((v) => v.video_id === videoId);
-    if (video) {
-      setCurrentVideoLink(video.link);
-      setCurrentVideoVisibility(video.visibility || "private");
-    }
-
     try {
       const [transcriptResponse, refinedStatusResponse, reviewResponse] =
         await Promise.all([
-          api.getVideoTranscript(channelId, videoId),
+          api.getVideoTranscript(channelId, videoId, true),
           api.getVideoRefinedStatus(channelId, videoId),
           api.getReviewMarks(channelId, videoId).catch(() => ({ marks: [] })),
         ]);
 
+      if (editorSession.current !== session) return;
+      setTranscriptVersion(transcriptResponse.data.transcriptVersion);
       setCurrentTranscript(transcriptResponse.data.transcript);
       setIsVideoRefined(refinedStatusResponse.is_refined || false);
       setReviewMarks(reviewResponse.marks || []);
@@ -906,28 +950,21 @@ const VideoManagement: React.FC = () => {
 
       // Don't call loadFilters here - let useEffect handle it
     } catch (error) {
+      if (editorSession.current !== session) return;
       console.error("Error fetching transcript:", error);
       message.error("Failed to fetch transcript");
     } finally {
-      setIsTranscriptLoading(false);
+      if (editorSession.current === session) setIsTranscriptLoading(false);
     }
   };
 
-
   // YouTube Player Functions
   const onYouTubeReady = (event: { target: YouTubePlayer }) => {
+    if (!isModalVisible || editorSession.current !== playerSession) return;
     const player = event.target;
+    stopPlayback();
+    controllerRef.current = new VideoPlaybackController(player, { playbackSpeed });
     setYoutubePlayer(player);
-    setIsPlayerReady(true);
-
-    // Initialize playback controller
-    const controller = new VideoPlaybackController(player, {
-      playbackSpeed: playbackSpeed,
-      onStateChange: (state: VideoPlaybackState) => {
-        console.log("Playback state changed:", state);
-      },
-    });
-    setPlaybackController(controller);
 
     // Set initial playback speed
     try {
@@ -949,121 +986,51 @@ const VideoManagement: React.FC = () => {
   };
 
   const playTranscriptSegment = useCallback(
-    async (segment: TranscriptItem, index: number) => {
-      if (!playbackController || !youtubePlayer) {
+    async (index: number, continuous = false) => {
+      const controller = controllerRef.current;
+      const row = currentTranscript[index];
+      if (!controller || !youtubePlayer || !row || editorSession.current !== playerSession) {
         message.warning("Player not ready");
         return;
       }
 
+      const run = ++playbackRun.current;
+      setCurrentPlayingIndex(index);
+
+      // A continuous run is a single media range. Do not pause, seek or
+      // apply the controller's pause lead at each intermediate boundary.
+      const end = continuous ? currentTranscript[currentTranscript.length - 1].end : row.end;
+      let timer: number | undefined;
       try {
-        console.log("playTranscriptSegment called with:", { segment, index });
-        setCurrentPlayingIndex(index);
-
-        // Validate segment parameter
-        if (!segment || typeof segment !== "object") {
-          throw new Error(
-            `Invalid segment parameter: ${JSON.stringify(segment)}`
-          );
+        if (continuous) {
+          let highlighted = index;
+          timer = window.setInterval(() => {
+            if (run !== playbackRun.current || !controller.isPlaying()) return;
+            const time = youtubePlayer.getCurrentTime();
+            const active = currentTranscript.findIndex((item) => time < item.end);
+            if (active >= 0 && active !== highlighted) {
+              highlighted = active;
+              setCurrentPlayingIndex(active);
+            }
+          }, 50);
         }
-
-        if (
-          typeof segment.start !== "number" ||
-          typeof segment.end !== "number"
-        ) {
-          throw new Error(
-            `Invalid segment times: start=${segment.start}, end=${segment.end}`
-          );
-        }
-
-        const transcriptSegment: TranscriptSegment = {
-          start: segment.start,
-          end: segment.end,
-          transcript: segment.transcript,
-        };
-
-        console.log(
-          "Calling playbackController.playSegment with:",
-          transcriptSegment
-        );
-        await playbackController.playSegment(transcriptSegment, () => {
-          setCurrentPlayingIndex(null);
-        });
+        await controller.playSegment({ start: row.start, end });
       } catch (error) {
+        if (run !== playbackRun.current) return;
         console.error("Error playing segment:", error);
         message.error("Failed to play segment");
-        setCurrentPlayingIndex(null);
+      } finally {
+        window.clearInterval(timer);
+        if (run === playbackRun.current) setCurrentPlayingIndex(null);
       }
     },
-    [playbackController, youtubePlayer]
+    [currentTranscript, playerSession, youtubePlayer]
   );
 
-  const stopPlayback = useCallback(() => {
-    if (playbackController) {
-      playbackController.stop();
-      setCurrentPlayingIndex(null);
-      setIsContinuousPlay(false);
-    }
-  }, [playbackController]);
-
-  // 连续播放功能：从指定索引开始播放直到最后
-  const playFromHere = useCallback(
-    async (startIndex: number) => {
-      if (!playbackController || !youtubePlayer || !currentTranscript.length) {
-        message.warning("Player not ready");
-        return;
-      }
-
-      try {
-        setIsContinuousPlay(true);
-        setCurrentPlayingIndex(startIndex);
-
-        const playNext = async (index: number) => {
-          if (index >= currentTranscript.length) {
-            // 播放完成
-            setCurrentPlayingIndex(null);
-            setIsContinuousPlay(false);
-            return;
-          }
-
-          const segment = currentTranscript[index];
-          const transcriptSegment: TranscriptSegment = {
-            start: segment.start,
-            end: segment.end,
-            transcript: segment.transcript,
-          };
-
-          setCurrentPlayingIndex(index);
-          await playbackController.playSegment(transcriptSegment, () => {
-            // 当前段播放完成，播放下一段
-            if (isContinuousPlay) {
-              playNext(index + 1);
-            }
-          });
-        };
-
-        await playNext(startIndex);
-      } catch (error) {
-        console.error("Error in continuous playback:", error);
-        message.error("Failed to start continuous playback");
-        setCurrentPlayingIndex(null);
-        setIsContinuousPlay(false);
-      }
-    },
-    [playbackController, youtubePlayer, currentTranscript, isContinuousPlay]
-  );
-
-  const handlePlaybackSpeedChange = useCallback(
-    (speed: number) => {
-      setPlaybackSpeed(speed);
-      if (playbackController) {
-        playbackController.setPlaybackSpeed(speed);
-      }
-      if (youtubePlayer) {
-        youtubePlayer.setPlaybackRate(speed);
-      }
-    },
-    [playbackController, youtubePlayer]
-  );
+  const handlePlaybackSpeedChange = useCallback((speed: number) => {
+    setPlaybackSpeed(speed);
+    controllerRef.current?.setPlaybackSpeed(speed);
+  }, []);
 
   // Time Recording Functions
   const startTimeRecording = useCallback(
@@ -1655,9 +1622,10 @@ const VideoManagement: React.FC = () => {
   const seekToTime = useCallback(
     (time: number) => {
       if (!youtubePlayer) return;
+      stopPlayback();
       youtubePlayer.seekTo(time, true);
     },
-    [youtubePlayer]
+    [stopPlayback, youtubePlayer]
   );
 
   // Each review mark on the row it overlaps most (rows may have been merged or split since)
@@ -1782,6 +1750,122 @@ const VideoManagement: React.FC = () => {
     editForm.resetFields();
   };
 
+  // A public video is discoverable only through a public channel. Use the
+  // combined backend update for every entry point and check both saved values.
+  const refreshVisibility = async (
+    channelId: string,
+    saved?: { videoId: string; visibility?: string; channel_visibility?: string }
+  ) => {
+    dispatch(clearVideoCache());
+    dispatch(setChannelVideos({ channelId, videos: [] }));
+
+    let latestChannels: Channel[];
+    let latestVideos: Video[];
+    if (saved?.visibility && saved.channel_visibility) {
+      // The single update reads both values back after saving. Avoid downloading
+      // a whole channel's transcripts for every change.
+      const { videoId, visibility, channel_visibility } = saved;
+      latestChannels = channels.map((item) =>
+        item.id === channelId ? { ...item, visibility: channel_visibility } : item
+      );
+      latestVideos = videos.map((v) => v.video_id === videoId ? { ...v, visibility } : v);
+    } else {
+      // Batch results and older single-video responses lack per-video readback.
+      dispatch(setPublicChannels([]));
+      const [channelResponse, videoResponse] = await Promise.all([
+        api.getChannels(VISIBILITY_OPTIONS.All, LANGUAGES.All),
+        api.getVideoList(channelId, VISIBILITY_OPTIONS.All),
+      ]);
+      latestChannels = channelResponse.data;
+      latestVideos = videoResponse.data.videos;
+    }
+    const publicChannels = latestChannels.filter((c) => c.visibility === VISIBILITY_OPTIONS.Public);
+    const savedChannel = latestChannels.find((c) => c.id === channelId);
+    dispatch(setCachedChannels(publicChannels));
+    dispatch(setPublicChannels(publicChannels));
+    setChannels(latestChannels);
+    if (activeChannel.current === channelId) {
+      // Invalidate an earlier list refresh without resetting current filters.
+      listRequest.current++;
+      setIsLoading(false);
+      const byId = new Map(latestVideos.map((v) => [v.video_id, v]));
+      setVideos((current) => {
+        if (!current.length) return latestVideos;
+        return current.map((v) => {
+          const fresh = byId.get(v.video_id);
+          return fresh ? { ...v, visibility: fresh.visibility } : v;
+        });
+      });
+    }
+    return { savedChannel, latestVideos };
+  };
+
+  const updateVisibility = async (videoId: string, fields: Partial<Video>) => {
+    if (!selectedChannel || !channel || !fields.visibility || updatingVisibility || isBatchUpdatingVisibility) {
+      return false;
+    }
+    const channelId = selectedChannel;
+    const target = fields.visibility;
+    const publishing = target === VISIBILITY_OPTIONS.Public;
+    if (publishing && !channelIsPublic) {
+      const alreadyPublic = videos.some(
+        (v) => v.video_id === videoId && v.visibility === VISIBILITY_OPTIONS.Public
+      );
+      const others = videos.filter(
+        (v) => v.video_id !== videoId && v.visibility === VISIBILITY_OPTIONS.Public
+      ).length;
+      const confirmed = await new Promise<boolean>((resolve) => {
+        Modal.confirm({
+          className: "admin-glass-modal",
+          zIndex: 1200,
+          title: alreadyPublic ? "Publish this channel?" : "Publish video and channel?",
+          content: (
+            <div>
+              <p>{alreadyPublic
+                ? `The video is already public. Publishing “${channel.name}” will make it visible to learners.`
+                : `Publishing this video will also make the channel “${channel.name}” public.`}</p>
+              {others > 0 && (
+                <p>{others} other public {others === 1 ? "video" : "videos"} in this channel will become visible too.</p>
+              )}
+              <p>Other private videos stay private.</p>
+            </div>
+          ),
+          okText: alreadyPublic ? "Publish channel" : "Publish video and channel",
+          cancelText: "Cancel",
+          onOk: () => resolve(true),
+          onCancel: () => resolve(false),
+        });
+      });
+      if (!confirmed || activeChannel.current !== channelId) return false;
+    }
+    setUpdatingVisibility(videoId);
+    try {
+      const { data } = await api.updateVideo(channelId, videoId, fields);
+      const { savedChannel, latestVideos } = await refreshVisibility(channelId, {
+        videoId,
+        visibility: data?.visibility,
+        channel_visibility: data?.channel_visibility,
+      });
+      const saved = latestVideos.find((v) => v.video_id === videoId);
+      if (saved?.visibility !== target) {
+        message.error("The saved visibility does not match your selection. Check the video and try again.");
+        return false;
+      }
+      if (publishing && savedChannel?.visibility !== VISIBILITY_OPTIONS.Public) {
+        message.warning("The video is public, but the channel is still private. Learners cannot see it yet.");
+        return false;
+      }
+      message.success(publishing ? "Video and channel are public." : "Video is private.");
+      return true;
+    } catch (error) {
+      console.error("Error updating video visibility:", error);
+      message.error("Could not confirm the visibility change. Refresh the list and try again.");
+      return false;
+    } finally {
+      setUpdatingVisibility(null);
+    }
+  };
+
   const saveVideo = async (values: Partial<Video>) => {
     if (!editingVideo) return;
 
@@ -1802,24 +1886,17 @@ const VideoManagement: React.FC = () => {
         return;
       }
 
-      await api.updateVideo(
-        selectedChannel!,
-        editingVideo.video_id,
-        updatedFields
-      );
-
-      const newData = [...videos];
-      const index = newData.findIndex(
-        (item) => editingVideo.video_id === item.video_id
-      );
-      if (index > -1) {
-        newData[index] = {
-          ...newData[index],
-          ...updatedFields,
-        };
-        setVideos(newData);
+      const id = editingVideo.video_id;
+      if (updatedFields.visibility) {
+        if (!(await updateVisibility(id, updatedFields))) return;
+      } else {
+        await api.updateVideo(selectedChannel, id, updatedFields);
         message.success("Video updated successfully");
       }
+      if (activeChannel.current !== selectedChannel) return;
+      setVideos((current) => current.map((item) =>
+        item.video_id === id ? { ...item, ...updatedFields } : item
+      ));
 
       cancel();
     } catch (error) {
@@ -2123,15 +2200,21 @@ const VideoManagement: React.FC = () => {
   const updateFullTranscript = async () => {
     try {
       setIsUpdatingTranscript(true);
-      await api.updateFullTranscript(
+      const session = editorSession.current;
+      const saved = await api.updateFullTranscript(
         selectedChannel!,
         currentVideoId!,
-        currentTranscript
+        currentTranscript,
+        transcriptVersion
       );
+      if (session !== editorSession.current) return;
+      setTranscriptVersion(saved.transcriptVersion);
       message.success("Full transcript updated successfully");
     } catch (error) {
       console.error("Error updating full transcript:", error);
-      message.error("Failed to update full transcript");
+      message.error(axios.isAxiosError(error) && error.response?.status === 409
+        ? "This transcript was updated elsewhere. Reopen the editor before saving."
+        : "Failed to update full transcript");
     } finally {
       setIsUpdatingTranscript(false);
     }
@@ -2155,7 +2238,8 @@ const VideoManagement: React.FC = () => {
             selectedChannel,
             currentVideoId
           );
-          setCurrentTranscript(response.data.transcript);
+          setTranscriptVersion(response.transcriptVersion);
+          setCurrentTranscript(response.transcript);
           message.success("Original transcript restored successfully");
         } catch (error) {
           console.error("Error restoring original transcript:", error);
@@ -2495,38 +2579,35 @@ const VideoManagement: React.FC = () => {
       onFilter: (value: string | number | boolean | bigint, record: Video) =>
         record.visibility === String(value),
       render: (visibility: string, record: Video) => (
-        <Select
-          value={visibility}
-          style={{ width: 120 }}
-          onChange={async (value) => {
-            try {
-              await api.updateVideo(selectedChannel!, record.video_id, {
-                visibility: value,
-              });
-              const newData = [...videos];
-              const index = newData.findIndex(
-                (item) => record.video_id === item.video_id
-              );
-              if (index > -1) {
-                newData[index] = { ...newData[index], visibility: value };
-                setVideos(newData);
-                message.success("Visibility updated successfully");
-              }
-            } catch (error) {
-              console.error("Error updating visibility:", error);
-              message.error("Failed to update visibility");
-            }
-          }}
-          className="video-visibility-select"
-        >
-          {Object.entries(VISIBILITY_OPTIONS)
-            .filter(([, value]) => value !== "all")
-            .map(([key, value]) => (
-              <Option key={value} value={value} className="visibility-option">
-                {key}
-              </Option>
-            ))}
-        </Select>
+        <Space direction="vertical" size={2}>
+          <Select
+            value={visibility}
+            style={{ width: 120 }}
+            aria-label={`Visibility for ${record.title}`}
+            loading={updatingVisibility === record.video_id}
+            disabled={!!updatingVisibility || isBatchUpdatingVisibility || isLoading}
+            onChange={(value) => void updateVisibility(record.video_id, { visibility: value })}
+            className="video-visibility-select"
+          >
+            {Object.entries(VISIBILITY_OPTIONS)
+              .filter(([, value]) => value !== "all")
+              .map(([key, value]) => (
+                <Option key={value} value={value} className="visibility-option">
+                  {key}
+                </Option>
+              ))}
+          </Select>
+          {visibility === VISIBILITY_OPTIONS.Public && !channelIsPublic && (
+            <Button
+              size="small"
+              type="link"
+              disabled={!!updatingVisibility || isBatchUpdatingVisibility || isLoading}
+              onClick={() => void updateVisibility(record.video_id, { visibility: VISIBILITY_OPTIONS.Public })}
+            >
+              Publish channel
+            </Button>
+          )}
+        </Space>
       ),
     },
     {
@@ -2564,6 +2645,7 @@ const VideoManagement: React.FC = () => {
   ];
 
   const handleChannelChange = (value: string) => {
+    if (value !== selectedChannel) setVideos([]);
     setSelectedChannel(value);
     setSelectedChannelLink(
       channels.find((channel) => channel.id === value)?.link || ""
@@ -2713,7 +2795,8 @@ const VideoManagement: React.FC = () => {
                 // Get the current transcript for this video
                 const response = await api.getVideoTranscript(
                   selectedChannel,
-                  summary.video_id
+                  summary.video_id,
+                  true
                 );
                 const originalTranscript = response.data.transcript;
 
@@ -3066,7 +3149,9 @@ const VideoManagement: React.FC = () => {
     const confirmModal = Modal.confirm({
       className: "admin-glass-modal",
       title: "Batch Update Video Visibility",
-      content: `Are you sure you want to update visibility to "${visibility}" for all ${videos.length} videos in this channel? This action cannot be undone.`,
+      content: visibility === VISIBILITY_OPTIONS.Public
+        ? `This will make all ${videos.length} videos in “${channel?.name}” public, including private videos.${channelIsPublic ? "" : " The channel will also become public."}`
+        : `All ${videos.length} videos in “${channel?.name}” will become private. Channel visibility will stay unchanged.`,
       onOk: async () => {
         // Close the confirm modal immediately
         confirmModal.destroy();
@@ -3105,39 +3190,22 @@ const VideoManagement: React.FC = () => {
             visibility
           );
 
-          // Update final status based on API results
+          const { savedChannel, latestVideos } = await refreshVisibility(selectedChannel);
+          const { rows, complete } = checkBatchVisibility(videos, result, latestVideos, visibility);
           setBatchProgress((prev) => ({
             ...prev,
             completed: videos.length,
             processing: 0,
-            results: prev.results.map((progressResult) => {
-              const apiResult = result.results?.find(
-                (r: BatchResult) => r.video_id === progressResult.video_id
-              );
-
-              if (apiResult) {
-                return {
-                  ...progressResult,
-                  status: apiResult.success
-                    ? ("success" as const)
-                    : ("error" as const),
-                  message: apiResult.message || progressResult.message,
-                };
-              }
-              return {
-                ...progressResult,
-                status: "success" as const,
-                message: `Visibility updated to ${visibility}`,
-              };
-            }),
+            results: rows,
           }));
 
-          message.success(
-            `Batch visibility update completed: ${result.success_count} videos updated successfully, ${result.error_count} failed`
-          );
-
-          // Refresh the video list to show updated visibility
-          fetchVideos(selectedChannel);
+          if (visibility === VISIBILITY_OPTIONS.Public && savedChannel?.visibility !== VISIBILITY_OPTIONS.Public) {
+            message.warning("The channel is still private. Learners cannot see its videos.");
+          } else if (!complete) {
+            message.warning("Could not verify every video. Check the results and refresh the list.");
+          } else {
+            message.success(`Updated visibility for ${result.success_count} videos.`);
+          }
         } catch (error) {
           console.error("Error in batch visibility update:", error);
           message.error("Failed to update video visibility");
@@ -3250,6 +3318,7 @@ const VideoManagement: React.FC = () => {
 
       // Update transcript with the filtered result from backend
       if (response.transcript) {
+        setTranscriptVersion(response.transcriptVersion);
         setCurrentTranscript(response.transcript);
 
         // Show detailed success message
@@ -3497,38 +3566,11 @@ const VideoManagement: React.FC = () => {
     }
   };
 
-  // Function to toggle video visibility
-  const toggleVideoVisibility = async () => {
-    if (!selectedChannel || !currentVideoId) {
-      message.error("No video or channel selected");
-      return;
-    }
-
-    setIsTogglingVisibility(true);
-    try {
-      const newVisibility =
-        currentVideoVisibility === "public" ? "private" : "public";
-      await api.updateVideo(selectedChannel, currentVideoId, {
-        visibility: newVisibility,
-      });
-      setCurrentVideoVisibility(newVisibility);
-
-      // Update the videos list to reflect the change
-      setVideos((prevVideos) =>
-        prevVideos.map((video) =>
-          video.video_id === currentVideoId
-            ? { ...video, visibility: newVisibility }
-            : video
-        )
-      );
-
-      message.success(`Video visibility changed to ${newVisibility}`);
-    } catch (error) {
-      console.error("Error changing video visibility:", error);
-      message.error("Failed to change video visibility");
-    } finally {
-      setIsTogglingVisibility(false);
-    }
+  const toggleVideoVisibility = () => {
+    if (!currentVideoId || !currentVideoVisibility) return;
+    const visibility = currentVideoVisibility === VISIBILITY_OPTIONS.Public
+      ? VISIBILITY_OPTIONS.Private : VISIBILITY_OPTIONS.Public;
+    void updateVisibility(currentVideoId, { visibility });
   };
 
   // Helper function to create FormData for a batch of videos
@@ -3875,7 +3917,7 @@ const VideoManagement: React.FC = () => {
                 </Button>
                 <Button
                   onClick={showBatchVisibilityModal}
-                  disabled={!selectedChannel || videos.length === 0}
+                  disabled={!selectedChannel || videos.length === 0 || !!updatingVisibility || isBatchUpdatingVisibility}
                   icon={<EditOutlined />}
                   size="small"
                   className="w-full"
@@ -3970,7 +4012,7 @@ const VideoManagement: React.FC = () => {
               </Button>
               <Button
                 onClick={showBatchVisibilityModal}
-                disabled={!selectedChannel || videos.length === 0}
+                disabled={!selectedChannel || videos.length === 0 || !!updatingVisibility || isBatchUpdatingVisibility}
                 className="ml-2"
               >
                 Visibility
@@ -4034,7 +4076,10 @@ const VideoManagement: React.FC = () => {
         maskClosable={false}
         title={`Video Transcript - ${currentVideoTitle} [${currentVideoId}]`}
         open={isModalVisible}
+        destroyOnHidden
         onCancel={() => {
+          detachPlayer();
+          setYoutubePlayer(null);
           setIsModalVisible(false);
           // Clear filter states and player states when modal closes
           setSelectedText("");
@@ -4046,9 +4091,6 @@ const VideoManagement: React.FC = () => {
           // Clear selection states
           setSelectedRowKeys([]);
           setSelectedRows([]);
-          if (playbackController) {
-            playbackController.stop();
-          }
         }}
         zIndex={1100}
         footer={null}
@@ -4066,10 +4108,11 @@ const VideoManagement: React.FC = () => {
         <div className="ts-editor">
           {/* Left: the video and the tools that act on the whole transcript */}
           <aside className="ts-side">
-            {currentVideoLink && (
+            {isModalVisible && currentVideoId && (
               <div className="ts-player">
                 <YouTube
-                  videoId={extractVideoId(currentVideoLink)}
+                  key={playerSession}
+                  videoId={currentVideoId}
                   onReady={onYouTubeReady}
                   opts={{
                     width: "100%",
@@ -4243,6 +4286,29 @@ const VideoManagement: React.FC = () => {
             </section>
 
             <div className="ts-side-foot">
+              {selectedChannel && currentVideoId && transcriptVersion && !isTranscriptLoading && (
+                <TranscriptVersions
+                  key={playerSession}
+                  channelId={selectedChannel}
+                  videoId={currentVideoId}
+                  current={transcriptVersion}
+                  onOpen={stopPlayback}
+                  onActivated={() => {
+                    if (editorSession.current !== playerSession) return;
+                    dispatch(clearVideoCache());
+                    void showTranscript(selectedChannel, currentVideoId, currentVideoTitle ?? "");
+                  }}
+                />
+              )}
+              {currentVideoVisibility === VISIBILITY_OPTIONS.Public && !channelIsPublic && currentVideoId && (
+                <Button
+                  size="small"
+                  disabled={!!updatingVisibility || isBatchUpdatingVisibility}
+                  onClick={() => void updateVisibility(currentVideoId, { visibility: VISIBILITY_OPTIONS.Public })}
+                >
+                  Hidden by private channel · Publish channel
+                </Button>
+              )}
               <div className="ts-group-btns">
                 <Button
                   onClick={toggleVideoRefinedStatus}
@@ -4256,7 +4322,8 @@ const VideoManagement: React.FC = () => {
                 </Button>
                 <Button
                   onClick={toggleVideoVisibility}
-                  loading={isTogglingVisibility}
+                  loading={updatingVisibility === currentVideoId}
+                  disabled={!currentVideoVisibility || !!updatingVisibility || isBatchUpdatingVisibility}
                   size="small"
                   data-tone={currentVideoVisibility === "public" ? "green" : "red"}
                   className="admin-btn-tone"
@@ -4356,10 +4423,10 @@ const VideoManagement: React.FC = () => {
                           if (isItemPlaying) {
                             stopPlayback();
                           } else {
-                            playTranscriptSegment(item, index);
+                            void playTranscriptSegment(index);
                           }
                         }}
-                        onPlayFromHere={() => playFromHere(index)}
+                        onPlayFromHere={() => void playTranscriptSegment(index, true)}
                         onSeek={(edge) =>
                           seekToTime(timeRecord[edge] ?? item[edge])
                         }
@@ -5080,9 +5147,10 @@ const VideoManagement: React.FC = () => {
 
         <div className="mt-4 p-3 bg-orange-50 border-l-4 border-orange-500 rounded-md dark:bg-orange-900/30 dark:border-orange-400">
           <Typography.Text className="text-orange-700 dark:text-orange-300 text-sm">
-            <strong>Warning:</strong> This action will update the visibility of
-            ALL {videos.length} videos in the selected channel. This operation
-            cannot be undone.
+            <strong>Warning:</strong> This changes all {videos.length} videos in this channel.
+            {selectedVisibilityOption === VISIBILITY_OPTIONS.Public && (
+              <> All private videos will become public.{!channelIsPublic && " The channel will become public too."}</>
+            )}
           </Typography.Text>
         </div>
       </Modal>
@@ -5095,6 +5163,8 @@ const VideoManagement: React.FC = () => {
           </div>
         }
         open={isEditVideoModalVisible}
+        closable={!isUpdatingVideo}
+        keyboard={!isUpdatingVideo}
         onCancel={cancel}
         footer={null}
         width={800}
@@ -5173,12 +5243,13 @@ const VideoManagement: React.FC = () => {
             </Form.Item>
 
             <div className="flex justify-end space-x-3 pt-4 border-t border-black/[0.06] dark:border-white/10">
-              <Button onClick={cancel}>
+              <Button onClick={cancel} disabled={isUpdatingVideo}>
                 Cancel
               </Button>
               <Button
                 type="primary"
                 htmlType="submit"
+                disabled={!!updatingVisibility || isBatchUpdatingVisibility}
                 loading={isUpdatingVideo}
               >
                 <SaveOutlined className="mr-1" />

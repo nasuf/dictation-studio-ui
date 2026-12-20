@@ -10,7 +10,7 @@ const POLL_MS = 1500;
 // The video's AI insights in the explanation language, loaded once per video and language and shared by
 // the overview popover and the per-sentence analysis buttons. The first viewer of a video starts the
 // generation; this keeps polling until it is done, showing what has come back so far.
-export function useVideoInsights(channelId?: string, videoId?: string, enabled = true) {
+export function useVideoInsights(channelId?: string, videoId?: string, enabled = true, transcriptVersion?: string) {
   // Not sent: the server reads it from the account. Listed so a change loads them again.
   const lang = useExplanationLanguage();
   const [insights, setInsights] = useState<VideoInsights | null>(null);
@@ -24,7 +24,7 @@ export function useVideoInsights(channelId?: string, videoId?: string, enabled =
       api
         .getVideoInsights(channelId, videoId)
         .then((response) => {
-          if (cancelled) return;
+          if (cancelled || (transcriptVersion && response.data?.transcriptVersion !== transcriptVersion)) return;
           setInsights(response.data);
           if (response.data?.status === "generating") timer = setTimeout(load, POLL_MS);
         })
@@ -34,9 +34,10 @@ export function useVideoInsights(channelId?: string, videoId?: string, enabled =
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [channelId, videoId, enabled, lang]);
+  }, [channelId, videoId, enabled, lang, transcriptVersion]);
 
   const shown =
+    (!transcriptVersion || insights?.transcriptVersion === transcriptVersion) &&
     (insights?.status === "ready" || insights?.status === "generating") && insights.access ? insights : null;
   return { insights: shown, setInsights };
 }

@@ -1,5 +1,6 @@
 import React, {
   useEffect,
+  useMemo,
   useRef,
   useState,
   useCallback,
@@ -80,7 +81,6 @@ import {
   SentenceInsightTarget,
 } from "./SentenceInsight";
 import { RootState } from "@/redux/store";
-import { store } from "@/redux/store";
 import { markVideoOpened } from "@/redux/videoCacheSlice";
 import { detectLanguage } from "@/utils/languageUtils";
 import { dictationProgress, gradeAnswer, GradeStatus, missedWords as missedWordsOf } from "@/utils/grading";
@@ -180,6 +180,9 @@ const VideoMain: React.ForwardRefRenderFunction<
   const subtitlesRef = useRef<HTMLDivElement>(null);
   const [userInput, setUserInput] = useState("");
   const [transcript, setTranscript] = useState<TranscriptItem[]>([]);
+  const [edition, setEdition] = useState<{ channelId: string; videoId: string; version?: string }>();
+  const loaded = !!edition && edition.channelId === channelId && edition.videoId === videoId;
+  const transcriptVersion = loaded ? edition?.version : undefined;
   const [isLoadingTranscript, setIsLoadingTranscript] = useState(true);
   const [videoTitle, setVideoTitle] = useState("");
   // Word by word (graded against the subtitles) or semantic (retold in the learner's words, scored by
@@ -214,6 +217,10 @@ const VideoMain: React.ForwardRefRenderFunction<
   const [summaryViewed, setSummaryViewed] = useState(false);
   const [playbackController, setPlaybackController] =
     useState<VideoPlaybackController | null>(null);
+  // An active session includes a pending seek and the gap between repetitions.
+  const [sessionActive, setSessionActive] = useState(false);
+  const controllerRef = useRef<VideoPlaybackController | null>(null);
+  const nextFrame = useRef<number | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   // The YouTube player itself, also when started from its own controls
   const [isPlayerPlaying, setIsPlayerPlaying] = useState(false);
@@ -278,7 +285,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     localStorage.setItem(VIDEO_LAYOUT_KEY, on ? "floating" : "docked");
   };
 
-  const semantic = useSemanticDictation(channelId, videoId, semanticMode && !isLoadingTranscript);
+  const semantic = useSemanticDictation(channelId, videoId, semanticMode && loaded && !isLoadingTranscript, transcriptVersion);
   const semanticSession = semantic.session;
   const semanticAnswers = new Map((semanticSession?.answers ?? []).map((a) => [a.index, a]));
   const [isSemanticSummaryOpen, setIsSemanticSummaryOpen] = useState(false);
@@ -436,6 +443,9 @@ const VideoMain: React.ForwardRefRenderFunction<
     // Answers for a video the user already left are dropped
     let cancelled = false;
     const fetchData = async () => {
+      setEdition(undefined);
+      setTranscript([]);
+      setHasUnsavedChanges(false);
       setIsLoadingTranscript(true);
       setIsCheckingQuota(true);
       setHasAccess(false);
@@ -484,8 +494,15 @@ const VideoMain: React.ForwardRefRenderFunction<
           api.getUserProgress(channelId!, videoId!),
         ]);
         if (cancelled) return;
+        const version = transcriptResponse.data.transcriptVersion;
+        const saved = progressResponse.data?.transcriptVersion;
+        if (saved && saved !== version) {
+          message.error(t("failedToLoadDictation"));
+          backToVideoList();
+          return;
+        }
+        setEdition({ channelId: channelId!, videoId: videoId!, version });
         setHasAccess(true);
-
         setTranscript(transcriptResponse.data.transcript);
         setVideoTitle(transcriptResponse.data.title);
 
@@ -554,12 +571,6 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, [videoId, channelId]);
 
   useEffect(() => {
-    if (playerRef.current) {
-      playerRef.current.setPlaybackRate(playbackSpeed);
-    }
-  }, [playbackSpeed]);
-
-  useEffect(() => {
     populateMissedWords();
   }, [transcript]);
 
@@ -598,9 +609,8 @@ const VideoMain: React.ForwardRefRenderFunction<
 
     setRevealedSentences(Object.keys(progress.userInput).map(Number));
 
-    if (playerRef.current && transcriptData[lastInputIndex]) {
-      playerRef.current.seekTo(transcriptData[lastInputIndex].start, true);
-    }
+    // The first deliberate play seeks to the saved row. A bare seek can
+    // start an unstarted YouTube player without a sentence-end monitor.
 
     setIsFirstEnterAfterRestore(true);
 
@@ -623,7 +633,6 @@ const VideoMain: React.ForwardRefRenderFunction<
         onCancel() {},
       });
     }
-    playerRef.current?.pauseVideo();
 
     // 恢复进度后清除未保存标记，因为恢复的数据已经是保存过的
     setHasUnsavedChanges(false);
@@ -633,6 +642,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   };
 
   const resetProgress = (transcriptData?: TranscriptItem[]) => {
+    stopCurrentSentence();
     if (transcriptData) {
       setTranscript(transcriptData.map((item) => ({ ...item, userInput: "" })));
     } else {
@@ -684,18 +694,28 @@ const VideoMain: React.ForwardRefRenderFunction<
     // Also on a mode switch: both modes may sit on the same sentence, but the list is drawn afresh
   }, [currentSentenceIndex, mode, scrollToCurrentSentence]);
 
+  // A delayed IFrame ready callback can arrive after A → B → A.
+  const playerScope = useMemo(() => ({ channelId, videoId, hasAccess }), [channelId, videoId, hasAccess]);
+  const activeScope = useRef<typeof playerScope | null>(null);
   const onVideoReady = (event: { target: YouTubePlayer }) => {
+    if (activeScope.current !== playerScope || !hasAccess || playerRef.current === event.target) return;
+    if (controllerRef.current) {
+      stopCurrentSentence();
+      playerRef.current?.removeEventListener("onApiChange", hideCaptions);
+    }
     playerRef.current = event.target;
-    playerRef.current.setPlaybackRate(playbackSpeed);
-
     // Initialize playback controller
     const controller = new VideoPlaybackController(playerRef.current, {
       playbackSpeed: playbackSpeed,
+      onInterrupted: () => {
+        if (controllerRef.current === controller) stopCurrentSentence();
+      },
       onStateChange: (state: VideoPlaybackState) => {
+        if (controllerRef.current !== controller) return;
         setIsVideoPlaying(state.isPlaying);
-        console.log("Playback state changed:", state);
       },
     });
+    controllerRef.current = controller;
     setPlaybackController(controller);
 
     // The player loads its captions module once a video starts, and turns it on if the viewer's
@@ -706,7 +726,7 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // The answer is on screen otherwise. unloadModule and setOption are undocumented but have
   // long been how embeds turn captions off.
-  const hideCaptions = () => {
+  const hideCaptions = useCallback(() => {
     const player = playerRef.current;
     if (!player) return;
     try {
@@ -715,11 +735,11 @@ const VideoMain: React.ForwardRefRenderFunction<
     } catch (e) {
       console.log("Error disabling captions:", e);
     }
-  };
+  }, []);
 
   // Update playback controller when speed changes
   useEffect(() => {
-    if (playbackController) {
+    if (playbackController && controllerRef.current === playbackController) {
       playbackController.setPlaybackSpeed(playbackSpeed);
     }
   }, [playbackSpeed, playbackController]);
@@ -740,19 +760,35 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, []);
 
   const stopCurrentSentence = useCallback(() => {
-    if (playbackController) {
-      playbackController.stop().catch(console.error);
-    }
-    // Clear any active repeat timeout
-    if (activeRepeatTimeoutRef.current) {
+    ++playbackSessionIdRef.current;
+    if (activeRepeatTimeoutRef.current !== null) {
       clearTimeout(activeRepeatTimeoutRef.current);
       activeRepeatTimeoutRef.current = null;
     }
-    // Invalidate current playback session
-    playbackSessionIdRef.current++;
-    // Reset repeat count when stopping
+    if (nextFrame.current !== null) {
+      cancelAnimationFrame(nextFrame.current);
+      nextFrame.current = null;
+    }
+    setSessionActive(false);
+    setIsVideoPlaying(false);
     dispatch(resetRepeatCount());
-  }, [playbackController, dispatch]);
+    void controllerRef.current?.stop().catch(console.error);
+  }, [dispatch]);
+
+  // The same route mounts multiple videos. A stopped, replaced or unmounted
+  // player must never seek back to the old video or start its next repeat.
+  useLayoutEffect(() => {
+    activeScope.current = playerScope;
+    setPlaybackController(null);
+    setIsPlayerPlaying(false);
+    return () => {
+      activeScope.current = null;
+      stopCurrentSentence();
+      controllerRef.current = null;
+      playerRef.current?.removeEventListener("onApiChange", hideCaptions);
+      playerRef.current = null;
+    };
+  }, [playerScope, stopCurrentSentence, hideCaptions]);
 
   // Called when a sentence has finished playing (after its last repeat); auto voice mode starts
   // listening then
@@ -760,7 +796,8 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   const playSentence = useCallback(
     async (sentence: TranscriptItem, onComplete?: () => void) => {
-      if (!playbackController) return;
+      if (!playbackController || controllerRef.current !== playbackController || !sentence) return;
+      setSessionActive(true);
 
       // Capture current session ID
       const sessionId = playbackSessionIdRef.current;
@@ -776,16 +813,55 @@ const VideoMain: React.ForwardRefRenderFunction<
           // Only call onComplete if this is still the active session
           if (sessionId !== playbackSessionIdRef.current) return;
           if (onComplete) onComplete();
-          else playbackDoneRef.current();
+          else {
+            setSessionActive(false);
+            playbackDoneRef.current();
+          }
         });
       } catch (error) {
         console.error("Playback failed:", error);
-        if (sessionId === playbackSessionIdRef.current && onComplete) {
-          setTimeout(onComplete, 100);
-        }
+        // A failed seek is not a completed listen. Don't start the mic or
+        // auto-repeat a failed request after the learner has moved on.
+        if (sessionId === playbackSessionIdRef.current) stopCurrentSentence();
       }
     },
-    [playbackController]
+    [playbackController, stopCurrentSentence]
+  );
+
+  const repeatLimit = useRef(autoRepeat);
+  useLayoutEffect(() => {
+    repeatLimit.current = autoRepeat;
+  }, [autoRepeat]);
+
+  const playWithRepeats = useCallback(
+    (sentence: TranscriptItem) => {
+      const sessionId = playbackSessionIdRef.current;
+      const finish = () => {
+        setSessionActive(false);
+        playbackDoneRef.current();
+      };
+      const play = (completedRepeats: number) => {
+        if (sessionId !== playbackSessionIdRef.current) return;
+        if (completedRepeats > repeatLimit.current) {
+          finish();
+          return;
+        }
+        if (completedRepeats > 0) dispatch(increaseRepeatCount());
+        void playSentence(sentence, () => {
+          if (sessionId !== playbackSessionIdRef.current) return;
+          if (completedRepeats >= repeatLimit.current) {
+            finish();
+            return;
+          }
+          activeRepeatTimeoutRef.current = setTimeout(() => {
+            activeRepeatTimeoutRef.current = null;
+            play(completedRepeats + 1);
+          }, 1000);
+        });
+      };
+      play(0);
+    },
+    [dispatch, playSentence]
   );
 
   const playCurrentSentence = useCallback(() => {
@@ -796,18 +872,13 @@ const VideoMain: React.ForwardRefRenderFunction<
     
     // Play current sentence immediately
     const currentSentence = transcript[currentSentenceIndex];
-    if (autoRepeat > 0) {
-      repeatSentence(currentSentence);
-    } else {
-      playSentence(currentSentence);
-    }
+    playWithRepeats(currentSentence);
     lastActivityRef.current = Date.now();
   }, [
     playbackController,
     currentSentenceIndex,
-    playSentence,
+    playWithRepeats,
     transcript,
-    autoRepeat,
     stopCurrentSentence,
   ]);
 
@@ -825,19 +896,14 @@ const VideoMain: React.ForwardRefRenderFunction<
       // Update state and play immediately
       setCurrentSentenceIndex(nextIndex);
       const nextSentence = transcript[nextIndex];
-      if (autoRepeat > 0) {
-        repeatSentence(nextSentence);
-      } else {
-        playSentence(nextSentence);
-      }
+      playWithRepeats(nextSentence);
       lastActivityRef.current = Date.now();
     }
   }, [
     transcript,
     currentSentenceIndex,
     playbackController,
-    playSentence,
-    autoRepeat,
+    playWithRepeats,
     stopCurrentSentence,
     setCurrentSentenceIndex,
   ]);
@@ -848,7 +914,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     if (index < 0 || index >= transcript.length) return;
     stopCurrentSentence();
     setCurrentSentenceIndex(index);
-    playerRef.current?.seekTo(transcript[index].start, true);
     playSentence(transcript[index]);
     lastActivityRef.current = Date.now();
   };
@@ -864,59 +929,16 @@ const VideoMain: React.ForwardRefRenderFunction<
     // Update state and play immediately
     setCurrentSentenceIndex(prevIndex);
     const prevSentence = transcript[prevIndex];
-    if (autoRepeat > 0) {
-      repeatSentence(prevSentence);
-    } else {
-      playSentence(prevSentence);
-    }
+    playWithRepeats(prevSentence);
     lastActivityRef.current = Date.now();
   }, [
     transcript,
     currentSentenceIndex,
     playbackController,
-    playSentence,
-    autoRepeat,
+    playWithRepeats,
     stopCurrentSentence,
     setCurrentSentenceIndex,
   ]);
-
-  const repeatSentence = useCallback(
-    (transcriptItem: TranscriptItem) => {
-      // Clear any existing repeat timeout
-      if (activeRepeatTimeoutRef.current) {
-        clearTimeout(activeRepeatTimeoutRef.current);
-        activeRepeatTimeoutRef.current = null;
-      }
-
-      // Generate new session ID for this repeat sequence
-      const sessionId = ++playbackSessionIdRef.current;
-
-      dispatch(resetRepeatCount());
-      const repeat = () => {
-        // Only continue if this is still the active session
-        if (sessionId !== playbackSessionIdRef.current) return;
-
-        const currentRepeatCount = (store.getState() as RootState).user
-          .repeatCount;
-        if (currentRepeatCount > autoRepeat) {
-          playbackDoneRef.current();
-        } else {
-          playSentence(transcriptItem, () => {
-            // Only continue if this is still the active session
-            if (sessionId !== playbackSessionIdRef.current) return;
-
-            dispatch(increaseRepeatCount());
-            activeRepeatTimeoutRef.current = setTimeout(() => {
-              activeRepeatTimeoutRef.current = null;
-              repeat();
-            }, 1000);
-          });
-        }
-      };
-      repeat();
-    },
-    [autoRepeat, playSentence]
-  );
 
   // Voice answers are saved for the sentence they were spoken for, which may no longer be the
   // current one, and must not clear what the user has started on the next sentence
@@ -1033,17 +1055,11 @@ const VideoMain: React.ForwardRefRenderFunction<
     updateOverallProgress();
   }, [revealedSentences, transcript, updateOverallProgress]);
 
-  const getTimeSinceLastSave = () => {
-    // 计算自上次保存以来的实际活跃时间（基于totalTime）
-    return totalTime - lastSavedTotalTime;
-  };
-
-  const resetLastSaveTime = () => {
-    // 记录当前的totalTime作为基准
+  const elapsedSinceSave = useCallback(() => {
     setLastSavedTotalTime(totalTime);
-    // 同时更新最后活跃时间
     lastActivityRef.current = Date.now();
-  };
+    return Math.max(0, totalTime - lastSavedTotalTime);
+  }, [totalTime, lastSavedTotalTime]);
 
   // 自动保存函数（无提示框）
   const autoSaveProgress = useCallback(async () => {
@@ -1052,7 +1068,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       hasUnsavedChanges
     );
     // 如果没有未保存的更改，不进行保存
-    if (!hasUnsavedChanges) {
+    if (!loaded || !hasUnsavedChanges) {
       console.log("No unsaved changes, skipping auto-save");
       return;
     }
@@ -1070,12 +1086,12 @@ const VideoMain: React.ForwardRefRenderFunction<
       return;
     }
 
-    const timeSinceLastSave = getTimeSinceLastSave();
-    resetLastSaveTime();
+    const timeSinceLastSave = elapsedSinceSave();
 
     const progressData: ProgressData = {
       channelId: channelId!,
       videoId: videoId!,
+      transcriptVersion,
       userInput: userInputJson,
       currentTime: new Date().getTime(),
       overallCompletion: Number(overallCompletion.toFixed(2)),
@@ -1098,10 +1114,12 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, [
     channelId,
     videoId,
+    loaded,
+    transcriptVersion,
     transcript,
     overallCompletion,
-    totalTime,
-    lastSavedTotalTime,
+    dispatch,
+    elapsedSinceSave,
     hasUnsavedChanges,
   ]);
 
@@ -1113,7 +1131,7 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // 手动保存函数（有提示框）
   const saveProgress = useCallback(async (silent = false) => {
-    if (!hasUnsavedChanges) {
+    if (!loaded || !hasUnsavedChanges) {
       if (!silent) message.info(t("progressAlreadySaved"));
       return;
     }
@@ -1123,12 +1141,12 @@ const VideoMain: React.ForwardRefRenderFunction<
         userInputJson[index] = item.userInput.trim();
       }
     });
-    const timeSinceLastSave = getTimeSinceLastSave();
-    resetLastSaveTime();
+    const timeSinceLastSave = elapsedSinceSave();
 
     const progressData: ProgressData = {
       channelId: channelId!,
       videoId: videoId!,
+      transcriptVersion,
       userInput: userInputJson,
       currentTime: new Date().getTime(),
       overallCompletion: Number(overallCompletion.toFixed(2)),
@@ -1149,11 +1167,14 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, [
     channelId,
     videoId,
+    loaded,
+    transcriptVersion,
     transcript,
     overallCompletion,
+    hasUnsavedChanges,
     t,
-    totalTime,
-    lastSavedTotalTime,
+    dispatch,
+    elapsedSinceSave,
   ]);
 
   const removeMissedWord = (word: string) => {
@@ -1253,14 +1274,15 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, []);
 
   const onVideoStateChange = useCallback(
-    (event: { data: number }) => {
+    (event: { data: number; target: YouTubePlayer }) => {
+      if (playerRef.current !== event.target) return;
       const playing = event.data === YOUTUBE_PLAYER_STATE.PLAYING;
       setIsPlayerPlaying(playing);
       if (playing) hideCaptions();
       // A sentence just ended: the time spent writing it down counts too
       if (!playing) resetUserTypingTimer();
     },
-    [resetUserTypingTimer]
+    [resetUserTypingTimer, hideCaptions]
   );
 
   // 30秒自动保存定时器
@@ -1299,10 +1321,6 @@ const VideoMain: React.ForwardRefRenderFunction<
       if (userTypingTimerRef.current) {
         clearTimeout(userTypingTimerRef.current);
       }
-      // Clear repeat timeout when component unmounts
-      if (activeRepeatTimeoutRef.current) {
-        clearTimeout(activeRepeatTimeoutRef.current);
-      }
       // Remove auto-save timer cleanup from here - it's handled in the timer setup useEffect
     };
   }, []);
@@ -1310,22 +1328,26 @@ const VideoMain: React.ForwardRefRenderFunction<
   const handleSpeedChange = useCallback(
     (newSpeed: number) => {
       dispatch(setDictationPlaybackSpeed(newSpeed));
-      if (playerRef.current) {
-        playerRef.current.setPlaybackRate(newSpeed);
-      }
-      if (playbackController) {
-        playbackController.setPlaybackSpeed(newSpeed);
-      }
     },
-    [playerRef, playbackController]
+    [dispatch]
   );
 
   const handleAutoRepeatChange = useCallback(
     (value: number) => {
       dispatch(setDictationAutoRepeat(value));
     },
-    [autoRepeat]
+    [dispatch]
   );
+
+  // Wait for the answer to render, unless another playback command won.
+  const scheduleNextSentence = () => {
+    stopCurrentSentence();
+    const sessionId = playbackSessionIdRef.current;
+    nextFrame.current = requestAnimationFrame(() => {
+      nextFrame.current = null;
+      if (sessionId === playbackSessionIdRef.current) playNextSentence();
+    });
+  };
 
   // What a shortcut does, with the current state
   const runShortcutRef = useRef<(action: ShortcutAction) => void>(() => {});
@@ -1351,8 +1373,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         saveUserInput();
         revealCurrentSentence();
         if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
-        stopCurrentSentence();
-        requestAnimationFrame(() => playNextSentence());
+        scheduleNextSentence();
         break;
     }
   };
@@ -1556,8 +1577,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       saveUserInput();
       revealCurrentSentence();
       if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
-      stopCurrentSentence();
-      requestAnimationFrame(() => playNextSentence());
+      scheduleNextSentence();
       return;
     }
     autoAnswerRef.current = null;
@@ -1566,8 +1586,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     saveUserInput(userInput, index);
     revealCurrentSentence();
     if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
-    stopCurrentSentence();
-    requestAnimationFrame(() => playNextSentence());
+    scheduleNextSentence();
   };
   const sendVoiceRef = useRef(sendVoiceAnswer);
   sendVoiceRef.current = sendVoiceAnswer;
@@ -1583,8 +1602,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     saveUserInput();
     revealCurrentSentence();
     if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
-    stopCurrentSentence();
-    requestAnimationFrame(() => playNextSentence());
+    scheduleNextSentence();
   };
 
   // An auto-mode answer has finished: grade it and play the next sentence
@@ -1594,8 +1612,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     saveUserInput(answer, index);
     revealCurrentSentence();
     if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
-    stopCurrentSentence();
-    requestAnimationFrame(() => playNextSentence());
+    scheduleNextSentence();
   };
   const submitAutoRef = useRef(submitAutoAnswer);
   submitAutoRef.current = submitAutoAnswer;
@@ -1620,7 +1637,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, [voice.cancel]);
 
   // AI insights: the overview floats over the video; each revealed subtitle has its own analysis button
-  const { insights, setInsights } = useVideoInsights(channelId, videoId, !isLoadingTranscript);
+  const { insights, setInsights } = useVideoInsights(channelId, videoId, loaded && !isLoadingTranscript, transcriptVersion);
   insightsRef.current = insights;
   const [sentenceInsight, setSentenceInsight] = useState<SentenceInsightTarget | null>(null);
   const closeSentenceInsight = useCallback(() => setSentenceInsight(null), []);
@@ -1816,6 +1833,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                 />
                 {hasAccess ? (
                   <YouTube
+                    key={`${channelId}:${videoId}`}
                     videoId={videoId}
                     opts={youtubeOpts}
                     onReady={onVideoReady}
@@ -1919,15 +1937,15 @@ const VideoMain: React.ForwardRefRenderFunction<
                 <button
                   onClick={() => {
                     lastActivityRef.current = Date.now();
-                    if (isVideoPlaying && playbackController?.isPlaying()) {
-                      playbackController.stop();
+                    if (sessionActive) {
+                      stopCurrentSentence();
                     } else {
                       playCurrentSentence();
                     }
                   }}
                   className="glass-round-btn"
                 >
-                  {isVideoPlaying ? (
+                  {sessionActive ? (
                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
                     </svg>
