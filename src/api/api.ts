@@ -6,6 +6,7 @@ import {
   Video,
   Channel,
   ReviewMark,
+  RefinementStatus,
 } from "@/utils/type";
 import { JWT_ACCESS_TOKEN_KEY, JWT_REFRESH_TOKEN_KEY } from "@/utils/const";
 import { jwtDecode } from "jwt-decode";
@@ -518,11 +519,12 @@ export const api = {
   markVideoRefined: async (
     channelId: string,
     videoId: string,
-    isRefined: boolean
+    isRefined: boolean,
+    expected?: string
   ) => {
-    const response = await axiosInstance.post(
+    const response = await axiosInstance.post<RefinementStatus>(
       `/service/${channelId}/${videoId}/mark-refined`,
-      { is_refined: isRefined }
+      { is_refined: isRefined, expected }
     );
     return response.data;
   },
@@ -548,7 +550,7 @@ export const api = {
   },
 
   getVideoRefinedStatus: async (channelId: string, videoId: string) => {
-    const response = await axiosInstance.get(
+    const response = await axiosInstance.get<RefinementStatus>(
       `/service/${channelId}/${videoId}/mark-refined`
     );
     return response.data;

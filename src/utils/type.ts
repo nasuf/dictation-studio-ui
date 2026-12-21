@@ -68,15 +68,20 @@ export interface Channel {
   videos: string[];
 }
 
-export interface Video {
+export interface RefinementStatus {
+  is_refined: boolean;
+  refined_at?: number | null;
+  refine_version?: string | null;
+  refine_method?: "auto" | "manual" | "hybrid" | null;
+}
+
+export interface Video extends RefinementStatus {
   video_id: string;
   title: string;
   link: string;
   visibility: string;
   created_at: number;
   updated_at: number;
-  is_refined: boolean;
-  refined_at?: number;
   // Places left to check by hand (admin video list only)
   review_count?: number;
   // 1 (easiest) - 5, computed by the backend; null when the video can't be graded
@@ -260,14 +265,12 @@ export interface PaymentOption {
   disabled?: boolean;
 }
 
-export interface TranscriptSummaryItem {
+export interface TranscriptSummaryItem extends RefinementStatus {
   video_id: string;
   title: string;
   transcriptCount: number;
   hasOriginal: boolean;
   lastUpdated?: number;
-  is_refined: boolean;
-  refined_at?: number;
 }
 
 export interface InsightWord {

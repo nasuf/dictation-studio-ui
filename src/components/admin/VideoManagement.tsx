@@ -52,6 +52,7 @@ import TranscriptSegmentRow, { RowReview } from "./TranscriptSegmentRow";
 import {
   Channel,
   ReviewMark,
+  RefinementStatus,
   TranscriptItem,
   TranscriptSummaryItem,
   Video,
@@ -68,6 +69,7 @@ import {
 } from "@/utils/util";
 import { VideoPlaybackController } from "@/utils/videoPlaybackUtils";
 import { useDispatch } from "react-redux";
+import { refinementFields, refinementLabel, refinementMethods } from "@/utils/videoRefinement";
 import { checkBatchVisibility } from "@/utils/videoVisibility";
 import { clearVideoCache, setCachedChannels } from "@/redux/videoCacheSlice";
 import { setChannels as setPublicChannels, setChannelVideos } from "@/redux/videoProgressSlice";
@@ -122,14 +124,36 @@ interface BatchResult {
   filterStats?: { [filterText: string]: number };
 }
 
-interface TranscriptSummary {
+interface TranscriptSummary extends RefinementStatus {
   video_id: string;
   title: string;
   transcript_count: number;
   has_original: boolean;
-  last_updated?: string;
-  is_refined?: boolean;
-  refined_at?: number;
+  last_updated?: number;
+}
+
+function refinementColumn<Row extends RefinementStatus>(): ColumnType<Row> {
+  return {
+    title: "Method / Version",
+    key: "refine_method",
+    dataIndex: "refine_method",
+    width: 160,
+    filters: [
+      ...Object.entries(refinementMethods).map(([value, text]) => ({ value, text })),
+      { value: "unknown", text: "Not recorded" },
+    ],
+    onFilter: (value, row) => (row.refine_method ?? "unknown") === value,
+    render: (_, row) => (
+      <div className="text-xs">
+        <div>{refinementLabel(row) || "—"}</div>
+        {!!row.refined_at && (
+          <div className="mt-1 opacity-70" title="Refined at">
+            {formatTimestamp(row.refined_at, "locale")}
+          </div>
+        )}
+      </div>
+    ),
+  };
 }
 
 interface VideoUploadData {
@@ -726,7 +750,12 @@ const VideoManagement: React.FC = () => {
   });
 
   // Video refined status related state
-  const [isVideoRefined, setIsVideoRefined] = useState<boolean>(false);
+  const [refinement, setRefinement] = useState<RefinementStatus | null>(null);
+  const isVideoRefined = refinement?.is_refined;
+  const refinementInfo = refinement && [
+    refinementLabel(refinement),
+    refinement.refined_at && formatTimestamp(refinement.refined_at, "locale"),
+  ].filter(Boolean).join(" · ");
   const [isMarkingRefined, setIsMarkingRefined] = useState(false);
   // Places auto-refine wasn't sure of, and the one Next/Previous is on (an index into reviewRows)
   const [reviewMarks, setReviewMarks] = useState<ReviewMark[]>([]);
@@ -907,6 +936,34 @@ const VideoManagement: React.FC = () => {
 
   useEffect(() => detachPlayer, [detachPlayer]);
 
+  const applyRefinement = (videoId: string, status: RefinementStatus) => {
+    const fields = refinementFields(status);
+    setRefinement(fields);
+    setVideos((prev) => prev.map((video) =>
+      video.video_id === videoId
+        ? { ...video, ...fields, review_count: fields.is_refined ? 0 : video.review_count }
+        : video
+    ));
+    setTranscriptSummary((prev) => prev.map((row) =>
+      row.video_id === videoId ? { ...row, ...fields } : row
+    ));
+  };
+
+  // Saving a different edition may change its provenance and reset acceptance.
+  const refreshRefinement = async (session: number) => {
+    if (session !== editorSession.current || !currentVideoId) return;
+    setRefinement(null);
+    try {
+      const status = await api.getVideoRefinedStatus(selectedChannel, currentVideoId);
+      if (session === editorSession.current) applyRefinement(currentVideoId, status);
+    } catch {
+      if (session === editorSession.current) {
+        message.warning("Could not refresh refinement details. Reopen the editor to try again.");
+        void fetchVideos(selectedChannel);
+      }
+    }
+  };
+
   const showTranscript = async (
     channelId: string,
     videoId: string,
@@ -926,7 +983,7 @@ const VideoManagement: React.FC = () => {
     setSelectedRowKeys([]);
     setReviewMarks([]);
     setReviewCursor(null);
-    setIsVideoRefined(false);
+    setRefinement(null);
     setIsTranscriptLoading(true);
     setIsModalVisible(true);
     setCurrentVideoId(videoId);
@@ -944,7 +1001,7 @@ const VideoManagement: React.FC = () => {
       if (editorSession.current !== session) return;
       setTranscriptVersion(transcriptResponse.data.transcriptVersion);
       setCurrentTranscript(transcriptResponse.data.transcript);
-      setIsVideoRefined(refinedStatusResponse.is_refined || false);
+      applyRefinement(videoId, refinedStatusResponse);
       setReviewMarks(reviewResponse.marks || []);
       setReviewCursor(null);
 
@@ -2207,8 +2264,12 @@ const VideoManagement: React.FC = () => {
         currentTranscript,
         transcriptVersion
       );
-      if (session !== editorSession.current) return;
+      if (session !== editorSession.current) {
+        void fetchVideos(selectedChannel);
+        return;
+      }
       setTranscriptVersion(saved.transcriptVersion);
+      await refreshRefinement(session);
       message.success("Full transcript updated successfully");
     } catch (error) {
       console.error("Error updating full transcript:", error);
@@ -2238,8 +2299,10 @@ const VideoManagement: React.FC = () => {
             selectedChannel,
             currentVideoId
           );
+          if (editorSession.current !== playerSession) return;
           setTranscriptVersion(response.transcriptVersion);
           setCurrentTranscript(response.transcript);
+          await refreshRefinement(playerSession);
           message.success("Original transcript restored successfully");
         } catch (error) {
           console.error("Error restoring original transcript:", error);
@@ -2514,25 +2577,9 @@ const VideoManagement: React.FC = () => {
         { text: "No", value: false },
       ],
       onFilter: (value: boolean | string | number | bigint, record: Video) =>
-        record.is_refined === Boolean(value),
+        record.is_refined === value,
     },
-    {
-      title: "Refined At",
-      dataIndex: "refined_at",
-      key: "refined_at",
-      width: "15%",
-      render: (refined_at: number, record: Video) => (
-        <span
-          className={`font-mono text-sm ${
-            record.visibility === "private"
-              ? "text-gray-400 dark:text-gray-500"
-              : "text-gray-700 dark:text-gray-300"
-          }`}
-        >
-          {refined_at ? formatUnixTimestamp(refined_at) : ""}
-        </span>
-      ),
-    },
+    refinementColumn<Video>(),
     {
       // Picked by AI (2-3); fixed by hand here when it got one wrong
       title: "Tags",
@@ -2946,8 +2993,8 @@ const VideoManagement: React.FC = () => {
             `Batch auto-merge completed: ${result.success_count} videos updated successfully, ${result.error_count} failed. Total processed: ${processedCount}, merged: ${mergedCount}`
           );
 
-          // Refresh the video list to show updated timestamps
           fetchVideos(selectedChannel);
+          showTranscriptManagement();
         } catch (error) {
           console.error("Error in batch auto-merge:", error);
           message.error("Failed to auto-merge all transcripts");
@@ -3008,8 +3055,7 @@ const VideoManagement: React.FC = () => {
           transcriptCount: summary.transcript_count,
           hasOriginal: summary.has_original,
           lastUpdated: summary.last_updated,
-          is_refined: summary.is_refined,
-          refined_at: summary.refined_at,
+          ...refinementFields(summary),
         })
       );
 
@@ -3318,8 +3364,10 @@ const VideoManagement: React.FC = () => {
 
       // Update transcript with the filtered result from backend
       if (response.transcript) {
+        if (editorSession.current !== playerSession) return;
         setTranscriptVersion(response.transcriptVersion);
         setCurrentTranscript(response.transcript);
+        await refreshRefinement(playerSession);
 
         // Show detailed success message
         const totalChanges = response.total_changes || 0;
@@ -3498,7 +3546,7 @@ const VideoManagement: React.FC = () => {
             `Batch filter application completed: ${successCount} videos processed successfully, ${errorCount} failed. Applied ${filters.length} filters.`
           );
 
-          // Refresh the transcript summary to show updated counts
+          fetchVideos(selectedChannel);
           showTranscriptManagement();
         } catch (error) {
           console.error("Error in batch filter application:", error);
@@ -3534,31 +3582,33 @@ const VideoManagement: React.FC = () => {
       return;
     }
 
+    if (!refinement || !transcriptVersion || editorSession.current !== playerSession) return;
     setIsMarkingRefined(true);
     try {
-      const newRefinedStatus = !isVideoRefined;
-
-      await api.markVideoRefined(
+      const saved = await api.markVideoRefined(
         selectedChannel,
         currentVideoId,
-        newRefinedStatus
+        !refinement.is_refined,
+        transcriptVersion
       );
-
-      setIsVideoRefined(newRefinedStatus);
-      if (newRefinedStatus) {
-        // The backend drops them: refined means checked
+      if (editorSession.current !== playerSession) {
+        void fetchVideos(selectedChannel);
+        return;
+      }
+      applyRefinement(currentVideoId, saved);
+      if (saved.is_refined) {
         setReviewMarks([]);
         setReviewCursor(null);
-        setVideos((prev) =>
-          prev.map((v) =>
-            v.video_id === currentVideoId ? { ...v, review_count: 0 } : v
-          )
-        );
       }
-
-      const statusText = newRefinedStatus ? "Refined" : "Unrefined";
-      message.success(`Video marked as ${statusText}`);
+      message.success(saved.is_refined ? "Video marked as refined" : "Video marked as unrefined");
     } catch (error) {
+      if (editorSession.current !== playerSession) return;
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        setRefinement(null);
+        void fetchVideos(selectedChannel);
+        message.error("This transcript was updated elsewhere. Reopen the editor before marking it.");
+        return;
+      }
       console.error("Error marking video as refined:", error);
       message.error("Failed to mark video as refined");
     } finally {
@@ -4085,7 +4135,7 @@ const VideoManagement: React.FC = () => {
           setSelectedText("");
           setCurrentPlayingIndex(null);
           setTimeRecords({});
-          setIsVideoRefined(false);
+          setRefinement(null);
           setReviewMarks([]);
           setReviewCursor(null);
           // Clear selection states
@@ -4309,9 +4359,11 @@ const VideoManagement: React.FC = () => {
                   Hidden by private channel · Publish channel
                 </Button>
               )}
+              {refinementInfo && <div className="text-xs opacity-80">{refinementInfo}</div>}
               <div className="ts-group-btns">
                 <Button
                   onClick={toggleVideoRefinedStatus}
+                  disabled={!refinement || !transcriptVersion || isTranscriptLoading || isUpdatingTranscript || isApplyingFilters}
                   loading={isMarkingRefined}
                   size="small"
                   data-tone={isVideoRefined ? "green" : "neutral"}
@@ -4340,6 +4392,7 @@ const VideoManagement: React.FC = () => {
               </div>
               <Button
                 loading={isUpdatingTranscript}
+                disabled={isMarkingRefined}
                 onClick={updateFullTranscript}
                 type="primary"
                 block
@@ -4639,14 +4692,7 @@ const VideoManagement: React.FC = () => {
                 </Tag>
               ),
             },
-            {
-              title: "Refined At",
-              dataIndex: "refined_at",
-              key: "refined_at",
-              width: "15%",
-              render: (refined_at: number) =>
-                refined_at ? formatUnixTimestamp(refined_at) : "",
-            },
+            refinementColumn<TranscriptSummaryItem>(),
             {
               title: "Last Updated",
               dataIndex: "lastUpdated",
