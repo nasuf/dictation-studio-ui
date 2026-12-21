@@ -209,7 +209,9 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
   return (
     <div ref={rootRef} className={className}>
       <motion.button
+        data-insights
         onClick={() => setOpen(!open)}
+        onMouseEnter={() => setOpen(true)}
         whileHover={reduceMotion ? undefined : { scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         animate={{ opacity: open ? 0 : 1, scale: open ? 0.9 : 1 }}

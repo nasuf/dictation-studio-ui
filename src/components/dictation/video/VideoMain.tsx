@@ -18,6 +18,7 @@ import {
   LockOutlined,
   ShrinkOutlined,
   SwitcherOutlined,
+  InfoCircleOutlined,
 } from "@ant-design/icons";
 import YouTube, { YouTubePlayer } from "react-youtube";
 import { useParams, useNavigate } from "react-router-dom";
@@ -300,6 +301,9 @@ const VideoMain: React.ForwardRefRenderFunction<
   // Switching mode leaves the other one exactly where it was: its own sentence, answers and
   // scores. Playback stops; playing a sentence seeks to it, so the player is left where it is
   // (seekTo on a player that hasn't started yet starts it, and nothing would stop it).
+  // The AI panel opens on hovering the semantic controls; the click handler is on its own button
+  const openInsights = () => document.querySelector<HTMLElement>("[data-insights]")?.click();
+
   const changeMode = (next: DictationMode) => {
     if (next === mode) return;
     autoAnswerRef.current = null;
@@ -1878,6 +1882,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                       role="radio"
                       aria-checked={mode === key}
                       onClick={() => changeMode(key)}
+                      onMouseEnter={() => key === "semantic" && openInsights()}
                       title={t(`dictationMode_${key}Hint`)}
                       className={`px-3 py-1 rounded-full transition-colors ${
                         mode === key
@@ -1903,6 +1908,16 @@ const VideoMain: React.ForwardRefRenderFunction<
                   <SwitcherOutlined />
                   {t(floating ? "dockVideo" : "floatVideo")}
                 </button>
+                {semanticMode && (
+                  <button
+                    type="button"
+                    onMouseEnter={openInsights}
+                    title={t("dictationMode_semanticHint")}
+                    className="hidden lg:inline-flex items-center px-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                  >
+                    <InfoCircleOutlined />
+                  </button>
+                )}
                 {semanticMode && semanticSession && !semanticSession.quota.videoUnlocked && semanticSession.quota.limit <= 10 && (
                   <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
                     <QuotaDots used={semanticSession.quota.used} limit={semanticSession.quota.limit} />
@@ -1915,14 +1930,13 @@ const VideoMain: React.ForwardRefRenderFunction<
                     <UpgradeLink label={t("upgradeShort")} />
                   </span>
                 )}
+                {semanticMode && semanticLocked && (semanticSession?.quota.limit ?? 0) > 10 && (
+                  <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
+                    {t("semanticQuotaUsed", { limit: semanticSession!.quota.limit })}
+                    <UpgradeLink label={t("upgradeShort")} />
+                  </span>
+                )}
               </div>
-              {semanticMode && (
-                <p className="text-center text-xs text-gray-500 dark:text-gray-400">
-                  {semanticLocked && semanticSession?.quota.limit && semanticSession.quota.limit > 10
-                    ? t("semanticQuotaUsed", { limit: semanticSession.quota.limit })
-                    : t("semanticIntro", { batch: semanticSession?.batch ?? 5 })}
-                </p>
-              )}
               <div className="flex justify-center space-x-4">
                 <button
                   onClick={() => {
