@@ -102,16 +102,26 @@ const LIFETIME_AFTER_MS = 365 * 50 * 86400000;
 const formatExpiry = (time: number, t: (key: string) => string, format: "date" | "datetime" = "date") =>
   time > Date.now() + LIFETIME_AFTER_MS ? t("permanentValid") : formatTimestamp(time, format);
 
-// endsAt is the first moment it's no longer sold, so the last day is the one before
-const PromoEnds: React.FC<{ endsAt: number; className?: string }> = ({ endsAt, className = "" }) => (
+// endsAt is the first moment the offer price is gone, so the last day is the one before
+const PromoEnds: React.FC<{ endsAt: number; priceAfter?: number; className?: string }> = ({
+  endsAt,
+  priceAfter,
+  className = "",
+}) => {
+  const { t } = useTranslation();
+  return (
     <div className={`${className} text-sm text-rose-600 dark:text-rose-400`}>
       <Trans
         i18nKey="promoEndsOn"
         values={{ date: formatTimestamp(endsAt - 1, "date") }}
         components={{ d: <span className="whitespace-nowrap" /> }}
       />
+      {priceAfter !== undefined && (
+        <div className="text-gray-500 dark:text-gray-400">{t("promoPriceAfter", { price: priceAfter })}</div>
+      )}
     </div>
-);
+  );
+};
 
 const PlanCard: React.FC<PlanProps> = ({
   id,
@@ -122,6 +132,7 @@ const PlanCard: React.FC<PlanProps> = ({
   regularPrice,
   discount,
   promoEndsAt,
+  priceAfter,
   perMonth,
   purchasable,
   isCurrent,
@@ -188,10 +199,10 @@ const PlanCard: React.FC<PlanProps> = ({
         {regularPrice !== undefined && (
           <div className="mt-1 text-sm text-orange-600 dark:text-orange-400">
             <span className="line-through text-gray-400 mr-2">¥{regularPrice}</span>
-            {discount ? t("inviteDiscountTag", discountParams(discount)) : t("firstYearOffer")}
+            {discount && t("inviteDiscountTag", discountParams(discount))}
           </div>
         )}
-        {promoEndsAt !== undefined && <PromoEnds endsAt={promoEndsAt} className="mt-1" />}
+        {promoEndsAt !== undefined && <PromoEnds endsAt={promoEndsAt} priceAfter={priceAfter} className="mt-1" />}
         {perMonth !== undefined && (
           <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             {t("perMonthPrice", { price: perMonth })}
@@ -788,8 +799,9 @@ export const UpgradePlan: React.FC = () => {
       price: Number(product.price),
       regularPrice: product.regularPrice ? Number(product.regularPrice) : undefined,
       discount: product.discount,
-      promoEndsAt: product.lifetime ? product.endsAt : undefined,
-      perMonth: product.duration === 90 || product.duration === 365
+      promoEndsAt: product.endsAt,
+      priceAfter: product.priceAfter ? Number(product.priceAfter) : undefined,
+      perMonth: product.duration === 365
         ? Math.round(Number(product.price) / (product.duration / 30))
         : undefined,
       duration: card.duration,

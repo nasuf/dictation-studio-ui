@@ -52,8 +52,6 @@ export const FREE_PLAN_CARD = {
 
 // Card text and features per product, keyed by `${plan}:${duration}`
 export const PRODUCT_CARDS: Record<string, { title: string; duration: string; features: string[] }> = {
-  "Basic:30": { title: "monthlyMembership", duration: "oneMonth", features: MEMBERSHIP_FEATURES },
-  "Basic:90": { title: "quarterlyMembership", duration: "oneQuarter", features: MEMBERSHIP_FEATURES },
   "Premium:365": { title: "yearlyMembership", duration: "oneYear", features: MEMBERSHIP_FEATURES },
   "Premium:36500": {
     title: "lifetimeMembership",
@@ -69,7 +67,6 @@ export const PRODUCT_CARDS: Record<string, { title: string; duration: string; fe
     ],
   },
   // Sold only to lifetime members
-  "AI:30": { title: "aiPackMonthly", duration: "oneMonth", features: AI_PACK_FEATURES },
   "AI:365": { title: "aiPackYearly", duration: "oneYear", features: AI_PACK_FEATURES },
   "AI:36500": {
     title: "aiPackLifetime",

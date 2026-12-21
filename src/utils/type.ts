@@ -171,12 +171,13 @@ export interface PlanProps {
   price: number;
   duration: string;
   features: PlanFeature[];
-  // Price before the first-year or invite code discount
+  // Price before the invite code discount
   regularPrice?: number;
   // The invite code discount in price (e.g. "0.80"), if any
   discount?: string;
-  // A limited-time offer: when it stops being sold (ms)
+  // A limited-time offer: when it ends (ms), and the price after that
   promoEndsAt?: number;
+  priceAfter?: number;
   // What a quarterly or yearly plan comes to per month
   perMonth?: number;
   // Sold to this user (from /payment/zpay/products), so it can always be bought or renewed
@@ -321,9 +322,10 @@ export interface ZPayProduct {
   price: string;
   kind: "membership" | "ai_pack";
   regularPrice?: string;
-  // The limited-time lifetime membership, sold until endsAt (ms)
+  // A lifetime option, at its offer price until endsAt (ms) and at priceAfter from then on
   lifetime?: boolean;
   endsAt?: number;
+  priceAfter?: string;
   // Set when an invite code discounts this product (e.g. "0.80"); regularPrice is then the undiscounted price
   discount?: string;
 }
