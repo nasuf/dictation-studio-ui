@@ -10,10 +10,11 @@ import { api } from "@/api/api";
 import ClipPlayer from "@/components/dictation/video/ClipPlayer";
 import { CoachHistory, CoachPractice } from "@/components/dictation/video/CoachPractice";
 import type { Clip } from "@/utils/coach";
-import type { Evidence, ListeningOverview, StageMeta, StageReport } from "@/utils/listeningTypes";
-import { percent, reportDate, reportLanguages, reportProgress } from "@/utils/reportMetrics";
+import type { Evidence, ListeningOverview, ReportMode, StageMeta, StageReport } from "@/utils/listeningTypes";
+import { completedPlan, evidenceExcerpt, percent, reportDate, reportLanguages, reportMode, reportProgress, skillKey } from "@/utils/reportMetrics";
 import { REPORTS_CHANGED, REPORT_QUEUED } from "@/utils/reportBadge";
 import { AbilityChart, TrendChart } from "./ReportCharts";
+import { MeaningPanel, ModeSelector, PairedPanel, Preliminary, Recommendations, Sources, StageTimeline } from "./ReportModes";
 
 const panel = "min-w-0 rounded-2xl border border-slate-200/80 bg-white/80 p-4 lg:p-5 dark:border-white/10 dark:bg-white/[.04]";
 const muted = "text-xs leading-relaxed text-slate-600 dark:text-slate-400";
@@ -65,13 +66,22 @@ function Progress({ overview, language, refresh }: { overview: ListeningOverview
           </button>}
           {first && <span className={muted}>{t("reportEligibleLines", { sentences, min: overview.minSentences })}</span>}
         </div>
+        {first && !row?.preliminary && !pending && (
+          <p className={`${muted} mt-1.5`}>
+            {t("reportQuickProgress", { videos: row?.semanticVideos ?? 0, count: row?.semanticEligible ?? 0 })}
+          </p>
+        )}
       </div>
       <div className={muted}>
         <p>{t("reportRule", { interval: overview.interval, min: overview.minSentences, per: overview.minPerVideo })}</p>
         {!overview.full && <p className={`mt-1 font-medium ${accent}`}>{t(locked ? "reportTrialUsed" : "reportTrial")}</p>}
         {row && (
           <p className="mt-1.5 flex flex-wrap gap-x-3 tabular-nums">
-            <span>{t("reportAllFirst", { count: row.practiceSentences ?? row.sentences, score: percent(row.accuracy) })}</span>
+            {row.words != null && row.semantic != null ? (
+              <span>{t("reportAllSamples", { words: row.words, semantic: row.semantic, saved: row.saved ?? 0 })}</span>
+            ) : (
+              <span>{t("reportAllFirst", { count: row.practiceSentences ?? row.sentences, score: percent(row.accuracy) })}</span>
+            )}
             {row.minutes != null && <span>{t("reportTime", { minutes: row.minutes })}</span>}
           </p>
         )}
@@ -117,32 +127,44 @@ function RetryReport({ language, availableAt, reload }: { language: string; avai
   );
 }
 
-function Summary({ report }: { report: StageReport }) {
+function Summary({ report, mode }: { report: StageReport; mode?: ReportMode }) {
   const { t, i18n } = useTranslation();
   const c = report.content;
-  const comparison = c.comparison;
+  const { preferred, view } = reportMode(c, mode);
+  const alternate = mode !== preferred && !!view;
+  const commentary = alternate ? view : c;
+  const semantic = c.semantic;
+  const first = c.sourceCounts;
+  const comparison = mode === "semantic" ? semantic?.comparison : c.comparison;
   const locale = report.explanationLanguage === "zhTraditional" ? "zh-Hant" : report.explanationLanguage;
-  const measures = [
-    ["reportFirst", percent(c.accuracy)], ["reportReview", percent(c.reviewAccuracy)],
+  const measures: [string, string | number][] = mode === "semantic" ? [
+    ["reportMeaningScore", percent(semantic?.score)], ["reportMeaningReview", percent(semantic?.reviewScore)],
+    ["reportFixed", semantic?.repeated ? `${semantic.recovered}/${semantic.repeated}` : "–"],
+  ] : mode === "combined" ? [
+    ["reportWordScore", percent(c.accuracy)], ["reportMeaningScore", percent(semantic?.score)],
+    ["reportSampleCount", c.sampleCount ?? "–"],
+  ] : [
+    [first ? "reportWordScore" : "reportFirst", percent(c.accuracy)], ["reportReview", percent(c.reviewAccuracy)],
     ["reportFixed", c.repeated ? `${c.recovered}/${c.repeated}` : "–"],
   ];
+  const ai = c.ai && !alternate;
   return (
     <section className="relative overflow-hidden rounded-2xl border border-indigo-200/70 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-5 dark:border-indigo-500/25 dark:from-indigo-950/80 dark:via-neutral-900 dark:to-violet-950/40">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className={`flex items-center gap-2 font-semibold ${accent}`}>
-          {c.ai ? <SparklesIcon className={icon} /> : <ChartBarIcon className={icon} />}
-          {t(c.ai ? "reportCoach" : "reportBasic")}
+          {ai ? <SparklesIcon className={icon} /> : <ChartBarIcon className={icon} />}
+          {t(ai ? "reportCoach" : "reportBasic")}
           {report.trial && <span className="rounded-md bg-indigo-500/10 px-2 py-0.5 text-xs">{t("reportSampleCopy")}</span>}
         </h2>
-        <p className={muted}>{t("reportAsOf", {
+        <p className={muted}>{t(first ? "reportAsOfSamples" : "reportAsOf", {
           date: reportDate(report.createdAt, i18n.language), videos: c.videos,
           sentences: c.sentences, semantic: c.semanticCount,
         })}</p>
       </header>
       <div className="mt-4 grid items-center gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(340px,1fr)]">
         <div lang={locale} className="space-y-2 break-words">
-          <p className="text-base font-medium leading-relaxed">{c.summary}</p>
-          {c.strengths.map((s, i) => <p key={i} className="flex gap-2 text-sm leading-relaxed">
+          <p className="text-base font-medium leading-relaxed">{commentary.summary}</p>
+          {commentary.strengths.map((s, i) => <p key={i} className="flex gap-2 text-sm leading-relaxed">
             <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-teal-700 dark:text-teal-400" />{s}
           </p>)}
         </div>
@@ -155,10 +177,20 @@ function Summary({ report }: { report: StageReport }) {
           ))}
         </dl>
       </div>
+      <Sources content={c} />
+      {view && !view.adequate && (
+        <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+          {t(mode === "combined" ? "reportSparseCombined" : "reportSparse")}
+        </p>
+      )}
       <details className={`mt-3 ${muted}`}>
         <summary className={`cursor-pointer font-medium ${accent}`}>{t("reportHow")}</summary>
-        <p className="mt-1">{t("reportMeasures")}</p>
-        <p className="mt-1">{comparison ? t("reportCompare", comparison) : t("reportNoCompare")}</p>
+        <p className="mt-1">{t(first ? "reportSampleRules" : "reportMeasures")}</p>
+        <p className="mt-1">{comparison
+          ? t(mode === "semantic" ? "reportCompareMeaning" : "reportCompare", comparison)
+          : t("reportNoCompare")}</p>
+        {mode === "combined" && semantic?.comparison && <p className="mt-1">{t("reportCompareMeaning", semantic.comparison)}</p>}
+        {alternate && c.ai && <p className="mt-2" lang={locale}><strong>{t("reportCoach")} · </strong>{c.summary}</p>}
       </details>
     </section>
   );
@@ -179,10 +211,21 @@ function Examples({ evidence, open, busy }: { evidence: Evidence[]; open: OpenCl
   </>;
 }
 
-function Activities({ report, onSync, pin }: { report: StageReport; onSync: () => void; pin: () => void }) {
+function Activities({ report, mode, onSync, pin, onComplete }: {
+  report: StageReport;
+  mode?: ReportMode;
+  onSync: () => void;
+  pin: () => void;
+  onComplete: (days: number[]) => void;
+}) {
   const { t } = useTranslation();
   const { id, content } = report;
-  const [days, setDays] = useState(report.completedDays);
+  const { view, preferred } = reportMode(content, mode);
+  const plan = view?.plan ?? content.plan;
+  const focus = view?.focus ?? content.focus;
+  const tips = view && mode !== preferred ? view.tips : content.tips;
+  const days = completedPlan(report, mode);
+  const words = mode !== "semantic" && (!view || (view.adequate && !!content.views?.words?.adequate));
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const [player, setPlayer] = useState<{ clip: Clip; evidence: Evidence }>();
@@ -191,7 +234,8 @@ function Activities({ report, onSync, pin }: { report: StageReport; onSync: () =
   const [expanded, setExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const lock = useRef(false);
-  const outstanding = content.plan.find((item) => !days.includes(item.day));
+  const outstanding = plan.find((item) => !days.includes(item.day));
+  const excerpt = player && evidenceExcerpt(player.clip.transcript, player.evidence.cue);
 
   const open: OpenClips = async (params) => {
     if (lock.current) return;
@@ -201,7 +245,7 @@ function Activities({ report, onSync, pin }: { report: StageReport; onSync: () =
     setFailure("");
     setBusy(true);
     try {
-      const { data } = await api.getReportClips(id, params);
+      const { data } = await api.getReportClips(id, mode ? { ...params, view: mode } : params);
       if (!data.items.length) {
         setFailure("reportNoClips");
       } else if (params.evidence) {
@@ -225,8 +269,8 @@ function Activities({ report, onSync, pin }: { report: StageReport; onSync: () =
     if (saving) return;
     setSaving(true);
     try {
-      const { data } = await api.completeReportDay(id, day);
-      setDays(data.completedDays);
+      const { data } = await api.completeReportDay(id, day, mode);
+      onComplete(data.completedDays);
       setUnsaved(data.completedDays.includes(day) ? undefined : day);
     } catch {
       setUnsaved(day);
@@ -242,23 +286,32 @@ function Activities({ report, onSync, pin }: { report: StageReport; onSync: () =
         {t(failure)}
         <button type="button" aria-label={t("closeModal")} onClick={() => setFailure("")}>×</button>
       </div>}
-      <section className={panel}>
+      {mode === "combined" && <PairedPanel joint={content.joint} open={(evidence) => open({ evidence })} busy={busy} />}
+      {(focus.length > 0 || !view || view.adequate) && <section className={panel}>
         <h2 className="flex items-center gap-2 text-base font-semibold"><ChartBarIcon className={icon} />{t("reportFocus")}</h2>
-        {!content.focus.length ? <p className={`mt-2 ${muted}`}>{t("reportNoFocus")}</p> : (
+        {!focus.length ? <p className={`mt-2 ${muted}`}>{t("reportNoFocus")}</p> : (
           <ol className="mt-2 divide-y divide-slate-200 dark:divide-white/10">
-            {content.focus.slice(0, 3).map((item, i) => (
-              <li key={item.key} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3 last:pb-0">
+            {focus.slice(0, 3).map((item, i) => (
+              <li key={`${item.mode}-${item.key}`} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3 last:pb-0">
                 <span className={`self-start pt-0.5 text-lg font-medium tabular-nums ${accent}`}>0{i + 1}</span>
                 <div className="min-w-[12rem] flex-1 space-y-1">
                   <div className="flex flex-wrap items-baseline gap-x-3">
-                    <h3 className="font-semibold">{t("weakPoint_" + item.key)}</h3>
+                    {item.mode && <span className={`rounded-md bg-slate-500/10 px-1.5 py-0.5 ${muted}`}>{t("reportMode_" + item.mode)}</span>}
+                    <h3 className="font-semibold">{t(skillKey(item.key, item.mode))}</h3>
                     <span className={muted}>{t("reportErrorRate", { total: item.total, errors: item.errors, videos: item.videos })}</span>
                   </div>
-                  <p className="break-words text-sm leading-relaxed">{item.note || t("sentenceTip_" + item.key)}</p>
+                  <p className="break-words text-sm leading-relaxed">{item.note ||
+                    (item.mode === "semantic" ? t("reportMeaningTip", { skill: t(skillKey(item.key, item.mode)) }) : t("sentenceTip_" + item.key))}</p>
+                  {item.mode === "semantic" && item.evidence[0]?.point && (
+                    <p className={`break-words ${muted}`}>
+                      {item.evidence[0].status && <strong>{t("reportStatus_" + item.evidence[0].status)} · </strong>}
+                      {item.evidence[0].point}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Examples evidence={item.evidence} open={open} busy={busy} />
-                  <button type="button" className={chip} disabled={busy} onClick={() => open({ skill: item.key })}>
+                  <button type="button" className={chip} disabled={busy} onClick={() => open(mode ? { skill: item.key, mode: item.mode } : { skill: item.key })}>
                     <PlayIcon className="h-4 w-4" />{t("coachDrill")}
                   </button>
                 </div>
@@ -266,10 +319,10 @@ function Activities({ report, onSync, pin }: { report: StageReport; onSync: () =
             ))}
           </ol>
         )}
-      </section>
+      </section>}
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <section className={panel}>
+      <div className={`grid items-start gap-4 ${words && plan.length ? "lg:grid-cols-2" : ""}`}>
+        {words && <section className={panel}>
           <h2 className="flex items-center gap-2 text-base font-semibold"><BookOpenIcon className={icon} />{t("reportWords")}</h2>
           <p className={`mt-1 ${muted}`}>{t("reportWordRule")}</p>
           {!content.words.length && <p className={`mt-4 ${muted}`}>{t("reportNoWords")}</p>}
@@ -295,20 +348,20 @@ function Activities({ report, onSync, pin }: { report: StageReport; onSync: () =
           {content.words.length > 6 && <button className={chip} type="button" onClick={() => setExpanded(!expanded)}>
             {t(expanded ? "reportLess" : "reportMore")}
           </button>}
-        </section>
-        <section className={panel}>
+        </section>}
+        {plan.length > 0 && <section className={panel}>
           <header className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-base font-semibold"><CalendarDaysIcon className={icon} />{t("reportPlan")}</h2>
-            <span className={`text-sm font-semibold tabular-nums ${accent}`}>{days.length} / {content.plan.length}</span>
+            <span className={`text-sm font-semibold tabular-nums ${accent}`}>{days.length} / {plan.length}</span>
           </header>
-          <p className={`mt-1 ${muted}`}>{t("reportPlanRule")}</p>
+          <p className={`mt-1 ${muted}`}>{t("reportPlanRule")} {mode && t("reportPlanByMode")}</p>
           {unsaved != null && (
             <p role="alert" className="mt-2 text-sm text-amber-800 dark:text-amber-300">{t("reportIncomplete", { day: unsaved })}{" "}
               <button disabled={saving} type="button" className={chip} onClick={() => complete(unsaved)}>{t("aiSummaryRetry")}</button>
             </p>
           )}
           <ol className="mt-3 space-y-1">
-            {content.plan.map((item) => {
+            {plan.map((item) => {
               const done = days.includes(item.day);
               const next = item.day === outstanding?.day;
               return (
@@ -322,8 +375,8 @@ function Activities({ report, onSync, pin }: { report: StageReport; onSync: () =
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="sr-only">{t("reportDay", { day: item.day })} </span>
-                      <span className="block font-medium">{item.skill ? t("weakPoint_" + item.skill) : t("packMixed")}</span>
-                      <span className={muted}>{t("reportKind_" + item.kind)}</span>
+                      <span className="block font-medium">{item.skill ? t(skillKey(item.skill, item.mode)) : t("packMixed")}</span>
+                      <span className={muted}>{item.mode && t("reportMode_" + item.mode) + " · "}{t("reportKind_" + item.kind)}</span>
                     </span>
                     <span className={muted}>~{item.minutes} {t("minutes")}</span>
                     <PlayIcon className={icon} />
@@ -332,13 +385,13 @@ function Activities({ report, onSync, pin }: { report: StageReport; onSync: () =
               );
             })}
           </ol>
-        </section>
+        </section>}
       </div>
-      {content.tips.length > 0 && (
+      {tips.length > 0 && (
         <section className={panel}>
           <h2 className="flex items-center gap-2 font-semibold"><MusicalNoteIcon className={icon} />{t("aiSummaryTips")}</h2>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed marker:text-indigo-500">
-            {content.tips.map((tip, i) => <li key={i}>{tip}</li>)}
+            {tips.map((tip, i) => <li key={i}>{tip}</li>)}
           </ul>
         </section>
       )}
@@ -349,7 +402,15 @@ function Activities({ report, onSync, pin }: { report: StageReport; onSync: () =
           <div className="space-y-3 break-words">
             <p className={muted}>{player.clip.title}</p>
             <ClipPlayer videoId={player.clip.videoId} item={player.clip} />
-            <p className="text-base leading-relaxed">{player.clip.transcript}</p>
+            <p className="text-base leading-relaxed">{excerpt?.before}
+              {excerpt?.cue && <mark className="rounded bg-amber-200 px-1 text-neutral-900">{excerpt.cue}</mark>}{excerpt?.after}
+            </p>
+            {player.evidence.point && (
+              <p className="rounded-lg bg-indigo-500/10 p-3 text-sm leading-relaxed">
+                {player.evidence.status && <strong>{t("reportStatus_" + player.evidence.status)} · </strong>}
+                {player.evidence.point}
+              </p>
+            )}
             {player.evidence.word && <p className="text-sm">
               {player.evidence.typed && <span>{t("summaryYouTyped")} · {player.evidence.typed} → </span>}
               <strong>{player.evidence.word}</strong>
@@ -357,11 +418,11 @@ function Activities({ report, onSync, pin }: { report: StageReport; onSync: () =
             <button type="button" className={chip} onClick={() => {
               setPractice({ clips: [player.clip] });
               setPlayer(undefined);
-            }}>{t("sentencePractice")}</button>
+            }}>{t((player.clip.mode ?? mode) === "semantic" ? "reportRetellAgain" : "sentencePractice")}</button>
           </div>
         </Modal>
       )}
-      {practice && <CoachPractice plan={practice} onClose={() => { setPractice(undefined); onSync(); }}
+      {practice && <CoachPractice plan={mode ? { ...practice, reportId: id, view: mode } : practice} onClose={() => { setPractice(undefined); onSync(); }}
         onComplete={practice.day != null ? () => complete(practice.day!) : undefined} />}
     </>
   );
@@ -376,6 +437,7 @@ function Stage({ meta, live, viewed, refresh, pin }: {
 }) {
   const { t } = useTranslation();
   const [report, setReport] = useState<StageReport>();
+  const [manual, setManual] = useState<ReportMode>();
   const [failure, setFailure] = useState(false);
   const [retry, setRetry] = useState(0);
   const [revision, setRevision] = useState(0);
@@ -405,14 +467,25 @@ function Stage({ meta, live, viewed, refresh, pin }: {
 
   if (failure) return <Failure retry={() => setRetry((n) => n + 1)} />;
   if (!report) return <div className="py-12 text-center" role="status"><Spin /> {t("loading")}</div>;
+  const { content } = report;
+  const { mode, view } = reportMode(content, manual);
+  const saveDays = (days: number[]) => setReport((previous) => {
+    if (!previous) return previous;
+    if (!mode) return { ...previous, completedDays: days };
+    return { ...previous, completedDaysByView: { ...previous.completedDaysByView, [mode]: days } };
+  });
   return (
     <>
-      <Summary report={report} />
+      {mode && <ModeSelector content={content} selected={mode} change={(next) => { pin(); setManual(next); }} />}
+      <Summary report={report} mode={mode} />
+      {mode && mode !== "words" && content.semantic && <MeaningPanel semantic={content.semantic} />}
       <div className="grid gap-4 lg:grid-cols-2">
-        <AbilityChart abilities={report.content.abilities} />
-        <TrendChart key={live ? revision : "snapshot"} language={report.language} snapshot={live ? undefined : report.content.trends} />
+        <AbilityChart key={mode} abilities={view?.abilities ?? content.abilities} measured={!!content.sourceCounts} />
+        <TrendChart key={live ? revision : "snapshot"} language={report.language} mode={mode} snapshot={live ? undefined : content.trends} />
       </div>
-      <Activities report={report} pin={pin} onSync={() => { if (live) setRevision((n) => n + 1); }} />
+      <Activities key={mode} report={report} mode={mode} pin={pin} onComplete={saveDays}
+        onSync={() => { if (live) setRevision((n) => n + 1); }} />
+      {mode && view?.adequate && <Recommendations id={id} mode={mode} />}
     </>
   );
 }
@@ -462,8 +535,9 @@ export default function ListeningReports() {
         setOverview(data);
         setReceived(Date.now());
         setError(false);
-        if ((pending && !data.pending.length) || (refresh > 0 && attempt === 0)) setRevision((n) => n + 1);
-        pending = data.pending.length > 0;
+        const running = data.pending.length > 0 || !!data.historyPending;
+        if ((pending && !running) || (refresh > 0 && attempt === 0)) setRevision((n) => n + 1);
+        pending = running;
         if (pending && attempt < 12 && !document.hidden) {
           timer = window.setTimeout(poll, Math.min(3000 + attempt++ * 1500, 20_000));
         }
@@ -492,6 +566,7 @@ export default function ListeningReports() {
     <div className="grid h-full place-items-center" role="status"><Spin size="large" /></div>;
   const options = reportLanguages(overview);
   const language = options.includes(pickedLanguage) ? pickedLanguage : options[0] ?? "en";
+  const progress = overview.languages.find((row) => row.language === language);
   const history = overview.history.filter((m) => m.language === language).sort((a, b) => b.milestone - a.milestone);
   const selected = history.find((m) => m.id === pickedStage) ?? history[0];
   const failed = overview.failed.includes(language) && !overview.pending.includes(language);
@@ -524,14 +599,26 @@ export default function ListeningReports() {
           </div>
         </header>
         {error && <Failure retry={reload} />}
+        {(overview.historyPending || overview.historyFailed) && (
+          <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-500/10 p-3 ${muted}`} role="status">
+            <span>{t(overview.historyFailed ? "reportHistoryFailed" : "reportHistoryPending")}</span>
+            <button type="button" onClick={reload} className={chip}>{t("reportRefresh")}</button>
+          </div>
+        )}
         <Progress overview={overview} language={language} refresh={reload} />
         {failed && (overview.exhausted?.includes(language)
           ? <p className={muted} role="status">{t("reportExhausted")}</p>
           : <RetryReport key={language} language={language} reload={reload}
               availableAt={received + (overview.retryAfterSeconds?.[language] ?? 0) * 1000} />)}
+        {selected && <StageTimeline history={history} active={selected.id} onSelect={setStage} />}
         {selected ? (
           <Stage key={selected.id} meta={selected} live={overview.full} viewed={viewed} refresh={revision}
             pin={() => { setLanguage(language); setStage(selected.id); }} />
+        ) : progress?.preliminary ? (
+          <>
+            <Preliminary content={progress.preliminary} />
+            {overview.full && <TrendChart key={language} language={language} mode="semantic" />}
+          </>
         ) : (
           <div className={`grid gap-4 ${overview.full && options.length ? "lg:grid-cols-2" : ""}`}>
             <section className={`${panel} grid place-items-center py-10 text-center`}>

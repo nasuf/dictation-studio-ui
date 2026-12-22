@@ -13,6 +13,8 @@ const stats = (overrides: Partial<ListeningStats>): ListeningStats => ({
 test("all AI offers carry identical features and no add-on resells existing dictation rights", () => {
   assert.equal(AI_PACK_FEATURES.length, AI_TRIAL_FEATURES.length);
   assert.ok(AI_PACK_FEATURES.includes("planSemanticFull"));
+  assert.ok(AI_PACK_FEATURES.includes("planReviewFull"));
+  assert.equal(AI_PACK_FEATURES.indexOf("planReviewFull"), AI_TRIAL_FEATURES.indexOf("planReviewTrial"));
   assert.ok(AI_PACK_FEATURES.includes("planCombinedFull"));
   assert.ok(AI_PACK_FEATURES.includes("planProfileFull"));
   assert.equal(AI_PACK_FEATURES.indexOf("planStageFull"), 0);
@@ -31,6 +33,8 @@ test("all five locales provide the same card keys and interpolation fields", () 
     assert.match(dictionary.planStageFull, /5/);
     assert.match(dictionary.planStageTrial, /1/);
     assert.match(dictionary.packReportRules, /50/);
+    assert.match(dictionary.packEarlyReview, /20/);
+    assert.match(dictionary.packReviewRules, /{{reviewPerSentence}}/);
     assert.notEqual(dictionary.reportsUnread, dictionary.listeningReports);
     assert.deepEqual(Object.keys(dictionary).sort(), Object.keys(packI18n.en).sort());
     for (const [key, value] of Object.entries(dictionary)) {
@@ -50,11 +54,14 @@ test("metered products have independent units and take limits from the access en
   assert.equal(old.summaryTrial, 3);
   assert.equal(old.semanticTrial, 2);
   assert.equal(old.voiceFull, 1500);
+  assert.deepEqual([old.reviewTrial, old.reviewFull, old.reviewPerSentence], [20, 100, 2]);
   assert.deepEqual(packLimits({
     source: "ai_pack", full: true, aiPackExpireTime: null,
     trial: { overviewVideos: 1, analyzedSentences: 7, glossaryWords: 4 },
+    reportReview: { trial: 0, full: 36, perSentence: 1 },
     limits: { semantic_dictation: { trial: 0, full: 90 }, dictation_summary: { trial: 5, full: 80 } },
-  }), { ...old, overview: 1, sentences: 7, glossary: 4, semanticTrial: 0, semanticFull: 90, summaryTrial: 5, summaryFull: 80 });
+  }), { ...old, overview: 1, sentences: 7, glossary: 4, semanticTrial: 0, semanticFull: 90,
+    summaryTrial: 5, summaryFull: 80, reviewTrial: 0, reviewFull: 36, reviewPerSentence: 1 });
 });
 
 test("profiles never compare periods with missing scores, few answers or only one video", () => {

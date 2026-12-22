@@ -8,12 +8,17 @@ import { useOpenReports } from "@/hooks/useOpenReports";
 import { REPORTS_PATH } from "@/utils/reportBadge";
 import { api } from "@/api/api";
 import { coachEvent, type Clip } from "@/utils/coach";
+import type { ReportMode } from "@/utils/listeningTypes";
+import { isRetelling } from "@/utils/semanticReview";
+import SemanticReview from "./SemanticReview";
 import { gradeAnswer } from "@/utils/grading";
 import { diagnoseSentence } from "@/utils/weakPoints";
 import ListeningProfile from "@/components/profile/ListeningProfile";
 import ClipPlayer from "./ClipPlayer";
 
-export type Practice = { minutes: number; skill?: string; language?: string; level?: number } | { clips: Clip[] };
+export type Practice =
+  | { minutes: number; skill?: string; language?: string; level?: number }
+  | { clips: Clip[]; reportId?: number; day?: number; view?: ReportMode };
 
 export function CoachPractice({ plan, onClose, onComplete }: {
   plan: Practice;
@@ -31,6 +36,7 @@ export function CoachPractice({ plan, onClose, onComplete }: {
   const done = useRef(false);
   const eventRef = useRef<ReturnType<typeof coachEvent>>();
   const [tally, setTally] = useState({ right: 0, total: 0 });
+  const [retold, setRetold] = useState({ score: 0, total: 0 });
   useEffect(() => {
     if ("clips" in plan) return;
     let live = true;
@@ -42,12 +48,18 @@ export function CoachPractice({ plan, onClose, onComplete }: {
   }, [plan, retry]);
 
   const clip = clips?.[index];
-  const attempt = clip && { ...clip, userInput: text.trim() };
+  const semantic = clip && isRetelling(clip, "clips" in plan ? plan.view : undefined);
+  const attempt = clip && !semantic && { ...clip, userInput: text.trim() };
   const diagnosis = graded && attempt ? diagnoseSentence(attempt) : null;
-  const next = () => {
-    if (syncing) return;
+  const next = (score?: number) => {
+    if (syncing || done.current) return;
+    const accepted = semantic ? score !== undefined : graded;
+    if (onComplete && !accepted) return;
+    if (semantic && score !== undefined) {
+      setRetold((prev) => ({ score: prev.score + score, total: prev.total + 1 }));
+    }
     eventRef.current = undefined;
-    if (clips && index + 1 === clips.length && graded && !done.current) {
+    if (clips && index + 1 === clips.length && accepted) {
       done.current = true;
       onComplete?.();
     }
@@ -75,16 +87,25 @@ export function CoachPractice({ plan, onClose, onComplete }: {
     {failure ? <div role="alert">{t("coachFailed")} <button className="glass-btn" onClick={() => setRetry(n => n+1)}>{t("aiSummaryRetry")}</button></div>
       : !clips ? <Spin /> : !clips.length ? <p>{t("coachEmpty")}</p> : !clip ?
       <div className="space-y-4 text-center py-6">
-        <p>{t("coachPracticeDone", tally)}</p>
+        {!tally.total && !retold.total && <p>{t("reviewAllSkipped")}</p>}
+        {tally.total > 0 && <p>{t("coachPracticeDone", tally)}</p>}
+        {retold.total > 0 && (
+          <p>{t("reviewDone", { count: retold.total, score: Math.round(retold.score / retold.total) })}</p>
+        )}
         <button className="glass-btn glass-btn-accent" onClick={onClose}>{t("coachFinish")}</button>
       </div> :
       <section className="space-y-3">
         <div className="flex gap-2 items-center text-sm">
           <span className="font-semibold text-indigo-600 dark:text-indigo-300">{index+1}/{clips.length}</span>
-          <span className="shrink-0">{t(clip.fresh ? "coachNew" : "coachAgain")}</span>
+          <span className="shrink-0">{t(semantic ? "reviewRetell" : clip.fresh ? "coachNew" : "coachAgain")}</span>
           <span className="truncate text-gray-500 dark:text-gray-400">{clip.title}</span>
         </div>
         <ClipPlayer key={index} videoId={clip.videoId} item={clip}/>
+        {semantic ? (
+          <SemanticReview key={`retell-${index}`} clip={clip} reportId={"clips" in plan ? plan.reportId : undefined}
+            last={index+1 === clips.length} onNext={next} onSkip={onComplete ? undefined : () => next()} />
+        ) : (
+        <>
         {graded && diagnosis ? <div className="rounded-xl bg-indigo-500/5 p-3 space-y-2 text-sm" aria-live="polite">
           <div className="flex items-center justify-between"><span>{t("sentenceOriginal")}</span>
             <strong>{diagnosis.score}%</strong></div>
@@ -102,11 +123,13 @@ export function CoachPractice({ plan, onClose, onComplete }: {
             if (e.key === "Enter" && !e.nativeEvent.isComposing && !e.shiftKey) {e.preventDefault(); check();}
           }} />}
         <div className="flex justify-end items-center flex-wrap gap-2">
-          {!graded && !onComplete && <button onClick={next} className="glass-btn">{t("coachSkip")}</button>}
-          <button className="glass-btn glass-btn-accent disabled:!opacity-50 disabled:!cursor-not-allowed" disabled={syncing || (!graded && !text.trim())} onClick={graded ? next : check}>
+          {!graded && !onComplete && <button onClick={() => next()} className="glass-btn">{t("coachSkip")}</button>}
+          <button className="glass-btn glass-btn-accent disabled:!opacity-50 disabled:!cursor-not-allowed" disabled={syncing || (!graded && !text.trim())} onClick={graded ? () => next() : check}>
             {t(!graded ? "coachCheck" : index+1 === clips.length ? "coachFinish" : "coachNext")}
           </button>
         </div>
+        </>
+        )}
         <p className="text-xs text-slate-500 dark:text-slate-400">{t("coachSession")}</p>
       </section>}
   </Modal>;

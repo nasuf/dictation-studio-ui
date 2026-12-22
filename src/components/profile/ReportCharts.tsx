@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
-import type { Ability, Trend } from "@/utils/listeningTypes";
-import { abilityGroups, nearestObservation, percent, reportDate, trendWindow } from "@/utils/reportMetrics";
+import type { Ability, ReportMode, Trend } from "@/utils/listeningTypes";
+import { abilityGroups, nearestObservation, percent, reportDate, skillKey, trendWindow } from "@/utils/reportMetrics";
 
 const panel = "min-w-0 rounded-2xl border border-slate-200/80 bg-white/80 p-4 dark:border-white/10 dark:bg-white/[.04]";
 const muted = "text-xs leading-relaxed text-slate-600 dark:text-slate-400";
@@ -67,7 +67,7 @@ function Radar({ axes, active }: { axes: Ability[]; active: string }) {
   );
 }
 
-export function AbilityChart({ abilities }: { abilities: Ability[] }) {
+export function AbilityChart({ abilities, measured }: { abilities: Ability[]; measured?: boolean }) {
   const { t } = useTranslation();
   const groups = abilityGroups(abilities);
   const [category, setCategory] = useState("");
@@ -77,7 +77,7 @@ export function AbilityChart({ abilities }: { abilities: Ability[] }) {
   if (!group) return <section className={panel}>{t("reportSample")}</section>;
   const axis = group.axes.find((x) => x.key === active) ??
     [...group.axes].sort((a, b) => (a.score ?? 101) - (b.score ?? 101))[0];
-  const label = (key: string) => t(group.key === "semantic" ? `semanticDimension_${key}` : `weakPoint_${key}`);
+  const label = (key: string) => t(skillKey(key, group.key.startsWith("semantic") ? "semantic" : "words"));
   const previous = group.axes.filter((item) => item.previous != null).length >= 3;
   return (
     <section className={panel}>
@@ -113,7 +113,7 @@ export function AbilityChart({ abilities }: { abilities: Ability[] }) {
       <p className="rounded-xl bg-slate-100/80 p-2.5 text-xs leading-relaxed dark:bg-black/20" aria-live="polite">
         <strong>{label(axis.key)} · {percent(axis.score)}</strong>
         {axis.previous != null && <> · {t("reportPrevious")} {percent(axis.previous)}</>}
-        <br />{t(group.key === "semantic" ? "reportSemanticSample" : "reportAxisSample", {
+        <br />{t(group.key === "semantic" ? "reportSemanticSample" : group.key === "semanticDetails" ? "reportSemanticAxis" : measured ? "reportMeasuredAxis" : "reportAxisSample", {
           total: axis.total, errors: axis.errors, videos: axis.videos,
         })}
       </p>
@@ -122,16 +122,21 @@ export function AbilityChart({ abilities }: { abilities: Ability[] }) {
   );
 }
 
-const series = [
+const allSeries = [
   { key: "accuracy", label: "reportFirst", color: "text-indigo-600 dark:text-indigo-400" },
   { key: "review", label: "reportReview", color: "text-teal-700 dark:text-teal-400" },
   { key: "semantic", label: "reportRetelling", color: "text-amber-700 dark:text-amber-400" },
+  { key: "semanticReview", label: "reportMeaningReview", color: "text-rose-700 dark:text-rose-300" },
 ] as const;
 
-function DailyPlot({ points, days, until }: { points: Trend[]; days: number; until: string }) {
+function DailyPlot({ points, days, until, mode }: { points: Trend[]; days: number; until: string; mode?: ReportMode }) {
   const { t, i18n } = useTranslation();
   const [cursor, setCursor] = useState<number>();
-  const { rows, dateAt } = trendWindow(points, days, until);
+  const { rows, dateAt } = trendWindow(points, days, until, mode);
+  const series = allSeries.filter(({ key }) => {
+    if (key === "semanticReview" && !rows.some((row) => row.semanticReview != null)) return false;
+    return key === "semantic" || key === "semanticReview" ? mode !== "words" : mode !== "semantic";
+  });
   const selected = cursor == null ? rows.at(-1) : nearestObservation(rows, cursor);
   if (!selected) return <p className={`${muted} my-auto py-16 text-center`}>{t("reportNoTrend")}</p>;
   const x = (offset: number) => 340 * offset / (days - 1) + 5;
@@ -181,8 +186,11 @@ function DailyPlot({ points, days, until }: { points: Trend[]; days: number; unt
         {[0, Math.floor((days - 1) / 2), days - 1].map((i) => <span key={i}>{date(i)}</span>)}
       </div>
       <div className="mt-3 rounded-xl bg-slate-100/80 px-3 py-2 dark:bg-black/20" aria-live="polite">
-        <p className={muted}>{date(selected.offset)} · {t("reportDaily", { count: selected.sentences })}</p>
-        <dl className="mt-1 grid grid-cols-3 gap-2">
+        <p className={muted}>{date(selected.offset)}
+          {mode !== "semantic" && " · " + t("reportDaily", { count: selected.sentences })}
+          {mode !== "words" && selected.semanticCount != null && " · " + t("reportDailyMeaning", { count: selected.semanticCount })}
+        </p>
+        <dl className={`mt-1 grid gap-2 ${series.length === 3 ? "grid-cols-3" : series.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2"}`}>
           {series.map(({ key, color, label }) => (
             <div key={key}>
               <dt className={`flex items-center gap-1 text-xs ${color}`}>
@@ -197,7 +205,7 @@ function DailyPlot({ points, days, until }: { points: Trend[]; days: number; unt
   );
 }
 
-export function TrendChart({ language, snapshot }: { language: string; snapshot?: Trend[] }) {
+export function TrendChart({ language, snapshot, mode }: { language: string; snapshot?: Trend[]; mode?: ReportMode }) {
   const { t, i18n } = useTranslation();
   const [days, setDays] = useState(30);
   const [level, setLevel] = useState<number>();
@@ -241,8 +249,8 @@ export function TrendChart({ language, snapshot }: { language: string; snapshot?
           <button type="button" className="underline" onClick={() => setRetry((value) => value + 1)}>{t("aiSummaryRetry")}</button>
         </p>
       ) : !points ? <p role="status" className={`${muted} my-auto p-6 text-center`}>{t("loading")}</p> :
-        <DailyPlot key={`${language}-${days}-${level}`} points={points} days={days} until={until} />}
-      <p className={`${muted} mt-2`}>{t("reportTrendNote")}</p>
+        <DailyPlot key={`${language}-${days}-${level}-${mode}`} mode={mode} points={points} days={days} until={until} />}
+      <p className={`${muted} mt-2`}>{mode && t("reportOnlyVerified")} {t("reportTrendNote")}</p>
     </section>
   );
 }

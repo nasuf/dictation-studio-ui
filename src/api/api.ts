@@ -1,5 +1,6 @@
 import { REPORT_QUEUED, REPORTS_CHANGED } from "@/utils/reportBadge";
-import type { Evidence, ListeningOverview, StageReport, Trend } from "@/utils/listeningTypes";
+import type { SemanticReviewReceipt } from "@/utils/semanticReview";
+import type { AttemptMode, Evidence, ListeningOverview, ReportMode, ReportRecommendation, StageReport, Trend } from "@/utils/listeningTypes";
 import type { JointInput, Measurement, Clip } from "@/utils/coach";
 import type { CoachProfile } from "@/utils/pack";
 import type { SemanticSession } from "@/utils/type";
@@ -125,10 +126,19 @@ export const api = {
   retryListeningReport: (language: string) => axiosInstance.post(stages + "/retry", { language }),
   getListeningTrend: (language: string, days: number, level?: number) =>
     axiosInstance.get<{points:Trend[]}>(stages + "/trend", { params: { language, days, level } }),
-  getReportClips: (id: number, params: {day?:number;skill?:string;word?:string;evidence?:Evidence}) =>
-    axiosInstance.post<{items: Clip[]}>(stages + "/" + id + "/clips", params),
-  completeReportDay: (id: number, day: number) =>
-    axiosInstance.post<{completedDays:number[]}>(stages + "/" + id + "/complete", { day }),
+  getReportRecommendations: (id: number, view?: ReportMode) =>
+    axiosInstance.get<{ items: ReportRecommendation[] }>(stages + "/" + id + "/recommendations", { params: { view } }),
+  submitSemanticReview: (id: number, clip: Clip, retelling: string) =>
+    axiosInstance.post<SemanticReviewReceipt>(stages + "/" + id + "/retell", {
+      channelId: clip.channelId, videoId: clip.videoId, transcriptVersion: clip.transcriptVersion,
+      index: clip.index, retelling,
+    }),
+  getSemanticReview: (id: number) => axiosInstance.get<SemanticReviewReceipt>(stages + "/retell/" + id),
+  getReportClips: (id: number, params: {
+    day?: number; skill?: string; word?: string; evidence?: Evidence; view?: ReportMode; mode?: AttemptMode;
+  }) => axiosInstance.post<{ items: Clip[] }>(stages + "/" + id + "/clips", params),
+  completeReportDay: (id: number, day: number, view?: ReportMode) =>
+    axiosInstance.post<{ completedDays: number[] }>(stages + "/" + id + "/complete", { day, view }),
   getChannels: (visibility: string, language: string) =>
     axiosInstance.get("/service/channel", { params: { visibility, language } }),
   uploadChannels: (channels: { channels: Channel[] }) =>

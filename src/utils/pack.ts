@@ -4,6 +4,7 @@ export interface PackAccess {
   source: "ai_pack" | "membership" | "admin" | null;
   aiPackExpireTime: number | null;
   trial?: { overviewVideos: number; analyzedSentences: number; glossaryWords: number };
+  reportReview?: { trial: number; full: number; perSentence: number };
   limits?: Partial<Record<"semantic_dictation" | "dictation_summary" | "shadowing", { trial: number; full: number }>>;
 }
 
@@ -16,6 +17,9 @@ export function packLimits(access?: PackAccess | null) {
     glossary: trial?.glossaryWords ?? 3,
     semanticTrial: limits?.semantic_dictation?.trial ?? 2,
     semanticFull: limits?.semantic_dictation?.full ?? 100,
+    reviewTrial: access?.reportReview?.trial ?? 20,
+    reviewFull: access?.reportReview?.full ?? 100,
+    reviewPerSentence: access?.reportReview?.perSentence ?? 2,
     summaryTrial: limits?.dictation_summary?.trial ?? 3,
     summaryFull: limits?.dictation_summary?.full ?? 100,
     voiceTrial: limits?.shadowing?.trial ?? 5,

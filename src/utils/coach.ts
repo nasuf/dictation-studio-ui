@@ -9,6 +9,10 @@ export interface Clip extends SentenceAttempt {
   index: number;
   fresh?: boolean;
   skill?: string;
+  mode?: "words" | "semantic";
+  attemptsLeft?: number;
+  previousScore?: number;
+  reportId?: number;
 }
 
 function measurementId() {

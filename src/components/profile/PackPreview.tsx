@@ -55,7 +55,9 @@ export default function PackPreview({ limits }: Props) {
           <section className="space-y-1.5">
             <h3 className="font-semibold text-slate-900 dark:text-white">{t("packStageTitle")}</h3>
             <p>{t("packStageText")}</p>
-            <p className="text-xs text-slate-600 dark:text-slate-400">{t("packReportRules")}</p>
+            <p className="text-sm text-indigo-700 dark:text-indigo-300">{t("packEarlyReview")}</p>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">{t("packReportRules")}</p>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">{t("packReviewRules", limits)}</p>
           </section>
           <dl className="space-y-2.5">
             {["Preview", "Vocabulary", "Compare", "Combined", "Practice"].map((stage) => (

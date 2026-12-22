@@ -769,7 +769,9 @@ export const UpgradePlan: React.FC = () => {
           ))}
         </dl>
         <div className="text-center space-y-3">
+          <p className="text-sm font-medium text-indigo-700 dark:text-indigo-300">{t("packEarlyReview")}</p>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{t("packReportRules")}</p>
+          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{t("packReviewRules", packLimits())}</p>
           <button type="button" className="glass-btn glass-btn-accent !px-6 !py-2.5"
             onClick={() => dispatch(setIsLoginModalVisible(true))}>
             {t("packGuestSignIn")}
@@ -1398,7 +1400,9 @@ const MemberPlans: React.FC = () => {
                   </div>
                   )}
                   <div className="max-w-3xl mx-auto mt-3 space-y-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    <p className="font-medium text-indigo-700 dark:text-indigo-300">{t("packEarlyReview")}</p>
                     <p>{t("packReportRules")}</p>
+                    <p>{t("packReviewRules", limits)}</p>
                     <p>{t("packMaterial")} {t("packMetering")}</p>
                   </div>
                   </>

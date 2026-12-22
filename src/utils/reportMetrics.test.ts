@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { abilityGroups, nearestObservation, percent, reportLanguages, reportProgress, trendWindow } from "./reportMetrics.ts";
-import type { ListeningOverview, StageMeta } from "./listeningTypes.ts";
+import {
+  abilityGroups, comparablePairs, completedPlan, evidenceExcerpt, nearestObservation, percent, pointBreakdown,
+  reportLanguages, reportMode, reportProgress, skillKey, trendWindow,
+} from "./reportMetrics.ts";
+import { reportI18n } from "./reportI18n.ts";
+import type { JointStats, ListeningOverview, StageContent, StageMeta, StageReport } from "./listeningTypes.ts";
 
 const stage = (language: string, id: number): StageMeta => ({
   id, language, milestone: 5, trial: false, unread: true, explanationLanguage: "zh",
@@ -52,4 +56,58 @@ test("radar uses a stable category order and keeps missing scores separate from 
   const groups = abilityGroups(axes);
   assert.deepEqual(groups.map((g) => g.key), ["details", "form", "semantic"]);
   assert.deepEqual(groups[0].axes.map((a) => a.score), [0, null]);
+});
+
+test("views share the archived report while retaining only their own completed days", () => {
+  const content = { mode: "semantic", views: { words: {}, semantic: {}, combined: {} } } as StageContent;
+  assert.equal(reportMode(content).mode, "semantic");
+  assert.equal(reportMode(content, "words").mode, "words");
+  assert.equal(reportMode({} as StageContent, "words").mode, undefined);
+  const report = { content, completedDays: [2], completedDaysByView: { words: [1, 3] } } as StageReport;
+  assert.deepEqual(completedPlan(report, "semantic"), [2]);
+  assert.deepEqual(completedPlan(report, "words"), [1, 3]);
+  assert.deepEqual(completedPlan(report, "combined"), []);
+  assert.deepEqual(completedPlan(report), [2]);
+});
+
+test("only verified pairs with both scores can support comparison", () => {
+  const joint = { count: 5, wordScore: 0, semanticScore: 75 } as JointStats;
+  assert.equal(comparablePairs(joint), true);
+  assert.equal(comparablePairs({ ...joint, count: 4 }), false);
+  assert.equal(comparablePairs({ ...joint, semanticScore: null }), false);
+  assert.equal(comparablePairs(undefined), false);
+});
+
+test("meaning-point counts and semantic evidence distinguish missing observations from genuine zeros", () => {
+  const empty = { covered: 0, partial: 0, missed: 0, wrong: 0 };
+  assert.deepEqual(pointBreakdown(empty).map((row) => row.share), [null, null, null, null]);
+  assert.deepEqual(pointBreakdown({ ...empty, covered: 3, wrong: 1 }).map((row) => row.share), [75, 0, 0, 25]);
+  assert.equal(evidenceExcerpt("They can’t go.", "can't").cue, "can't");
+  assert.equal(evidenceExcerpt("They left.", "invented words").cue, undefined);
+  assert.equal(skillKey("cause", "semantic"), "reportTag_cause");
+  assert.equal(skillKey("main_idea"), "semanticDimension_main_idea");
+});
+
+test("mode-specific charts isolate semantic reviews and overlapping skill labels", () => {
+  const row = { date: "2026-12-03", accuracy: null, sentences: 0, semantic: null, review: null, semanticReview: 0 };
+  assert.equal(trendWindow([row], 7, row.date, "semantic").rows.length, 1);
+  assert.equal(trendWindow([row], 7, row.date, "words").rows.length, 0);
+  const axis = { key: "numbers", videos: 3, total: 11, errors: 3, score: 75 };
+  assert.equal(abilityGroups([{ ...axis, mode: "words" }, { ...axis, mode: "semantic", score: 20 }])[0].axes[0].score, 75);
+});
+
+test("all five report languages expose the same labels and interpolation variables", () => {
+  const labels = Object.entries(reportI18n);
+  assert.deepEqual(labels.map(([key]) => key), ["en", "zh", "zhTraditional", "ja", "ko"]);
+  const fields = (text: string) => [...text.matchAll(/{{(\w+)}}/g)].map((m) => m[1]).sort();
+  for (const [lang, translations] of labels) {
+    for (const [key, english] of Object.entries(reportI18n.en)) {
+      const message = translations[key];
+      assert.ok(message?.trim(), lang + "." + key);
+      assert.deepEqual(fields(message), fields(english), lang + "." + key);
+    }
+    for (const name of ["cause", "condition", "contrast", "roles", "other"]) {
+      assert.ok(translations[skillKey(name, "semantic")]);
+    }
+  }
 });

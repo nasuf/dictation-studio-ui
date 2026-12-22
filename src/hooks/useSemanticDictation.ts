@@ -3,6 +3,7 @@ import { message } from "antd";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import { useExplanationLanguage } from "./useExplanationLanguage";
+import { REPORTS_CHANGED } from "@/utils/reportBadge";
 import { SemanticSession } from "@/utils/type";
 
 // While a batch is being scored or the summary written (about ten seconds each), check again this often
@@ -40,6 +41,17 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
     load().finally(() => { if (keyRef.current === key) setLoading(false); });
     return () => { keyRef.current = ""; };
   }, [channelId, videoId, enabled, key, load]);
+
+  // A scoring worker can qualify a meaning-only stage after the answer request
+  // has already returned. Recheck the badge once when the batch settles.
+  const scoring = !!session?.answers.some(answer => answer.scoring);
+  const priorBatch = useRef<string>();
+  useEffect(() => {
+    if (enabled && session && !scoring && priorBatch.current === key) {
+      window.dispatchEvent(new Event(REPORTS_CHANGED));
+    }
+    priorBatch.current = enabled && scoring ? key : undefined;
+  }, [enabled, key, scoring, session]);
 
   const busy = !!session && (session.answers.some((a) => a.scoring) || session.summary?.status === "generating");
   useEffect(() => {

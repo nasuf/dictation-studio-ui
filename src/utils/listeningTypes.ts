@@ -1,22 +1,196 @@
-export type Evidence = { channelId:string; videoId:string; index:number; transcriptVersion:string; word?:string; typed?:string };
-export type Ability = {key:string; total:number; errors:number; score:number|null; videos:number; previous?:number|null};
-export type Focus = {key:string; errors:number; total:number; videos:number; evidence:Evidence[]; note?:string};
-export type MistakeWord = {word:string; errors:number; videos:number; status:"recovered"|"improving"|"review"; evidence:Evidence[]};
-export type TrainingDay = {day:number; minutes:number; skill:string|null; kind:"review"|"transfer"|"test"|"mixed"};
-export type Trend = {date:string; accuracy:number|null; sentences:number; review:number|null; semantic:number|null};
-export type StageContent = {
-  summary:string; strengths:string[]; tips:string[]; ai:boolean;
-  videos:number; sentences:number; accuracy:number|null; reviewAccuracy:number|null; semanticCount:number;
-  abilities:Ability[]; focus:Focus[]; words:MistakeWord[]; plan:TrainingDay[];
-  comparison:{current:number;previous:number;level:number;sentences:number;previousSentences:number}|null;
-  recovered:number; repeated:number;
-  trends:Trend[];
+// Old archived reports predate the three views. Only fields present on those reports are required.
+export type ReportMode = "words" | "semantic" | "combined";
+export type AttemptMode = Exclude<ReportMode, "combined">;
+export type Evidence = {
+  channelId: string;
+  videoId: string;
+  index: number;
+  transcriptVersion: string;
+  word?: string;
+  typed?: string;
+  mode?: AttemptMode;
+  point?: string;
+  status?: "covered" | "partial" | "missed" | "wrong";
+  cue?: string;
+  wordScore?: number;
+  semanticScore?: number;
 };
-export type StageMeta = {id:number; language:string; milestone:number; explanationLanguage:string; trial:boolean; createdAt:string; unread:boolean};
-export type StageReport = StageMeta & {content:StageContent; completedDays:number[]};
-export type LanguageProgress = {language:string; practiceVideos?:number; practiceSentences?:number; videos:number; sentences:number; next:number; accuracy:number|null; minutes:number|null};
+
+export type Ability = {
+  key: string;
+  mode?: AttemptMode;
+  total: number;
+  errors: number;
+  score: number | null;
+  videos: number;
+  previous?: number | null;
+};
+
+export type Focus = {
+  key: string;
+  mode?: AttemptMode;
+  errors: number;
+  total: number;
+  videos: number;
+  evidence: Evidence[];
+  note?: string;
+};
+
+export type MistakeWord = {
+  word: string;
+  errors: number;
+  videos: number;
+  status: "recovered" | "improving" | "review";
+  evidence: Evidence[];
+};
+
+export type TrainingDay = {
+  day: number;
+  minutes: number;
+  skill: string | null;
+  kind: "review" | "transfer" | "test" | "mixed";
+  mode?: AttemptMode;
+};
+
+export type Trend = {
+  date: string;
+  accuracy: number | null;
+  sentences: number;
+  review: number | null;
+  semantic: number | null;
+  semanticReview?: number | null;
+  semanticCount?: number;
+};
+
+export type ReportComparison = {
+  current: number;
+  previous: number;
+  level: number;
+  sentences: number;
+  previousSentences: number;
+};
+
+export type PointCounts = Record<"covered" | "partial" | "missed" | "wrong", number>;
+
+export type SemanticStats = {
+  score: number | null;
+  reviewScore: number | null;
+  dimensions: Record<"main_idea" | "details" | "accuracy", number | null>;
+  points: PointCounts;
+  categories: (PointCounts & { key: string; total: number; videos: number })[];
+  comparison: ReportComparison | null;
+  repeated: number;
+  recovered: number;
+};
+
+export type JointStats = {
+  count: number;
+  wordScore: number | null;
+  semanticScore: number | null;
+  strongBoth: number;
+  wordsAhead: number;
+  meaningAhead: number;
+  needsBoth: number;
+  evidence: Evidence[];
+};
+
+export type ReportView = {
+  focus: Focus[];
+  plan: TrainingDay[];
+  abilities: Ability[];
+  adequate: boolean;
+  summary: string;
+  strengths: string[];
+  tips: string[];
+};
+
+export type StageContent = {
+  summary: string;
+  strengths: string[];
+  tips: string[];
+  ai: boolean;
+  videos: number;
+  sentences: number;
+  accuracy: number | null;
+  reviewAccuracy: number | null;
+  semanticCount: number;
+  abilities: Ability[];
+  focus: Focus[];
+  words: MistakeWord[];
+  plan: TrainingDay[];
+  comparison: ReportComparison | null;
+  recovered: number;
+  repeated: number;
+  trends: Trend[];
+  mode?: ReportMode;
+  views?: Partial<Record<ReportMode, ReportView>>;
+  semantic?: SemanticStats;
+  joint?: JointStats;
+  recent?: { words: number; semantic: number; joint: number };
+  sampleCount?: number;
+  sourceCounts?: { firstWords: number; savedWords: number; firstSemantic: number; savedSemantic: number };
+  preliminary?: boolean;
+};
+
+export type StageMeta = {
+  id: number;
+  language: string;
+  milestone: number;
+  explanationLanguage: string;
+  trial: boolean;
+  createdAt: string;
+  unread: boolean;
+  mode?: ReportMode;
+  wordScore?: number | null;
+  semanticScore?: number | null;
+  sampleCount?: number;
+};
+
+export type StageReport = StageMeta & {
+  content: StageContent;
+  completedDays: number[];
+  completedDaysByView?: Partial<Record<ReportMode, number[]>>;
+};
+
+export type LanguageProgress = {
+  language: string;
+  practiceVideos?: number;
+  practiceSentences?: number;
+  videos: number;
+  sentences: number;
+  next: number;
+  accuracy: number | null;
+  minutes: number | null;
+  preliminary?: StageContent | null;
+  words?: number;
+  semantic?: number;
+  semanticVideos?: number;
+  semanticEligible?: number;
+  saved?: number;
+  historyPending?: boolean;
+};
+
 export type ListeningOverview = {
-  full:boolean; trialUsed:boolean; languages:LanguageProgress[]; history:StageMeta[]; pending:string[];
-  exhausted?:string[]; retryAfterSeconds?:Record<string,number>;
-  failed:string[]; minSentences:number; minPerVideo:number; interval:number;
+  full: boolean;
+  trialUsed: boolean;
+  languages: LanguageProgress[];
+  history: StageMeta[];
+  pending: string[];
+  exhausted?: string[];
+  retryAfterSeconds?: Record<string, number>;
+  failed: string[];
+  minSentences: number;
+  minPerVideo: number;
+  interval: number;
+  historyPending?: boolean;
+  historyFailed?: boolean;
+};
+
+export type ReportRecommendation = {
+  channelId: string;
+  videoId: string;
+  title: string;
+  level?: number;
+  skill?: string;
+  mode?: ReportMode;
 };
