@@ -8,7 +8,7 @@ import React, {
   useImperativeHandle,
   useLayoutEffect,
 } from "react";
-import { message, Modal, Tag, Spin, Button } from "antd";
+import { message, Modal, Tag, Spin, Button, Tooltip } from "antd";
 import {
   StepBackwardOutlined,
   StepForwardOutlined,
@@ -18,7 +18,6 @@ import {
   LockOutlined,
   ShrinkOutlined,
   SwitcherOutlined,
-  InfoCircleOutlined,
 } from "@ant-design/icons";
 import YouTube, { YouTubePlayer } from "react-youtube";
 import { useParams, useNavigate } from "react-router-dom";
@@ -301,9 +300,6 @@ const VideoMain: React.ForwardRefRenderFunction<
   // Switching mode leaves the other one exactly where it was: its own sentence, answers and
   // scores. Playback stops; playing a sentence seeks to it, so the player is left where it is
   // (seekTo on a player that hasn't started yet starts it, and nothing would stop it).
-  // The AI panel opens on hovering the semantic controls; the click handler is on its own button
-  const openInsights = () => document.querySelector<HTMLElement>("[data-insights]")?.click();
-
   const changeMode = (next: DictationMode) => {
     if (next === mode) return;
     autoAnswerRef.current = null;
@@ -1876,22 +1872,30 @@ const VideoMain: React.ForwardRefRenderFunction<
               <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
                 <div className="glass inline-flex rounded-full p-0.5" role="radiogroup">
                   {(["words", "semantic"] as const).map((key) => (
-                    <button
+                    // What the mode asks for, shown on hover instead of a line that takes up the column's height
+                    <Tooltip
                       key={key}
-                      type="button"
-                      role="radio"
-                      aria-checked={mode === key}
-                      onClick={() => changeMode(key)}
-                      onMouseEnter={() => key === "semantic" && openInsights()}
-                      title={t(`dictationMode_${key}Hint`)}
-                      className={`px-3 py-1 rounded-full transition-colors ${
-                        mode === key
-                          ? "bg-blue-500 text-white shadow-sm"
-                          : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
-                      }`}
+                      title={
+                        key === "semantic"
+                          ? t("semanticIntro", { batch: semanticSession?.batch ?? 5 })
+                          : t("dictationMode_wordsHint")
+                      }
+                      mouseEnterDelay={0.3}
                     >
-                      {t(`dictationMode_${key}`)}
-                    </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={mode === key}
+                        onClick={() => changeMode(key)}
+                        className={`px-3 py-1 rounded-full transition-colors ${
+                          mode === key
+                            ? "bg-blue-500 text-white shadow-sm"
+                            : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                        }`}
+                      >
+                        {t(`dictationMode_${key}`)}
+                      </button>
+                    </Tooltip>
                   ))}
                 </div>
                 <button
@@ -1908,16 +1912,6 @@ const VideoMain: React.ForwardRefRenderFunction<
                   <SwitcherOutlined />
                   {t(floating ? "dockVideo" : "floatVideo")}
                 </button>
-                {semanticMode && (
-                  <button
-                    type="button"
-                    onMouseEnter={openInsights}
-                    title={t("dictationMode_semanticHint")}
-                    className="hidden lg:inline-flex items-center px-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
-                  >
-                    <InfoCircleOutlined />
-                  </button>
-                )}
                 {semanticMode && semanticSession && !semanticSession.quota.videoUnlocked && semanticSession.quota.limit <= 10 && (
                   <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
                     <QuotaDots used={semanticSession.quota.used} limit={semanticSession.quota.limit} />
