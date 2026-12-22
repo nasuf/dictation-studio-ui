@@ -17,7 +17,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { api } from "@/api/api";
 import { message } from "antd";
 import { useNavigate } from "react-router-dom";
-import { setUser } from "@/redux/userSlice";
+import { setIsLoginModalVisible, setUser } from "@/redux/userSlice";
 import { PlanProps, PaymentOption, ZPayOrderStatus, ZPayProduct } from "@/utils/type";
 import { Modal, Button, Form, Input, Table } from "antd";
 import {
@@ -743,7 +743,44 @@ const PaymentOptions: React.FC<{
   );
 };
 
+// A shared link is useful before login. Only mount the account-specific payment
+// flow once an identity exists, and clear its state on an account switch.
 export const UpgradePlan: React.FC = () => {
+  const user = useSelector((state: RootState) => state.user.userInfo);
+  const dispatch = useDispatch();
+  const { t } = useTranslation();
+  if (user) return <MemberPlans key={user.email} />;
+  return (
+    <div className="h-full overflow-y-auto custom-scrollbar px-4">
+      <section className="max-w-3xl mx-auto py-8 space-y-5 text-slate-900 dark:text-slate-100">
+        <header className="text-center space-y-2">
+          <h2 className="text-2xl font-bold">{t("packGuestTitle")}</h2>
+          <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">{t("packGuestAccess")}</p>
+        </header>
+        <PackPreview limits={packLimits()} />
+        <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 rounded-2xl glass p-5">
+          {["Preview", "Vocabulary", "Combined", "Practice"].map((feature) => (
+            <div key={feature}>
+              <dt className="font-semibold">{t("pack" + feature + "Title")}</dt>
+              <dd className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                {t("pack" + feature + "Text")}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="text-center space-y-3">
+          <button type="button" className="glass-btn glass-btn-accent !px-6 !py-2.5"
+            onClick={() => dispatch(setIsLoginModalVisible(true))}>
+            {t("packGuestSignIn")}
+          </button>
+          <p className="text-xs leading-5 text-slate-600 dark:text-slate-400">{t("packAvailability")}</p>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+const MemberPlans: React.FC = () => {
   const { t } = useTranslation();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);

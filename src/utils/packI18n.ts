@@ -1,6 +1,9 @@
 // AI access, plans and listening profile. The same interpolation values feed all five locales.
 export const packI18n = {
   en: {
+    packGuestTitle: "AI listening coach",
+    packGuestAccess: "Already have lifetime dictation? Add web AI without changing your existing access. New yearly and lifetime memberships include AI for the same term.",
+    packGuestSignIn: "Sign in to see my plans and prices",
     packMembershipDescription: "New yearly and lifetime plans include web AI for the same term.",
     lifetimeMemberTitle: "Lifetime dictation membership",
     lifetimeMemberDesc: "You already have lifetime dictation. Both options below add AI on the web and leave your membership unchanged.",
@@ -91,6 +94,9 @@ export const packI18n = {
     packMaterial: "Video guides and notes cover supported English and Japanese videos.",
   },
   zh: {
+    packGuestTitle: "AI 听力教练",
+    packGuestAccess: "已拥有永久听写会员？可单独加购网页版 AI 包，原有听写权益不变。新购年度或永久会员已包含对应期限的 AI 功能。",
+    packGuestSignIn: "登录查看我的套餐和价格",
     packMembershipDescription: "新购年度会员含一年 AI，新购永久会员含永久 AI。AI 功能在网页端使用。",
     lifetimeMemberTitle: "永久听写会员",
     lifetimeMemberDesc: "你已享有永久听写。下方仅加购网页端 AI 功能，原会员权益不变。",
@@ -181,6 +187,9 @@ export const packI18n = {
     packMaterial: "视频导学与逐句解析适用于有可用字幕的英语、日语视频。",
   },
   zhTraditional: {
+    packGuestTitle: "AI 聽力教練",
+    packGuestAccess: "已有永久聽寫會員？可單獨加購網頁版 AI 包，原有聽寫權益不變。新購年度或永久會員已包含對應期限的 AI 功能。",
+    packGuestSignIn: "登入查看我的方案和價格",
     packMembershipDescription: "新購年度會員含一年 AI，新購永久會員含永久 AI。AI 功能在網頁版使用。",
     lifetimeMemberTitle: "永久聽寫會員",
     lifetimeMemberDesc: "你已享有永久聽寫。下方僅加購網頁版 AI 功能，原會員權益不變。",
@@ -271,6 +280,9 @@ export const packI18n = {
     packMaterial: "影片導學與逐句解析適用於有可用字幕的英語、日語影片。",
   },
   ja: {
+    packGuestTitle: "AI リスニングコーチ",
+    packGuestAccess: "すでに永年会員の方は、書き取りの利用権をそのままに、ウェブ版の AI 機能だけを追加できます。新規の年間・永年プランには同じ期間の AI 機能が含まれます。",
+    packGuestSignIn: "ログインしてプランと料金を確認",
     packMembershipDescription: "新規の年間会員には1年分、永久会員には無期限のAI機能が含まれます。AI機能はウェブ版で利用できます。",
     lifetimeMemberTitle: "永久ディクテーション会員",
     lifetimeMemberDesc: "ディクテーションは永久に利用できます。以下はウェブ版AI機能の追加購入で、会員特典は変わりません。",
@@ -361,6 +373,9 @@ export const packI18n = {
     packMaterial: "動画ガイドと文ごとの解説は対応する英語・日本語の動画で利用できます。",
   },
   ko: {
+    packGuestTitle: "AI 듣기 코치",
+    packGuestAccess: "기존 평생 회원은 받아쓰기 혜택을 유지하며 웹 AI 팩만 추가할 수 있어요. 새 연간 및 평생 멤버십에는 같은 기간의 AI 기능이 포함돼요.",
+    packGuestSignIn: "로그인하여 내 요금제와 가격 보기",
     packMembershipDescription: "새로 가입하는 연간 회원은 1년간, 평생 회원은 평생 웹에서 AI 기능을 이용할 수 있습니다.",
     lifetimeMemberTitle: "평생 받아쓰기 회원",
     lifetimeMemberDesc: "받아쓰기는 평생 이용할 수 있습니다. 아래 상품은 웹 AI 기능만 추가하며 기존 혜택은 그대로 유지됩니다.",
