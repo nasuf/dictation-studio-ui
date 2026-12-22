@@ -1,4 +1,4 @@
-import { gradeAnswer } from "./grading.ts";
+import { gradeAnswer, type Grade, type GradedToken } from "./grading.ts";
 import { sentenceSkills, type DictationAnalysis, type SentenceAttempt, type WrongSentence } from "./weakPoints.ts";
 
 export interface Clip extends SentenceAttempt {
@@ -18,6 +18,26 @@ function measurementId() {
   return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+// Keep only short, aligned contrasts, never a full typed sentence or an unmatched insertion.
+function wordContrasts(grade: Grade) {
+  const phrase = (tokens: GradedToken[], indexes: number[]) => {
+    if (!indexes.length || indexes.length > 4) return "";
+    const parts = indexes.map(i => tokens[i].word.normalize("NFKC").replace(/[’‘]/g,"'")
+      .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"").toLowerCase()).filter(Boolean);
+    const text = parts.join(parts.some(p => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(p)) ? "" : " ");
+    return text.length <= 56 && !/[@:/]/.test(text) ? text : "";
+  };
+  const words = new Map<string, {word:string;typed?:string}>();
+  for (const edit of grade.edits) {
+    const word = phrase(grade.transcriptResult, edit.expected);
+    const typed = phrase(grade.originalInputResult, edit.actual);
+    if (!word || words.has(word) || word === typed) continue;
+    words.set(word, typed ? { word, typed } : { word });
+    if (words.size === 10) break;
+  }
+  return [...words.values()];
+}
+
 export const coachEvent = (index: number, sentence: SentenceAttempt, review: boolean) => {
   const grade = gradeAnswer(sentence.userInput ?? "", sentence.transcript);
   return {
@@ -26,6 +46,7 @@ export const coachEvent = (index: number, sentence: SentenceAttempt, review: boo
     score: Math.min(grade.edits.length ? 99 : 100, Math.round(grade.completionPercentage)),
     units: Math.max(1, grade.units),
     review,
+    wrongWords: wordContrasts(grade),
     ...sentenceSkills(sentence),
   };
 };

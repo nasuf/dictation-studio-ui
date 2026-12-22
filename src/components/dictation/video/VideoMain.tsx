@@ -48,6 +48,7 @@ import {
 } from "@/redux/userSlice";
 import Timer from "./Timer";
 import InsightsPanel from "./InsightsPanel";
+import { createProgressWriter } from "@/utils/progressWriter";
 import { coachEvent, type Clip } from "@/utils/coach";
 import { CoachPractice, type Practice } from "./CoachPractice";
 import JointPractice from "./JointPractice";
@@ -83,7 +84,7 @@ import {
   SentenceInsightPopover,
   SentenceInsightTarget,
 } from "./SentenceInsight";
-import { RootState } from "@/redux/store";
+import { store, type RootState } from "@/redux/store";
 import { markVideoOpened } from "@/redux/videoCacheSlice";
 import { detectLanguage } from "@/utils/languageUtils";
 import { dictationProgress, gradeAnswer, GradeStatus, missedWords as missedWordsOf } from "@/utils/grading";
@@ -186,7 +187,9 @@ const VideoMain: React.ForwardRefRenderFunction<
   const subtitlesRef = useRef<HTMLDivElement>(null);
   const [userInput, setUserInput] = useState("");
   const [transcript, setTranscript] = useState<TranscriptItem[]>([]);
-  const [edition, setEdition] = useState<{ channelId: string; videoId: string; version?: string }>();
+  const [edition, setEdition] = useState<{
+    channelId: string; videoId: string; version?: string; owner?: string; writer: ReturnType<typeof createProgressWriter>;
+  }>();
   const loaded = !!edition && edition.channelId === channelId && edition.videoId === videoId;
   const transcriptVersion = loaded ? edition?.version : undefined;
   const [isLoadingTranscript, setIsLoadingTranscript] = useState(true);
@@ -278,11 +281,10 @@ const VideoMain: React.ForwardRefRenderFunction<
   const isDictationStarted = useSelector(
     (state: RootState) => state.user.isDictationStarted || false
   );
-  const [lastSavedTotalTime, setLastSavedTotalTime] = useState<number>(0);
+  const writer = loaded ? edition.writer : undefined;
   const isImeComposingRef = useRef(false);
   const [autoSaveInputCount, setAutoSaveInputCount] = useState(0);
-  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [revision, setRevision] = useState(0);
   const autoSaveProgressRef = useRef<() => Promise<void>>();
   const [quotaInfo, setQuotaInfo] = useState<QuotaResponse | null>(null);
   const [isCheckingQuota, setIsCheckingQuota] = useState(true);
@@ -469,7 +471,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     const fetchData = async () => {
       setEdition(undefined);
       setTranscript([]);
-      setHasUnsavedChanges(false);
+      setRevision(0);
       setIsLoadingTranscript(true);
       setIsCheckingQuota(true);
       setHasAccess(false);
@@ -478,7 +480,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       setIsCompleted(false);
       setSummaryViewed(false);
       setTotalTime(0);
-      setLastSavedTotalTime(0);
+      setAutoSaveInputCount(0);
       setIsUserTyping(false);
 
       try {
@@ -525,7 +527,7 @@ const VideoMain: React.ForwardRefRenderFunction<
           backToVideoList();
           return;
         }
-        setEdition({ channelId: channelId!, videoId: videoId!, version });
+        setEdition({ channelId: channelId!, videoId: videoId!, version, owner: userInfo?.email, writer: createProgressWriter() });
         setHasAccess(true);
         setTranscript(transcriptResponse.data.transcript);
         setVideoTitle(transcriptResponse.data.title);
@@ -592,7 +594,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       quotaModalRef.current?.destroy();
       quotaModalRef.current = null;
     };
-  }, [videoId, channelId]);
+  }, [videoId, channelId, userInfo?.email]);
 
   useEffect(() => {
     populateMissedWords();
@@ -649,10 +651,10 @@ const VideoMain: React.ForwardRefRenderFunction<
     }
 
     // 恢复进度后清除未保存标记，因为恢复的数据已经是保存过的
-    setHasUnsavedChanges(false);
+    setRevision(0);
     // 恢复进度时，Timer从0开始计时
     setTotalTime(0);
-    setLastSavedTotalTime(0);
+    setAutoSaveInputCount(0);
   };
 
   const resetProgress = (transcriptData?: TranscriptItem[]) => {
@@ -674,8 +676,9 @@ const VideoMain: React.ForwardRefRenderFunction<
     setSummaryViewed(false);
     // 重置进度时，重置计时器相关状态
     setTotalTime(0);
-    setLastSavedTotalTime(0);
-    setHasUnsavedChanges(true);
+    setAutoSaveInputCount(0);
+    writer?.resetClock();
+    setRevision((value) => value + 1);
   };
 
   const scrollToCurrentSentence = useCallback(() => {
@@ -978,7 +981,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       semantic.submit(index, text);
       semanticAnsweredRef.current = true;
       // Practice time is still saved with the word-by-word progress (whose answers stay as they were)
-      setHasUnsavedChanges(true);
+      setRevision((value) => value + 1);
     } else if (text.trim() !== "") {
       // Only final recognition text is a measurement. Never block a normal save on analytics.
       const item = transcript[index];
@@ -1003,23 +1006,9 @@ const VideoMain: React.ForwardRefRenderFunction<
       setSummaryViewed(false);
 
       // 标记有未保存的更改
-      setHasUnsavedChanges(true);
+      setRevision((value) => value + 1);
 
-      // 增加自动保存输入计数
-      setAutoSaveInputCount((prev) => {
-        const newCount = prev + 1;
-        console.log(
-          `Auto-save input count: ${newCount}/5 (current: ${autoSaveInputCount})`
-        );
-        // 每5次输入后自动保存
-        if (newCount >= 5) {
-          setTimeout(() => {
-            autoSaveProgress();
-          }, 100); // 稍微延迟确保状态更新完成
-          return 0; // 重置计数
-        }
-        return newCount;
-      });
+      setAutoSaveInputCount((prev) => prev + 1);
     }
     if (clearInput) setUserInput("");
     dispatch(
@@ -1092,127 +1081,50 @@ const VideoMain: React.ForwardRefRenderFunction<
     updateOverallProgress();
   }, [revealedSentences, transcript, updateOverallProgress]);
 
-  const elapsedSinceSave = useCallback(() => {
-    setLastSavedTotalTime(totalTime);
-    lastActivityRef.current = Date.now();
-    return Math.max(0, totalTime - lastSavedTotalTime);
-  }, [totalTime, lastSavedTotalTime]);
-
-  // 自动保存函数（无提示框）
-  const autoSaveProgress = useCallback(async () => {
-    console.log(
-      "autoSaveProgress called, hasUnsavedChanges:",
-      hasUnsavedChanges
-    );
-    // 如果没有未保存的更改，不进行保存
-    if (!loaded || !hasUnsavedChanges) {
-      console.log("No unsaved changes, skipping auto-save");
-      return;
-    }
-
-    const userInputJson: { [key: number]: string } = {};
-    transcript.forEach((item, index) => {
-      if (item.userInput && item.userInput.trim() !== "") {
-        userInputJson[index] = item.userInput.trim();
-      }
-    });
-
-    // 如果没有任何输入，不进行保存
-    if (Object.keys(userInputJson).length === 0) {
-      setHasUnsavedChanges(false); // 清除未保存标记
-      return;
-    }
-
-    const timeSinceLastSave = elapsedSinceSave();
-
-    const progressData: ProgressData = {
-      channelId: channelId!,
-      videoId: videoId!,
-      transcriptVersion,
-      userInput: userInputJson,
-      currentTime: new Date().getTime(),
-      overallCompletion: Number(overallCompletion.toFixed(2)),
-      duration: timeSinceLastSave,
-    };
-
-    try {
-      dispatch(setIsSavingProgress(true));
-      await api.saveProgress(progressData);
-      // 自动保存成功后清除未保存标记
-      setHasUnsavedChanges(false);
-      console.log("Auto-saved progress");
-    } catch (error) {
-      console.error("Auto-save failed:", error);
-      // 自动保存失败也不显示错误提示，避免打扰用户
-      // 保持 hasUnsavedChanges 为 true，下次继续尝试保存
-    } finally {
-      dispatch(setIsSavingProgress(false));
-    }
-  }, [
-    channelId,
-    videoId,
-    loaded,
-    transcriptVersion,
-    transcript,
-    overallCompletion,
-    dispatch,
-    elapsedSinceSave,
-    hasUnsavedChanges,
-  ]);
-
-  // 保存最新的 autoSaveProgress 函数引用
-  useEffect(() => {
-    autoSaveProgressRef.current = autoSaveProgress;
-    console.log("autoSaveProgressRef updated");
-  }, [autoSaveProgress]);
-
-  // 手动保存函数（有提示框）
-  const saveProgress = useCallback(async (silent = false) => {
-    if (!loaded || !hasUnsavedChanges) {
+  // The manual button, timed saves, Back and both links to reports share the same queue.
+  const saveProgress = useCallback(async (silent = false, automatic = false) => {
+    if (!writer || !writer.isDirty(revision)) {
       if (!silent) message.info(t("progressAlreadySaved"));
       return;
     }
-    const userInputJson: { [key: number]: string } = {};
+    const userInput: ProgressData["userInput"] = {};
     transcript.forEach((item, index) => {
-      if (item.userInput && item.userInput.trim() !== "") {
-        userInputJson[index] = item.userInput.trim();
-      }
+      const answer = item.userInput?.trim();
+      if (answer) userInput[index] = answer;
     });
-    const timeSinceLastSave = elapsedSinceSave();
-
-    const progressData: ProgressData = {
-      channelId: channelId!,
-      videoId: videoId!,
-      transcriptVersion,
-      userInput: userInputJson,
-      currentTime: new Date().getTime(),
-      overallCompletion: Number(overallCompletion.toFixed(2)),
-      duration: timeSinceLastSave,
-    };
-
+    if (automatic && !Object.keys(userInput).length) return;
+    const currentTime = Date.now();
+    lastActivityRef.current = currentTime;
     try {
       dispatch(setIsSavingProgress(true));
-      await api.saveProgress(progressData);
-      // 手动保存成功后清除未保存标记
-      setHasUnsavedChanges(false);
+      await writer.save(revision, totalTime, (duration) => {
+        // A later snapshot can be waiting for the first request when the account changes.
+        if (!edition?.owner || store.getState().user.userInfo?.email !== edition.owner) {
+          throw new Error("Practice session ended");
+        }
+        return api.saveProgress({
+          channelId: edition.channelId, videoId: edition.videoId, transcriptVersion: edition.version, userInput,
+          currentTime, overallCompletion: dictationProgress(transcript).completion, duration,
+        });
+      });
       if (!silent) message.success(t("progressSaved"));
     } catch {
       if (!silent) message.error(t("progressSaveFailed"));
     } finally {
-      dispatch(setIsSavingProgress(false));
+      if (!writer.saving()) dispatch(setIsSavingProgress(false));
     }
-  }, [
-    channelId,
-    videoId,
-    loaded,
-    transcriptVersion,
-    transcript,
-    overallCompletion,
-    hasUnsavedChanges,
-    t,
-    dispatch,
-    elapsedSinceSave,
-  ]);
+  }, [edition, transcript, totalTime, revision, writer, t, dispatch]);
+
+  useLayoutEffect(() => {
+    autoSaveProgressRef.current = () => saveProgress(true, true);
+  }, [saveProgress]);
+
+  useEffect(() => {
+    if (!autoSaveInputCount || autoSaveInputCount % 5 !== 0) return;
+    // Read the committed answers, never the pre-submit closure. Cancel when leaving the page.
+    const timer = window.setTimeout(() => void autoSaveProgressRef.current?.(), 100);
+    return () => window.clearTimeout(timer);
+  }, [autoSaveInputCount, channelId, videoId]);
 
   const removeMissedWord = (word: string) => {
     setMissedWords((prev) => prev.filter((w) => w !== word));
@@ -1325,43 +1237,16 @@ const VideoMain: React.ForwardRefRenderFunction<
     [resetUserTypingTimer, hideCaptions]
   );
 
-  // 30秒自动保存定时器
   useEffect(() => {
-    console.log("Setting up auto-save timer");
-
-    const intervalId = setInterval(() => {
-      console.log("10s timer triggered, checking for unsaved changes...");
-      console.log("Current timestamp:", new Date().toLocaleTimeString());
-      console.log(
-        "autoSaveProgressRef.current exists:",
-        !!autoSaveProgressRef.current
-      );
-
-      if (autoSaveProgressRef.current) {
-        console.log("Calling autoSaveProgressRef.current()...");
-        autoSaveProgressRef.current();
-      } else {
-        console.warn("autoSaveProgressRef.current is not available");
-      }
-    }, 30000);
-
-    autoSaveTimerRef.current = intervalId;
-    console.log("Auto-save timer started with interval ID:", intervalId);
-
-    return () => {
-      if (autoSaveTimerRef.current) {
-        clearInterval(autoSaveTimerRef.current);
-        console.log("Auto-save timer cleared");
-      }
-    };
-  }, []); // 移除依赖，只在组件挂载时启动一次
+    const timer = window.setInterval(() => void autoSaveProgressRef.current?.(), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     return () => {
       if (userTypingTimerRef.current) {
         clearTimeout(userTypingTimerRef.current);
       }
-      // Remove auto-save timer cleanup from here - it's handled in the timer setup useEffect
     };
   }, []);
 

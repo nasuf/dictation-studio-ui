@@ -1,3 +1,4 @@
+import { reportI18n } from "./reportI18n";
 import { guideI18n } from "./guideI18n";
 import { coachI18n } from "./coachI18n";
 import { diagnosisI18n } from "./diagnosisI18n";
@@ -4874,11 +4875,11 @@ const koTranslations = {
 
 i18n.use(initReactI18next).init({
   resources: {
-    en: { translation: { ...enTranslations, ...coachI18n.en, ...diagnosisI18n.en, ...packI18n.en, ...guideI18n.en } },
-    zh: { translation: { ...zhTranslations, ...coachI18n.zh, ...diagnosisI18n.zh, ...packI18n.zh, ...guideI18n.zh } },
-    zhTraditional: { translation: { ...zhTraditionalTranslations, ...coachI18n.zhTraditional, ...diagnosisI18n.zhTraditional, ...packI18n.zhTraditional, ...guideI18n.zhTraditional } },
-    ja: { translation: { ...jaTranslations, ...coachI18n.ja, ...diagnosisI18n.ja, ...packI18n.ja, ...guideI18n.ja } },
-    ko: { translation: { ...koTranslations, ...coachI18n.ko, ...diagnosisI18n.ko, ...packI18n.ko, ...guideI18n.ko } },
+    en: { translation: { ...enTranslations, ...coachI18n.en, ...diagnosisI18n.en, ...packI18n.en, ...guideI18n.en, ...reportI18n.en } },
+    zh: { translation: { ...zhTranslations, ...coachI18n.zh, ...diagnosisI18n.zh, ...packI18n.zh, ...guideI18n.zh, ...reportI18n.zh } },
+    zhTraditional: { translation: { ...zhTraditionalTranslations, ...coachI18n.zhTraditional, ...diagnosisI18n.zhTraditional, ...packI18n.zhTraditional, ...guideI18n.zhTraditional, ...reportI18n.zhTraditional } },
+    ja: { translation: { ...jaTranslations, ...coachI18n.ja, ...diagnosisI18n.ja, ...packI18n.ja, ...guideI18n.ja, ...reportI18n.ja } },
+    ko: { translation: { ...koTranslations, ...coachI18n.ko, ...diagnosisI18n.ko, ...packI18n.ko, ...guideI18n.ko, ...reportI18n.ko } },
   },
   lng: "en",
   fallbackLng: "en",

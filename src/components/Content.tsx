@@ -33,6 +33,9 @@ import AdminPortal from "@/components/admin/AdminPortal";
 import { useTranslation } from "react-i18next";
 import UserManagement from "@/components/admin/UserManagement";
 import UserProgress from "@/components/profile/Progress";
+import ReportsGate from "@/components/profile/ReportsGate";
+import { OpenReportsContext } from "@/hooks/useOpenReports";
+import { REPORTS_PATH } from "@/utils/reportBadge";
 import Information from "@/components/profile/Information";
 import { COMPONENT_STYLE } from "@/utils/const";
 import { UpgradePlan } from "@/components/profile/UpgradePlan";
@@ -272,9 +275,10 @@ const AppContent: React.FC<AppContentProps> = ({
         currentVideoId
       );
       setCurrentVideoTitle(response.data.title || "");
-    } catch (error: any) {
+    } catch (error) {
       // A video not yet opened on the quota: the server sends its title without the transcript
-      if (error?.response?.data?.title) setCurrentVideoTitle(error.response.data.title);
+      const title = (error as { response?: { data?: { title?: string } } })?.response?.data?.title;
+      if (title) setCurrentVideoTitle(title);
       else console.error("Error fetching video title:", error);
     }
   };
@@ -308,6 +312,12 @@ const AppContent: React.FC<AppContentProps> = ({
     if (videoMainRef.current) {
       videoMainRef.current.saveProgress();
     }
+  };
+
+  const openReports = () => {
+    if (location.pathname === REPORTS_PATH) return;
+    if (isVideoPage) void videoMainRef.current?.saveProgressOnExit();
+    navigate(REPORTS_PATH);
   };
 
   const handleResetProgress = () => {
@@ -435,6 +445,7 @@ const AppContent: React.FC<AppContentProps> = ({
         <AppRail
           language={language}
           showLoginModal={() => dispatch(setIsLoginModalVisible(true))}
+          onOpenReports={openReports}
           compact={isVideoPage || isProfilePage || !isLargeScreen}
         />
       </div>
@@ -463,7 +474,7 @@ const AppContent: React.FC<AppContentProps> = ({
           </div>
 
           <div className="flex flex-col lg:flex-row items-end lg:items-center gap-4 w-full lg:w-auto ml-auto">
-            {isWordEditing && (
+            {isWordPage && isWordEditing && (
               <div className="flex gap-2 w-full md:w-auto">
                 <button
                   onClick={handleMissedWordCancelDelete}
@@ -645,6 +656,7 @@ const AppContent: React.FC<AppContentProps> = ({
           )}
           {/* The channel list scrolls in its own container, which reaches past this edge (see ChannelList) */}
           <Content className={`${isProgressPage || isChannelListPage ? "overflow-visible" : "overflow-hidden"} bg-transparent custom-scrollbar`}>
+            <OpenReportsContext.Provider value={openReports}>
             <Routes>
               <Route
                 path="/"
@@ -674,6 +686,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 }
               />
               <Route path="/dictation/progress" element={<UserProgress />} />
+              <Route path={REPORTS_PATH} element={<ReportsGate signIn={() => dispatch(setIsLoginModalVisible(true))} />} />
               <Route
                 path="/dictation/video/:channelId"
                 element={<VideoList progressFilter={progressFilter} />}
@@ -730,6 +743,7 @@ const AppContent: React.FC<AppContentProps> = ({
               />
               <Route path="/profile/reward-developer" element={<Reward />} />
             </Routes>
+            </OpenReportsContext.Provider>
           </Content>
         </Layout>
       </div>

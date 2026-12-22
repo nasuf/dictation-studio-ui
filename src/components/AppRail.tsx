@@ -5,6 +5,7 @@ import {
   BarChartOutlined,
   BookOutlined,
   CheckOutlined,
+  FileTextOutlined,
   GlobalOutlined,
   LoadingOutlined,
   MoonOutlined,
@@ -18,6 +19,8 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/api/api";
 import { useLanguageToggle } from "@/hooks/useLanguageToggle";
+import { useReportBadge } from "@/hooks/useReportBadge";
+import { REPORTS_PATH } from "@/utils/reportBadge";
 import { RootState } from "@/redux/store";
 import { clearUser, setLanguage, setUser } from "@/redux/userSlice";
 import { USER_ROLE } from "@/utils/const";
@@ -40,6 +43,7 @@ interface Props {
   // The user's saved interface language
   language: string;
   showLoginModal: () => void;
+  onOpenReports: () => void;
   // Called with the new state when the user collapses or expands the rail
   onCollapsedChange?: (collapsed: boolean) => void;
   // On pages that need the width (dictation), the rail collapses itself on arrival; leaving
@@ -106,6 +110,7 @@ const THEME_LABELS: Record<ThemeMode, string> = { auto: "themeAuto", light: "the
 const AppRail: React.FC<Props> = ({
   language,
   showLoginModal,
+  onOpenReports,
   onCollapsedChange,
   compact = false,
 }) => {
@@ -116,6 +121,7 @@ const AppRail: React.FC<Props> = ({
   const reduceMotion = useReducedMotion();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const authStatus = useSelector((state: RootState) => state.user.authStatus);
+  const unread = useReportBadge(authStatus === "authenticated" ? userInfo?.email : undefined);
   const { toggleLanguage, currentLanguage } = useLanguageToggle();
   const theme = useThemeMode();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
@@ -187,6 +193,20 @@ const AppRail: React.FC<Props> = ({
       label: t("progress"),
       to: "/dictation/progress",
       active: path.startsWith("/dictation/progress"),
+    },
+    {
+      key: "reports",
+      icon: (
+        <span className="relative inline-flex">
+          <FileTextOutlined />
+          {unread && (
+            <span aria-hidden="true" className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-neutral-900" />
+          )}
+        </span>
+      ),
+      label: t("listeningReports"),
+      to: REPORTS_PATH,
+      active: path === REPORTS_PATH || path.startsWith(REPORTS_PATH + "/"),
     },
   ];
 
@@ -274,7 +294,9 @@ const AppRail: React.FC<Props> = ({
             label={section.label}
             collapsed={collapsed}
             active={section.active}
-            onClick={() => navigate(section.to)}
+            aria-current={section.active ? "page" : undefined}
+            aria-label={section.key === "reports" && unread ? t("reportsUnread") : section.label}
+            onClick={section.key === "reports" ? onOpenReports : () => navigate(section.to)}
           />
         ))}
       </div>

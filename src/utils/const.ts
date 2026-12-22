@@ -25,6 +25,7 @@ export const INVITE_CODE_KEY = "ds_invite_code";
 
 // Identical AI benefits for both membership offers and the add-on for existing lifetime members.
 export const AI_PACK_FEATURES = [
+  "planStageFull",
   "planAiOverviewAll",
   "planAiSentenceAll",
   "planGlossaryFull",
@@ -35,6 +36,7 @@ export const AI_PACK_FEATURES = [
   "planProfileFull",
 ];
 export const AI_TRIAL_FEATURES = [
+  "planStageTrial",
   "planAiOverviewTrial",
   "planAiSentenceTrial",
   "planGlossaryTrial",

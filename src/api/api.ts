@@ -1,3 +1,5 @@
+import { REPORT_QUEUED, REPORTS_CHANGED } from "@/utils/reportBadge";
+import type { Evidence, ListeningOverview, StageReport, Trend } from "@/utils/listeningTypes";
 import type { JointInput, Measurement, Clip } from "@/utils/coach";
 import type { CoachProfile } from "@/utils/pack";
 import type { SemanticSession } from "@/utils/type";
@@ -106,7 +108,27 @@ axiosInstance.interceptors.response.use(
   }
 );
 
+function notifyStage<T extends {data: unknown}>(response: T) {
+  if ((response.data as {reportPending?:boolean})?.reportPending) {
+    window.dispatchEvent(new Event(REPORTS_CHANGED));
+    window.dispatchEvent(new Event(REPORT_QUEUED));
+  }
+  return response;
+}
+
+const stages = "/ai/listening-reports";
 export const api = {
+  getListeningReports: () => axiosInstance.get<ListeningOverview>(stages),
+  getReportBadge: () => axiosInstance.get<{unread:boolean;pending:boolean}>(stages + "/badge"),
+  getListeningReport: (id: number) => axiosInstance.get<StageReport>(stages + "/" + id),
+  readListeningReport: (id: number) => axiosInstance.post(stages + "/" + id + "/read"),
+  retryListeningReport: (language: string) => axiosInstance.post(stages + "/retry", { language }),
+  getListeningTrend: (language: string, days: number, level?: number) =>
+    axiosInstance.get<{points:Trend[]}>(stages + "/trend", { params: { language, days, level } }),
+  getReportClips: (id: number, params: {day?:number;skill?:string;word?:string;evidence?:Evidence}) =>
+    axiosInstance.post<{items: Clip[]}>(stages + "/" + id + "/clips", params),
+  completeReportDay: (id: number, day: number) =>
+    axiosInstance.post<{completedDays:number[]}>(stages + "/" + id + "/complete", { day }),
   getChannels: (visibility: string, language: string) =>
     axiosInstance.get("/service/channel", { params: { visibility, language } }),
   uploadChannels: (channels: { channels: Channel[] }) =>
@@ -296,9 +318,9 @@ export const api = {
   getDrills: (minutes: number, skill?: string, language?: string, level?: number) =>
     axiosInstance.get<{ items: Clip[] }>("/ai/coach/drills", { params: { minutes, skill, language, level } }),
   recordPractice: (channelId: string, videoId: string, transcriptVersion: string, events: Measurement[]) =>
-    axiosInstance.post(`/ai/coach/attempts/${channelId}/${videoId}`, { transcriptVersion, events }),
+    axiosInstance.post(`/ai/coach/attempts/${channelId}/${videoId}`, { transcriptVersion, events }).then(notifyStage),
   submitJoint: (channelId: string, videoId: string, transcriptVersion: string, answers: JointInput[]) =>
-    axiosInstance.post<SemanticSession>(`/ai/semantic/${channelId}/${videoId}/joint`, { transcriptVersion, answers }),
+    axiosInstance.post<SemanticSession>(`/ai/semantic/${channelId}/${videoId}/joint`, { transcriptVersion, answers }).then(notifyStage),
   retryJoint: (channelId: string, videoId: string, transcriptVersion: string) =>
     axiosInstance.post<SemanticSession>(`/ai/semantic/${channelId}/${videoId}/joint`, { transcriptVersion, retry: true }),
   getAiAccess: () => axiosInstance.get("/ai/access"),

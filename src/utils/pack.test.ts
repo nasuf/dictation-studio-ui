@@ -15,6 +15,8 @@ test("all AI offers carry identical features and no add-on resells existing dict
   assert.ok(AI_PACK_FEATURES.includes("planSemanticFull"));
   assert.ok(AI_PACK_FEATURES.includes("planCombinedFull"));
   assert.ok(AI_PACK_FEATURES.includes("planProfileFull"));
+  assert.equal(AI_PACK_FEATURES.indexOf("planStageFull"), 0);
+  assert.equal(AI_TRIAL_FEATURES.indexOf("planStageTrial"), 0);
   assert.deepEqual(FREE_PLAN_CARD.features.slice(2).map((row) => row.feature), AI_TRIAL_FEATURES);
   for (const [id, card] of Object.entries(PRODUCT_CARDS)) {
     assert.deepEqual(card.features.filter((key) => AI_PACK_FEATURES.includes(key)), AI_PACK_FEATURES);
@@ -26,6 +28,10 @@ test("all five locales provide the same card keys and interpolation fields", () 
   const fields = (text: string) => Array.from(text.matchAll(/{{(\w+)}}/g), (m) => m[1]).sort();
   assert.deepEqual(Object.keys(packI18n).sort(), ["en", "ja", "ko", "zh", "zhTraditional"]);
   for (const dictionary of Object.values(packI18n)) {
+    assert.match(dictionary.planStageFull, /5/);
+    assert.match(dictionary.planStageTrial, /1/);
+    assert.match(dictionary.packReportRules, /50/);
+    assert.notEqual(dictionary.reportsUnread, dictionary.listeningReports);
     assert.deepEqual(Object.keys(dictionary).sort(), Object.keys(packI18n.en).sort());
     for (const [key, value] of Object.entries(dictionary)) {
       assert.ok(value.trim().length > 0);

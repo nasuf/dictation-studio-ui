@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal, Spin, message } from "antd";
 import { useTranslation } from "react-i18next";
+import { useSelector } from "react-redux";
+import { useLocation } from "react-router-dom";
+import type { RootState } from "@/redux/store";
+import { useOpenReports } from "@/hooks/useOpenReports";
+import { REPORTS_PATH } from "@/utils/reportBadge";
 import { api } from "@/api/api";
 import { coachEvent, type Clip } from "@/utils/coach";
 import { gradeAnswer } from "@/utils/grading";
@@ -10,7 +15,11 @@ import ClipPlayer from "./ClipPlayer";
 
 export type Practice = { minutes: number; skill?: string; language?: string; level?: number } | { clips: Clip[] };
 
-export function CoachPractice({ plan, onClose }: {plan: Practice; onClose: () => void}) {
+export function CoachPractice({ plan, onClose, onComplete }: {
+  plan: Practice;
+  onClose: () => void;
+  onComplete?: () => void;
+}) {
   const { t } = useTranslation();
   const [clips, setClips] = useState<Clip[] | null>("clips" in plan ? plan.clips : null);
   const [failure, setFailure] = useState(false);
@@ -18,6 +27,9 @@ export function CoachPractice({ plan, onClose }: {plan: Practice; onClose: () =>
   const [index, setIndex] = useState(0);
   const [text, setText] = useState("");
   const [graded, setGraded] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const done = useRef(false);
+  const eventRef = useRef<ReturnType<typeof coachEvent>>();
   const [tally, setTally] = useState({ right: 0, total: 0 });
   useEffect(() => {
     if ("clips" in plan) return;
@@ -32,14 +44,31 @@ export function CoachPractice({ plan, onClose }: {plan: Practice; onClose: () =>
   const clip = clips?.[index];
   const attempt = clip && { ...clip, userInput: text.trim() };
   const diagnosis = graded && attempt ? diagnoseSentence(attempt) : null;
-  const next = () => { setText(""); setGraded(false); setIndex(i => i + 1); };
-  const check = () => {
-    if (!clip || !attempt || !text.trim() || graded) return;
-    const event = coachEvent(clip.index, attempt, !clip.fresh);
+  const next = () => {
+    if (syncing) return;
+    eventRef.current = undefined;
+    if (clips && index + 1 === clips.length && graded && !done.current) {
+      done.current = true;
+      onComplete?.();
+    }
+    setText(""); setGraded(false); setIndex(i => i + 1);
+  };
+  const check = async () => {
+    if (!clip || !attempt || !text.trim() || graded || syncing) return;
+    const event = eventRef.current ?? coachEvent(clip.index, attempt, !clip.fresh);
+    eventRef.current = event;
+    if (onComplete) setSyncing(true);
+    const saved = api.recordPractice(clip.channelId, clip.videoId, clip.transcriptVersion, [event])
+      .then(() => true)
+      .catch(() => { message.warning(t("coachUnsaved")); return false; });
+    // A plan day only counts after every required answer has reached the server.
+    if (onComplete) {
+      const synced = await saved;
+      setSyncing(false);
+      if (!synced) return;
+    }
     setTally(prev => ({total: prev.total + 1, right: prev.right + Number(event.score === 100)}));
     setGraded(true);
-    api.recordPractice(clip.channelId, clip.videoId, clip.transcriptVersion, [event])
-      .catch(() => message.warning(t("coachUnsaved")));
   };
   return <Modal open title={t("coachDrill")} footer={null} onCancel={onClose} width={590} centered
     styles={{body: {maxHeight: "78vh", overflowY: "auto"}}}>
@@ -68,13 +97,13 @@ export function CoachPractice({ plan, onClose }: {plan: Practice; onClose: () =>
           {diagnosis.words.find(w => w.key) &&
             <p>{t("sentenceTip_" + diagnosis.words.find(w => w.key)?.key)}</p>}
         </div> : <textarea autoFocus key={index} className="w-full p-3 text-base rounded-xl border dark:border-slate-600 dark:bg-slate-800"
-          rows={2} maxLength={1000} value={text} onChange={e => setText(e.target.value)} placeholder={t("inputPlaceHolder")}
+          rows={2} maxLength={1000} value={text} disabled={syncing} onChange={e => {eventRef.current = undefined; setText(e.target.value);}} placeholder={t("inputPlaceHolder")}
           onKeyDown={e => {
             if (e.key === "Enter" && !e.nativeEvent.isComposing && !e.shiftKey) {e.preventDefault(); check();}
           }} />}
         <div className="flex justify-end items-center flex-wrap gap-2">
-          {!graded && <button onClick={next} className="glass-btn">{t("coachSkip")}</button>}
-          <button className="glass-btn glass-btn-accent disabled:!opacity-50 disabled:!cursor-not-allowed" disabled={!graded && !text.trim()} onClick={graded ? next : check}>
+          {!graded && !onComplete && <button onClick={next} className="glass-btn">{t("coachSkip")}</button>}
+          <button className="glass-btn glass-btn-accent disabled:!opacity-50 disabled:!cursor-not-allowed" disabled={syncing || (!graded && !text.trim())} onClick={graded ? next : check}>
             {t(!graded ? "coachCheck" : index+1 === clips.length ? "coachFinish" : "coachNext")}
           </button>
         </div>
@@ -85,17 +114,32 @@ export function CoachPractice({ plan, onClose }: {plan: Practice; onClose: () =>
 
 export function CoachHistory({language, level, onOpen}: {language?: string; level?:number; onOpen?:()=>void}) {
   const { t } = useTranslation();
+  const openReports = useOpenReports();
+  const reportsPage = useLocation().pathname.replace(/\/$/, "") === REPORTS_PATH;
+  const account = useSelector((state: RootState) =>
+    state.user.authStatus === "authenticated" ? state.user.userInfo?.email : undefined);
   const [open, setOpen] = useState(false);
   const [plan, setPlan] = useState<Practice>();
   const [revision, refresh] = useState(0);
   const focus = useRef<HTMLDivElement>(null);
+  if (!account) return (
+    <button type="button" onClick={openReports} className="glass-btn !px-3 !py-1.5 !text-xs">
+      {t("listeningReports")}
+    </button>
+  );
   return <>
     <button type="button" onClick={() => {onOpen?.(); setOpen(true);}}
       className="glass-btn !px-3 !py-1.5 !text-xs text-indigo-700 dark:text-indigo-300">{t("coachHistory")}</button>
     {open && <Modal open onCancel={() => setOpen(false)} footer={null} title={t("coachHistory")} width={740}
       centered styles={{body: {maxHeight: "76vh", overflowY: "auto"}}}>
       <div ref={focus} tabIndex={-1} className="outline-none">
-      <ListeningProfile language={language} level={level} refresh={revision}
+      {!reportsPage && (
+        <button type="button" onClick={openReports}
+          className="mb-3 flex w-full items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/75 px-4 py-3 text-left text-sm font-semibold text-indigo-800 transition-colors hover:border-indigo-400 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200">
+          {t("openListeningReports")} <span aria-hidden="true">→</span>
+        </button>
+      )}
+      <ListeningProfile key={account} language={language} level={level} refresh={revision}
         onPractice={(minutes, skill, lang, selectedLevel) => setPlan({minutes, skill, language:lang, level:selectedLevel})}/>
       </div>
     </Modal>}

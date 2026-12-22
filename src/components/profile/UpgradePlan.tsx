@@ -759,7 +759,7 @@ export const UpgradePlan: React.FC = () => {
         </header>
         <PackPreview limits={packLimits()} />
         <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 rounded-2xl glass p-5">
-          {["Preview", "Vocabulary", "Combined", "Practice"].map((feature) => (
+          {["Stage", "Preview", "Vocabulary", "Compare", "Combined", "Practice"].map((feature) => (
             <div key={feature}>
               <dt className="font-semibold">{t("pack" + feature + "Title")}</dt>
               <dd className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -769,6 +769,7 @@ export const UpgradePlan: React.FC = () => {
           ))}
         </dl>
         <div className="text-center space-y-3">
+          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{t("packReportRules")}</p>
           <button type="button" className="glass-btn glass-btn-accent !px-6 !py-2.5"
             onClick={() => dispatch(setIsLoginModalVisible(true))}>
             {t("packGuestSignIn")}
@@ -1396,9 +1397,10 @@ const MemberPlans: React.FC = () => {
                   ))}
                   </div>
                   )}
-                  <p className="max-w-3xl mx-auto mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    {t("packMaterial")} {t("packMetering")}
-                  </p>
+                  <div className="max-w-3xl mx-auto mt-3 space-y-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    <p>{t("packReportRules")}</p>
+                    <p>{t("packMaterial")} {t("packMetering")}</p>
+                  </div>
                   </>
                   )}
                 </motion.div>

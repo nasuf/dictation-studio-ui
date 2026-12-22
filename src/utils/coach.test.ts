@@ -35,3 +35,15 @@ test("rank by opportunities and keep retry measurements separate from first answ
   assert.notEqual(event.id,retry.id);
   assert.ok(!("userInput" in event) && !("transcript" in event));
 });
+
+test("the long-term profile only keeps bounded contrasts with a reference word", () => {
+  const sample = (s: string, answer: string) => coachEvent(0, row(s,answer),false).wrongWords;
+  assert.deepEqual(sample("She paid fifteen dollars.", "She paid fifty dollars."), [{word:"fifteen",typed:"fifty"}]);
+  assert.deepEqual(sample("We won.", "We almost won."), []);
+  assert.deepEqual(sample("It's been a long day.", "It has been a long day."), []);
+  assert.deepEqual(sample("我没买书。","我买书。"), [{word:"没"}]);
+  assert.deepEqual(sample("He should have told me.", "He should told me."), [{word:"have"}]);
+  assert.deepEqual(sample("The car.", "The someone@example.invalid."), [{word:"car"}]);
+  const large = sample("one two three four five six seven eight nine ten eleven twelve","wrong");
+  assert.ok(large.length <= 10 && large.every(t => t.word.length <= 56));
+});
