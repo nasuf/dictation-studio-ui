@@ -8,7 +8,7 @@ import { setUser } from "@/redux/userSlice";
 // on the account and does not follow the interface language, so switching the interface doesn't
 // change (or regenerate) the explanations. The backend keeps the source of truth; this mirrors it
 // for the UI and for re-fetching when it changes.
-export const EXPLANATION_LANGUAGES = ["zh", "zhTraditional", "en"] as const;
+export const EXPLANATION_LANGUAGES = ["zh", "zhTraditional", "en", "ja", "ko"] as const;
 export type ExplanationLanguage = (typeof EXPLANATION_LANGUAGES)[number];
 
 const isExplanationLanguage = (value?: string): value is ExplanationLanguage =>
@@ -39,6 +39,8 @@ export const EXPLANATION_LANGUAGE_OPTIONS: { value: ExplanationLanguage; label: 
   { value: "zh", label: "简体中文" },
   { value: "zhTraditional", label: "繁體中文" },
   { value: "en", label: "English" },
+  { value: "ja", label: "日本語" },
+  { value: "ko", label: "한국어" },
 ];
 
 // Saves a new explanation language on the account. The account is updated only once the server has

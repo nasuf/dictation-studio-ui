@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { message } from "antd";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
+import { useExplanationLanguage } from "./useExplanationLanguage";
 import { SemanticSession } from "@/utils/type";
 
 // While a batch is being scored or the summary written (about ten seconds each), check again this often
@@ -15,7 +16,8 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
   const [session, setSession] = useState<SemanticSession | null>(null);
   const [loading, setLoading] = useState(false);
   const keyRef = useRef("");
-  const key = `${channelId}:${videoId}:${transcriptVersion ?? ""}`;
+  const explanationLanguage = useExplanationLanguage();
+  const key = `${channelId}:${videoId}:${transcriptVersion ?? ""}:${explanationLanguage}`;
   const receive = useCallback((response: { data: SemanticSession }) => {
     if (keyRef.current !== key) return;
     if (transcriptVersion && response.data.transcriptVersion !== transcriptVersion) return;
@@ -99,5 +101,5 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
       });
   };
 
-  return { session, loading, submit, requestSummary };
+  return { session, loading, submit, requestSummary, reload: load };
 }

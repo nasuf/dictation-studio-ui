@@ -5,7 +5,7 @@ export interface UserInfo {
   avatar: string;
   language: string;
   // The language AI explanations are written in (see hooks/useExplanationLanguage.ts)
-  explanation_language?: "zh" | "zhTraditional" | "en";
+  explanation_language?: "zh" | "zhTraditional" | "en" | "ja" | "ko";
   // Only sent with a login, to apply an invite code
   invite_code?: string;
   plan: Plan;
@@ -281,18 +281,41 @@ export interface InsightWord {
   ipa?: string;
   reading?: string;
   meaning: string;
+  contrast?: string;
+  collocation?: string;
 }
 
 export interface SentenceInsight {
   translation: string;
   words: InsightWord[];
   note: string;
+  chunks?: string[];
+  listening?: { quote: string; tip: string };
+  expression?: { quote: string; tip: string };
+}
+
+export interface GuideSource {
+  index: number;
+  example: string;
+  start?: number;
+  end?: number;
+}
+
+export interface GuideCheck extends GuideSource {
+  focus: "main" | "cause" | "detail" | "contrast" | "sequence" | "cloze" | "recall";
+  quote?: string;
+  question?: string;
+  answer?: string;
 }
 
 export interface VideoOverview {
+  guideVersion?: number;
+  sentenceCount?: number;
+  metrics?: { wpm: number; words_per_sentence: number; rare_ratio?: number; from_audio?: boolean };
+  checks?: GuideCheck[];
   summary: string;
   topics?: string[];
-  key_vocabulary?: { word: string; meaning: string; example?: string }[];
+  key_vocabulary?: (Partial<GuideSource> & { word: string; meaning: string })[];
   difficulty?: { cefr?: string; jlpt?: string; reason?: string };
   listening_tips?: string[];
 }
@@ -300,7 +323,7 @@ export interface VideoOverview {
 export interface VideoInsights {
   transcriptVersion?: string;
   // generating: the first viewer started it and it fills in batch by batch, so poll again
-  status: "ready" | "generating" | "failed" | "unavailable";
+  status: "idle" | "ready" | "generating" | "failed" | "unavailable";
   access?: {
     full: boolean;
     overview: { allowed: boolean; used: number; limit: number };
@@ -312,7 +335,7 @@ export interface VideoInsights {
   sentences?: (SentenceInsight | null)[];
   language?: string;
   // The language the explanations are written in
-  outputLanguage?: "zh" | "en";
+  outputLanguage?: "zh" | "en" | "ja" | "ko";
 }
 
 // A plan the user can buy, from GET /payment/zpay/products
@@ -475,9 +498,29 @@ export interface GlossaryEntry {
   ipa?: string;
   reading?: string;
   meaning: string;
+  contrast?: string;
+  collocation?: string;
+}
+
+export interface WordSource extends GuideSource, Partial<GlossaryEntry> {
+  word: string;
+  title: string;
+  channelId: string;
+  videoId: string;
+  transcriptVersion: string;
+  saved: boolean;
+  typed?: string;
+}
+
+export interface NotebookContext {
+  channelId: string;
+  videoId: string;
+  transcriptVersion: string;
+  items: { word: string; index: number; typed?: string }[];
 }
 
 export interface WordGlossary {
+  contexts?: Record<string, WordSource[]>;
   access: { full: boolean; wordLimit: number };
   entries: Record<string, GlossaryEntry>;
   locked: string[];
@@ -492,6 +535,8 @@ export interface AiQuota {
 }
 
 export interface DictationSummary {
+  cached?: boolean;
+  coaching?: { index: number; note: string }[];
   summary: string;
   tips: string[];
   encouragement: string;
@@ -515,6 +560,7 @@ export interface SemanticResult {
 }
 
 export interface SemanticAnswer {
+  pairedScore?: number | null;
   index: number;
   retelling: string;
   attempts: number;
@@ -533,6 +579,7 @@ export interface SemanticSummaryContent {
 }
 
 export interface SemanticSession {
+  seen?: number[];
   transcriptVersion?: string;
   answers: SemanticAnswer[];
   // scored: how many scored sentences it was written from
@@ -547,6 +594,7 @@ export interface SemanticSession {
 }
 
 export interface RecommendedVideo {
+  focus?: string;
   video_id: string;
   title: string;
   link: string;

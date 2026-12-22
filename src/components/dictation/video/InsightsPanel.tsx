@@ -1,3 +1,4 @@
+import StudyGuide from "./StudyGuide";
 import React, { useEffect, useRef, useState } from "react";
 import { Button, Tag, message } from "antd";
 import { CloseOutlined, CrownOutlined, LoadingOutlined, LockOutlined, RobotOutlined } from "@ant-design/icons";
@@ -13,6 +14,9 @@ interface InsightsPanelProps {
   channelId: string;
   videoId: string;
   insights: VideoInsights | null;
+  answered?: number[];
+  onGenerate?: () => void;
+  onPlaySentence?: (index: number) => void;
   onChange: (insights: VideoInsights) => void;
   // Where the button sits; by default over the video's top-left corner
   className?: string;
@@ -80,6 +84,9 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
   videoId,
   insights,
   onChange,
+  answered = [],
+  onGenerate,
+  onPlaySentence,
   className = "absolute top-2 left-2 z-40 max-w-[calc(100%-1rem)]",
 }) => {
   const { t } = useTranslation();
@@ -110,68 +117,59 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
     };
   }, [open]);
 
-  if (!insights?.access) return null;
+  const trial = insights?.access?.overview;
+  const exhausted = !!trial && !trial.allowed && trial.used >= trial.limit;
+  const waiting = insights?.status === "idle" || insights?.status === "generating";
+  useEffect(() => {
+    if (open && waiting && !exhausted) onGenerate?.();
+  }, [open, waiting, exhausted, onGenerate]);
+
+  if (!insights) return null;
   const { access, overview } = insights;
 
   const unlockOverview = async () => {
     setUnlocking(true);
     try {
       const response = await api.unlockVideoOverview(channelId, videoId);
-      onChange(response.data);
-    } catch (error: any) {
-      if (error.response?.status === 403 && error.response.data?.access) {
-        onChange(error.response.data);
+      if (response.data?.access) onChange(response.data);
+      else message.error(t("guideError"));
+    } catch (error) {
+      const response = (error as { response?: { status: number; data: VideoInsights } }).response;
+      if (response?.status === 403 && response.data?.access) {
+        onChange(response.data);
+      } else {
+        message.error(t("guideError"));
       }
     } finally {
       setUnlocking(false);
     }
   };
 
-  const item = {
-    hidden: { opacity: 0, y: reduceMotion ? 0 : 8 },
-    show: { opacity: 1, y: 0 },
-  };
-
-  const body = overview ? (
-    <motion.div className="space-y-2" initial="hidden" animate="show" transition={{ staggerChildren: 0.05, delayChildren: 0.1 }}>
-      <motion.p variants={item} className="leading-relaxed">
-        {overview.summary}
-      </motion.p>
-      {overview.difficulty && (
-        <motion.p variants={item} className="text-gray-600 dark:text-gray-400">
-          <Tag color="purple">{overview.difficulty.cefr || overview.difficulty.jlpt}</Tag>
-          {overview.difficulty.reason}
-        </motion.p>
-      )}
-      {overview.key_vocabulary?.map((v) => (
-        <motion.div key={v.word} variants={item} className="rounded-lg bg-purple-100/70 dark:bg-purple-900/40 px-2.5 py-1.5">
-          <span className="font-semibold text-purple-800 dark:text-purple-200">{v.word}</span>
-          <span className="ml-1.5">{v.meaning}</span>
-        </motion.div>
-      ))}
-      {!!overview.listening_tips?.length && (
-        <motion.div variants={item}>
-          <p className="font-medium text-purple-700 dark:text-purple-300">{t("aiListeningTips")}</p>
-          <ul className="list-disc pl-5 space-y-1">
-            {overview.listening_tips.map((tip) => (
-              <li key={tip}>{tip}</li>
-            ))}
-          </ul>
-        </motion.div>
-      )}
-    </motion.div>
-  ) : access.overview.allowed ? (
-    insights.status === "generating" && (
-      <p className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-        <LoadingOutlined className="text-purple-500" />
-        {t("aiGenerating")}
-      </p>
-    )
+  const body = waiting && !exhausted && !overview ? (
+    <p role="status" className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+      <LoadingOutlined className="text-purple-500" />
+      {t("guideGenerating")}
+    </p>
+  ) : insights.status === "failed" || !access ? (
+    <div role="alert" className="space-y-2">
+      <p>{t("guideError")}</p>
+      <Button size="small" onClick={onGenerate}>{t("guideRetry")}</Button>
+    </div>
+  ) : overview ? (
+    <StudyGuide
+      key={JSON.stringify([channelId, videoId, insights.transcriptVersion, explanationLanguage])}
+      overview={overview}
+      answered={answered}
+      onPlay={onPlaySentence && ((index) => {
+        setOpen(false);
+        onPlaySentence(index);
+      })}
+    />
   ) : (
     <div className="space-y-3">
       <p className="leading-relaxed text-gray-600 dark:text-gray-400">
         {access.overview.used < access.overview.limit
-          ? t("aiOverviewTrialHint", { limit: access.overview.limit })
+          ? t("guideTrial", { limit: access.overview.limit })
           : t("aiOverviewTrialUsed", { limit: access.overview.limit })}
       </p>
       <div className="flex items-center justify-between gap-3">
@@ -219,7 +217,7 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
       >
         <RobotOutlined />
         {t("aiInsights")}
-        {!access.full && (
+        {access && !access.full && (
           <span className="text-[10px] px-1.5 rounded-full bg-purple-100 dark:bg-purple-800/70">{t("aiTrial")}</span>
         )}
       </motion.button>
@@ -241,7 +239,7 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
                 <span className="font-semibold text-purple-700 dark:text-purple-300">
                   <RobotOutlined className="mr-1" />
                   {t("aiOverview")}
-                  {!access.full && (
+                  {access && !access.full && (
                     <Tag color="purple" className="ml-2">
                       {t("aiTrial")}
                     </Tag>

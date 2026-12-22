@@ -1,17 +1,11 @@
-// What a finished (or stopped) dictation says about the listener: each answered sentence is graded
-// (grading.ts) and its wrong words sorted into weak points. No AI involved; the AI summary is
-// written from this.
-
-import { gradeAnswer, type Grade, type GradedToken } from "./grading.ts";
+// Diagnose differences in the submitted text. Listening, memory and spelling can all produce
+// the same difference, so no category claims to know the learner's cause.
+import { gradeAnswer, type Grade, type GradeEdit, type GradedToken } from "./grading.ts";
+import { numericWord } from "./englishNumbers.ts";
 
 export type WeakPointKey =
-  | "functionWords"
-  | "wordEndings"
-  | "contractions"
-  | "numbers"
-  | "nearMisses"
-  | "longWords"
-  | "fastSentences";
+  | "functionWords" | "wordEndings" | "contractions" | "numbers" | "nearMisses" | "longWords" | "fastSentences"
+  | "direction" | "negation" | "degree" | "relations" | "time" | "entities";
 
 export interface SentenceAttempt {
   transcript: string;
@@ -24,108 +18,206 @@ export interface WrongSentence {
   index: number;
   correct: string;
   typed: string;
-  // 0–100
   score: number;
+  keys: WeakPointKey[];
+  impact: boolean;
 }
 
 export interface DictationAnalysis {
   answered: number;
-  // 0–100, over the answered sentences' units (words; CJK characters)
   accuracy: number;
-  // Only the weak points that came up, most frequent first; missed: how many of count were left out
+  // Counts of individual differences for the answer review. 'fastSentences' is counted per sentence.
   weakPoints: { key: WeakPointKey; count: number; missed: number; examples: string[] }[];
-  // Wrong words across the attempt: left out, and written but wrong
+  // Sentence counts. Each sentence contributes at most once per skill, including correct answers.
+  skills: Record<string, { total: number; errors: number }>;
   leftOut: number;
   writtenWrong: number;
-  // Lowest score first
   wrong: WrongSentence[];
 }
 
-// Small English words that carry grammar rather than meaning: the ones listeners drop
-const FUNCTION_WORDS = new Set(
-  (
-    "a an the to of in on at for from with by as into onto about than and or but so if " +
-    "is am are was were be been being do does did have has had will would can could shall should may might must " +
-    "it its he him his she her they them their we us our you your i me my this that these those there"
-  ).split(" ")
-);
-const NUMBER_WORDS = new Set(
-  (
-    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen " +
-    "seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million " +
-    "billion first second third fourth fifth sixth seventh eighth ninth tenth half"
-  ).split(" ")
-);
-const ENDING = /(?:ies|es|s|ed|d|ing|'s)$/;
-// Faster than this (words per minute) a sentence counts as fast speech
-const FAST_WPM = 180;
-// Below this score (0–100) an answered sentence counts as wrong
-const WRONG_BELOW = 100;
-const MAX_EXAMPLES = 3;
-
-const clean = (word: string) =>
-  word
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[’‘`´ʼ]/g, "'")
-    .replace(/[^\p{L}\p{N}\p{M}'-]/gu, "")
-    .replace(/^['-]+|['-]+$/g, "");
-
-const stem = (word: string) => word.replace(ENDING, "");
-
-const isLatin = (word: string) => /^[a-z][a-z'-]*$/.test(word);
-
-// The category of one wrong transcript word; typed is the near word the user wrote for it, if any
-const categorize = (word: string, status: GradedToken["status"], typed?: string): WeakPointKey | null => {
-  if (/\d/.test(word) || NUMBER_WORDS.has(word)) return "numbers";
-  if (!isLatin(word)) return status === "near" ? "nearMisses" : null;
-  if (word.includes("'")) return "contractions";
-  if (FUNCTION_WORDS.has(word)) return "functionWords";
-  if (status === "near" && typed && typed !== word && stem(typed) === stem(word)) return "wordEndings";
-  if (status === "near") return "nearMisses";
-  if (word.replace(/['-]/g, "").length >= 8) return "longWords";
-  return null;
-};
-
-// One answered sentence's wrong words in sentence order: each with its weak point (null when it fits
-// none), whether it was left out (or written wrong) and what was written for it; and whether the
-// sentence was fast speech the user mostly missed
-const wrongWords = (grade: Grade, sentence: SentenceAttempt) => {
-  const words: { key: WeakPointKey | null; word: string; missed: boolean; typed?: string }[] = [];
-  // Near words pair up in order between the transcript and the answer
-  const nearTyped = grade.originalInputResult.filter((t) => t.status === "near").map((t) => clean(t.word));
-  let nearIndex = 0;
-  for (const token of grade.transcriptResult) {
-    if (token.isCorrect) continue;
-    const word = clean(token.word);
-    if (!word) continue;
-    const typedWord = token.status === "near" ? nearTyped[nearIndex++] : undefined;
-    words.push({ key: categorize(word, token.status, typedWord), word, missed: token.status !== "near", typed: typedWord });
-  }
-  const size = sentence.transcript.split(/\s+/).filter(Boolean).length;
-  const seconds = sentence.end - sentence.start;
-  const fast = seconds > 0 && (size / seconds) * 60 >= FAST_WPM && grade.completionPercentage < 80;
-  return { words, fast };
-};
-
 export interface SentenceDiagnosis {
-  // 0–100
   score: number;
-  // The wrong words in sentence order: left out, or written as typed; key is the weak point it shows
-  words: { word: string; key: WeakPointKey | null; missed: boolean; typed?: string }[];
-  // Spoken fast, and mostly missed
+  words: {
+    word: string;
+    typed?: string;
+    kind: GradeEdit["kind"];
+    key: WeakPointKey | null;
+    missed: boolean;
+    impact: boolean;
+  }[];
   fast: boolean;
 }
 
-// What one answered sentence says about the listener, with the whole-video summary's weak points;
-// null when nothing was typed
+const FUNCTION_WORDS = new Set((
+  "a an the to of in on at for from with by as into onto about than and or but so if " +
+  "is am are was were be been being do does did have has had will would can could shall should may might must " +
+  "it its he him his she her they them their we us our you your i me my this that these those there"
+).split(" "));
+const ENDING = /(?:ies|es|s|ed|ing)$/;
+const CONTRACTION = /(?:n't|'re|'ve|'ll|'m|'d|'s)$/;
+const ROLE_WORDS = new Set("i me my we us our they them their you your he him his she her it its".split(" "));
+const MODALS = new Set("may might must could should would can will shall".split(" "));
+const FAST_WPM = 180;
+const MAX_EXAMPLES = 3;
+
+const clean = (word: string) => word.normalize("NFKC").toLowerCase().replace(/[’‘`´ʼ]/g, "'")
+  .replace(/^[^\p{L}\p{N}$€£¥%+−-]+|[^\p{L}\p{N}\p{M}%°]+$/gu, "");
+const latin = (word: string) => /^[a-z][a-z'-]*$/.test(word);
+
+// These cues mark a possible change in meaning, never a judgement of comprehension.
+// Keep the sets deliberately small. Common modals, pronouns and prepositions are too
+// ambiguous to flag as a serious change merely because one is absent.
+const CUES: [WeakPointKey, Set<string>][] = [
+  ["negation", new Set("no not never neither nor none nobody nothing nowhere cannot without hardly rarely".split(" "))],
+  ["time", new Set((
+    "monday tuesday wednesday thursday friday saturday sunday january february march april june july august " +
+    "september october november december yesterday today tomorrow tonight noon midnight morning afternoon evening " +
+    "weekend weekly monthly annually early late earlier later soon now then already"
+  ).split(" "))],
+  ["direction", new Set((
+    "up down north south east west above below rise rises rose risen rising fall falls fell fallen falling " +
+    "increase increased increases increasing decrease decreased decreases decreasing gain gained lose lost " +
+    "accept accepted reject rejected approve approved deny denied allow allowed forbid forbidden win won " +
+    "higher lower more less fewer ahead behind"
+  ).split(" "))],
+  ["degree", new Set((
+    "only all every always almost nearly completely exactly approximately entirely most least many few several " +
+    "some much enough extremely probably certainly possibly definitely barely"
+  ).split(" "))],
+  ["relations", new Set((
+    "because therefore although though despite however unless until before after while whereas instead except " +
+    "otherwise either whether since during between"
+  ).split(" "))],
+];
+const EAST_ASIAN_CUES: [WeakPointKey, RegExp][] = [
+  ["negation", /ない|なかった|ません|ずに|なくて|不是|没有|沒有|从未|從未|[不没沒無无未别別]|않|없|못|아니/gu],
+  ["time", /[昨今明前后後翌]天|[昨今明翌]日|明後日|午前|午後|先週|来週|明年|去年|[年月時时秒]|어제|오늘|내일|오전|오후/gu],
+  ["numbers", /[〇零一二两兩三四五六七八九十百千万萬億亿兆半]+|[0-9]+/gu],
+  ["direction", /増加|增加|減少|减少|上昇|上升|下降|下落|増え|減っ|증가|감소|상승|하락/gu],
+  ["degree", /只有|仅仅|僅僅|非常|大約|大约|ほとんど|だけ|すべて|少し|모두|거의|매우/gu],
+  ["relations", /但是|因为|因為|所以|如果|除非|然而|之前|之后|之後|しかし|だから|けれど|ながら|하지만|그래서|때문/gu],
+];
+
+function meaningCues(tokens: GradedToken[]) {
+  const tags = new Map<number, WeakPointKey>();
+  tokens.forEach(({ word }, i) => {
+    const form = clean(word);
+    if (numericWord(form) || /[%$£€¥°]/.test(form) || form.split("-").some((part) => numericWord(part))) {
+      tags.set(i, "numbers");
+    } else if (form === "안") tags.set(i, "negation");
+    else if (form === "may" && word.startsWith("May") && (i > 0 || /\d/.test(tokens[i + 1]?.word ?? ""))) tags.set(i, "time");
+    else if (form.includes("n't")) tags.set(i, "negation");
+    else {
+      const cue = CUES.find(([, words]) => words.has(form));
+      if (cue) tags.set(i, cue[0]);
+      else if (i > 0 && !FUNCTION_WORDS.has(form) && !CONTRACTION.test(form) && /^[A-Z][A-Za-z]+$/.test(word.replace(/[.,!?]$/, ""))) {
+        tags.set(i, "entities");
+      }
+    }
+  });
+  // CJK display tokens are single characters, so inspect spans for multi-character cues.
+  const text = tokens.map((token) => token.word).join("");
+  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)) {
+    const offsets = tokens.flatMap(({ word }, i) => Array<number>(word.length).fill(i));
+    for (const [key, pattern] of EAST_ASIAN_CUES) {
+      for (const match of text.matchAll(pattern)) {
+        const start = match.index!;
+        for (let i = start; i < start + match[0].length; i++) tags.set(offsets[i], key);
+      }
+    }
+  }
+  return tags;
+}
+
+function sameStem(a: string, b: string): boolean {
+  if (a === b || !latin(a) || !latin(b)) return false;
+  const [long, short] = a.length > b.length ? [a, b] : [b, a];
+  return short.length >= 2 && (
+    long.replace(ENDING, "") === short ||
+    long.replace(/(?:d|s)$/, "") === short ||
+    long.replace(/ies$/, "y") === short ||
+    long.replace(/ing$/, "e") === short ||
+    long.replace(/([a-z])\1(?:ing|ed)$/, "$1") === short
+  );
+}
+
+function category(word: string, typed: string | undefined, kind: GradeEdit["kind"]): WeakPointKey | null {
+  if (!latin(word)) return null;
+  if (CONTRACTION.test(word)) return "contractions";
+  if (FUNCTION_WORDS.has(word)) return "functionWords";
+  if (typed && sameStem(word, typed)) return "wordEndings";
+  if (kind === "near") return "nearMisses";
+  return word.replace(/['-]/g, "").length >= 8 ? "longWords" : null;
+}
+
+function fastSpeech(sentence: SentenceAttempt) {
+  const seconds = sentence.end - sentence.start;
+  const size = sentence.transcript.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)?.length ?? 0;
+  return seconds >= 0.5 && size >= 4 && (size / seconds) * 60 >= FAST_WPM;
+}
+
+function inspect(sentence: SentenceAttempt, grade: Grade, answered: boolean) {
+  const reference = meaningCues(grade.transcriptResult);
+  const response = meaningCues(grade.originalInputResult);
+  const opportunities = new Set<WeakPointKey>(reference.values());
+  grade.transcriptResult.forEach(({ word }) => {
+    const form = clean(word);
+    if (!latin(form)) return;
+    if (FUNCTION_WORDS.has(form)) opportunities.add("functionWords");
+    if (ROLE_WORDS.has(form)) opportunities.add("relations");
+    if (MODALS.has(form)) opportunities.add("degree");
+    if (CONTRACTION.test(form)) opportunities.add("contractions");
+    if (form.length >= 4) opportunities.add("nearMisses");
+    if (form.length >= 8) opportunities.add("longWords");
+    if (form.length >= 4 && ENDING.test(form) && !/(?:ss|us|is)$/.test(form)) opportunities.add("wordEndings");
+  });
+  const quick = fastSpeech(sentence);
+  if (quick) opportunities.add("fastSentences");
+  const errors = new Set<WeakPointKey>();
+  const words: SentenceDiagnosis["words"] = [];
+  const phrase = (tokens: GradedToken[], indexes: number[]) =>
+    indexes.map((index) => clean(tokens[index].word)).filter(Boolean).join(" ");
+  if (answered) {
+    for (const edit of grade.edits) {
+      const expected = phrase(grade.transcriptResult, edit.expected);
+      const typed = phrase(grade.originalInputResult, edit.actual) || undefined;
+      const word = expected || typed;
+      if (!word) continue;
+      const cues = [
+        ...edit.expected.map((index) => reference.get(index)),
+        ...edit.actual.map((index) => response.get(index)),
+      ];
+      const contrast = typed && expected !== typed && ROLE_WORDS.has(expected) && ROLE_WORDS.has(typed) ? "relations"
+        : typed && expected !== typed && MODALS.has(expected) && MODALS.has(typed) ? "degree" : null;
+      const cue = cues.find((key) => key === "negation") ?? cues.find(Boolean) ?? contrast;
+      const key = cue ?? category(word, typed, edit.kind);
+      // A number or time replaced by another can look similar on the page.
+      const kind = cue && edit.kind === "near" ? "replacement" : edit.kind;
+      words.push({ word, typed, key, kind, missed: kind === "missing", impact: !!cue });
+      if (key) errors.add(key);
+    }
+  }
+  const fast = answered && quick && grade.completionPercentage < 80;
+  if (fast) errors.add("fastSentences");
+  // Inserted cues (e.g. adding "not") also create an opportunity for the skill.
+  for (const key of errors) opportunities.add(key);
+  const score = grade.edits.length ? Math.min(99, Math.round(grade.completionPercentage)) : Math.round(grade.completionPercentage);
+  return {
+    diagnosis: { score, words, fast },
+    skills: { keys: [...opportunities], errors: [...errors], impact: words.some((word) => word.impact) },
+  };
+}
+
+// An unanswered sentence still describes potential practice material, but has no observed errors.
+export const sentenceSkills = (sentence: SentenceAttempt) => {
+  const typed = sentence.userInput?.trim();
+  return inspect(sentence, gradeAnswer(typed || "", sentence.transcript), !!typed).skills;
+};
+
 export const diagnoseSentence = (sentence: SentenceAttempt): SentenceDiagnosis | null => {
   const typed = sentence.userInput?.trim();
   if (!typed) return null;
-  const grade = gradeAnswer(typed, sentence.transcript);
-  const score = Math.round(grade.completionPercentage);
-  if (grade.completionPercentage >= WRONG_BELOW) return { score, words: [], fast: false };
-  return { score, ...wrongWords(grade, sentence) };
+  return inspect(sentence, gradeAnswer(typed, sentence.transcript), true).diagnosis;
 };
 
 export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysis => {
@@ -144,31 +236,37 @@ export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysi
   let words = 0;
   let credit = 0;
   const wrong: WrongSentence[] = [];
+  const skills: DictationAnalysis["skills"] = {};
 
   sentences.forEach((sentence, index) => {
     const typed = sentence.userInput?.trim();
     if (!typed) return;
     answered++;
     const grade = gradeAnswer(typed, sentence.transcript);
-    // Weighted as in dictationProgress, so the summary shows the accuracy of the progress bar
     const weight = Math.max(grade.units, 1);
     words += weight;
     credit += (weight * grade.completionPercentage) / 100;
-    if (grade.completionPercentage >= WRONG_BELOW) return;
+    const { diagnosis, skills: observed } = inspect(sentence, grade, true);
+    for (const key of observed.keys) {
+      const skill = (skills[key] ??= { total: 0, errors: 0 });
+      skill.total++;
+      if (observed.errors.includes(key)) skill.errors++;
+    }
+    if (grade.completionPercentage >= 100) return;
 
-    wrong.push({ index, correct: sentence.transcript, typed, score: Math.round(grade.completionPercentage) });
-    const { words: wrongOnes, fast } = wrongWords(grade, sentence);
-    wrongOnes.forEach(({ key, word, missed }) => {
+    wrong.push({ index, correct: sentence.transcript, typed, score: diagnosis.score, keys: observed.errors, impact: observed.impact });
+    diagnosis.words.forEach(({ key, word, missed }) => {
       if (missed) leftOut++;
       else writtenWrong++;
       if (key) add(key, word, missed);
     });
-    if (fast) add("fastSentences", "");
+    if (diagnosis.fast) add("fastSentences", "");
   });
 
   return {
     answered,
     accuracy: words ? Math.round((credit / words) * 100) : 0,
+    skills,
     weakPoints: [...tally.entries()]
       .map(([key, { count, missed, examples }]) => ({ key, count, missed, examples }))
       .sort((a, b) => b.count - a.count),

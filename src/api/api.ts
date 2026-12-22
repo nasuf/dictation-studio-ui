@@ -1,5 +1,9 @@
+import type { JointInput, Measurement, Clip } from "@/utils/coach";
+import type { CoachProfile } from "@/utils/pack";
+import type { SemanticSession } from "@/utils/type";
 import axios from "axios";
 import {
+  NotebookContext,
   ProgressData,
   TranscriptItem,
   UserInfo,
@@ -258,8 +262,8 @@ export const api = {
     }),
   verifyPaymentSession: (sessionId: string) =>
     axiosInstance.post(`/payment/verify-session/${sessionId}`),
-  saveMissedWords: (words: string[]) => {
-    return axiosInstance.post("/user/missed-words", { words });
+  saveMissedWords: (words: string[], context?: NotebookContext) => {
+    return axiosInstance.post("/user/missed-words", { words, context });
   },
   getMissedWords: () => axiosInstance.get("/user/missed-words"),
   deleteMissedWords: (words: string[]) =>
@@ -282,16 +286,28 @@ export const api = {
   },
 
   // AI video insights, written in the user's explanation language (stored on the account)
-  getVideoInsights: (channelId: string, videoId: string) =>
-    axiosInstance.get(`/ai/insights/${channelId}/${videoId}`),
+  getVideoInsights: (channelId: string, videoId: string, cachedOnly = false) =>
+    axiosInstance.get(`/ai/insights/${channelId}/${videoId}${cachedOnly ? "?cachedOnly=1" : ""}`),
   unlockVideoOverview: (channelId: string, videoId: string) =>
     axiosInstance.post(`/ai/insights/${channelId}/${videoId}/unlock-overview`),
+  getCoachReport: (fingerprint: string) => axiosInstance.get(`/ai/coach/reports/${fingerprint}`),
+  getCoachProfile: (days: number, language?: string, level?: number, offset = 0) =>
+    axiosInstance.get<CoachProfile>("/ai/coach/profile", { params: { days, language, level, offset } }),
+  getDrills: (minutes: number, skill?: string, language?: string, level?: number) =>
+    axiosInstance.get<{ items: Clip[] }>("/ai/coach/drills", { params: { minutes, skill, language, level } }),
+  recordPractice: (channelId: string, videoId: string, transcriptVersion: string, events: Measurement[]) =>
+    axiosInstance.post(`/ai/coach/attempts/${channelId}/${videoId}`, { transcriptVersion, events }),
+  submitJoint: (channelId: string, videoId: string, transcriptVersion: string, answers: JointInput[]) =>
+    axiosInstance.post<SemanticSession>(`/ai/semantic/${channelId}/${videoId}/joint`, { transcriptVersion, answers }),
+  retryJoint: (channelId: string, videoId: string, transcriptVersion: string) =>
+    axiosInstance.post<SemanticSession>(`/ai/semantic/${channelId}/${videoId}/joint`, { transcriptVersion, retry: true }),
   getAiAccess: () => axiosInstance.get("/ai/access"),
   // A short-lived DashScope token for one voice-input answer (counts one use)
   getVoiceToken: () => axiosInstance.post("/ai/voice-token"),
   // The voice-input quota as it stands (uses none)
   getVoiceQuota: () => axiosInstance.get("/ai/voice-quota"),
-  getWordGlossary: (words: string[]) => axiosInstance.post("/ai/glossary", { words }),
+  getWordGlossary: (words: string[], includeContexts = false) =>
+    axiosInstance.post("/ai/glossary", { words, includeContexts }),
   // The AI-written review of one attempt, in the explanation language (counts one use)
   getDictationSummary: (
     channelId: string,
@@ -303,19 +319,24 @@ export const api = {
       weakPointsLeftOut: Record<string, number>;
       leftOut: number;
       writtenWrong: number;
+      answerId?: string;
+      automatic?: boolean;
+      background?: boolean;
+      answered?: number;
+      transcriptVersion?: string;
     }
   ) => axiosInstance.post(`/ai/dictation-summary/${channelId}/${videoId}`, body),
   getDictationSummaryQuota: () => axiosInstance.get("/ai/dictation-summary-quota"),
   // Semantic dictation: retellings scored by meaning, five at a time, and the overall summary
-  getSemanticSession: (channelId: string, videoId: string) =>
-    axiosInstance.get(`/ai/semantic/${channelId}/${videoId}`),
+  getSemanticSession: (channelId: string, videoId: string, joint = false) =>
+    axiosInstance.get<SemanticSession>(`/ai/semantic/${channelId}/${videoId}`, { params: joint ? { joint: 1 } : {} }),
   saveSemanticAnswer: (channelId: string, videoId: string, index: number, retelling: string, transcriptVersion?: string) =>
     axiosInstance.post(`/ai/semantic/${channelId}/${videoId}/answers`, { index, retelling, transcriptVersion }),
   requestSemanticSummary: (channelId: string, videoId: string) =>
     axiosInstance.post(`/ai/semantic/${channelId}/${videoId}/summary`),
   // Videos to dictate next: easier, same and harder (or similar when the video isn't graded)
-  getVideoRecommendations: (channelId: string, videoId: string) =>
-    axiosInstance.get(`/service/recommendations/${channelId}/${videoId}`),
+  getVideoRecommendations: (channelId: string, videoId: string, skill?: string) =>
+    axiosInstance.get(`/service/recommendations/${channelId}/${videoId}`, { params: { skill } }),
 
   // ZPAY payment APIs
   createZPayOrder: (plan: string, duration: number, payType: string) =>

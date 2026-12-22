@@ -1,0 +1,77 @@
+import { gradeAnswer } from "./grading.ts";
+import { sentenceSkills, type DictationAnalysis, type SentenceAttempt, type WrongSentence } from "./weakPoints.ts";
+
+export interface Clip extends SentenceAttempt {
+  videoId: string;
+  channelId: string;
+  transcriptVersion: string;
+  title: string;
+  index: number;
+  fresh?: boolean;
+  skill?: string;
+}
+
+function measurementId() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  // A local-network preview on an older browser can lack randomUUID.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export const coachEvent = (index: number, sentence: SentenceAttempt, review: boolean) => {
+  const grade = gradeAnswer(sentence.userInput ?? "", sentence.transcript);
+  return {
+    id: measurementId(),
+    index,
+    score: Math.min(grade.edits.length ? 99 : 100, Math.round(grade.completionPercentage)),
+    units: Math.max(1, grade.units),
+    review,
+    ...sentenceSkills(sentence),
+  };
+};
+
+export type Measurement = ReturnType<typeof coachEvent>;
+export type JointInput = { index: number; retelling: string; measurement: Measurement };
+
+// Compare rates with a small sample discount. A frequent, mostly correct category should not
+// displace an error changing the claim, even in a sentence with a high word-match score.
+export function priorities(analysis: DictationAnalysis) {
+  const important = new Set(analysis.wrong.filter(row => row.impact).flatMap(row => row.keys));
+  const weight = ([key, s]: [string, {total: number; errors: number}]) =>
+    (important.has(key as WrongSentence["keys"][number]) ? 1 : 0) + s.errors / (s.total + 2);
+  return Object.entries(analysis.skills).filter(([, s]) => s.errors > 0)
+    .sort((a, b) => weight(b) - weight(a) || b[1].errors - a[1].errors);
+}
+
+export function focusRows(analysis: DictationAnalysis): WrongSentence[] {
+  const chosen = new Set<WrongSentence>();
+  const rows = [...analysis.wrong].sort((a, b) => Number(b.impact) - Number(a.impact) || a.score - b.score);
+  // Cover more than one skill, then fill remaining slots by meaning change and score.
+  for (const [key] of priorities(analysis)) {
+    const example = rows.find(row => row.keys.some(k => k === key));
+    if (example) chosen.add(example);
+  }
+  rows.forEach(row => chosen.add(row));
+  return [...chosen].sort((a,b) => Number(b.impact) - Number(a.impact));
+}
+
+export function reportData(analysis: DictationAnalysis, rows: SentenceAttempt[], transcriptVersion?: string) {
+  const wrong = focusRows(analysis);
+  const wrongIds = new Set(wrong.map(w => w.index));
+  const correctIndexes = rows.flatMap((s, i) => s.userInput?.trim() && !wrongIds.has(i) ? [i] : []);
+  return {
+    transcriptVersion, answered: analysis.answered, accuracy: analysis.accuracy, skills: analysis.skills,
+    correctIndexes: correctIndexes.length > 2 ? [correctIndexes[0], correctIndexes[correctIndexes.length - 1]] : correctIndexes,
+    wrong: wrong.slice(0, 12).map(({ index, typed, correct, impact }) => ({ index, typed, correct, impact })),
+    weakPoints: Object.fromEntries(analysis.weakPoints.map(w => [w.key, w.count])),
+    weakPointsLeftOut: Object.fromEntries(analysis.weakPoints.map(w => [w.key, w.missed])),
+    leftOut: analysis.leftOut, writtenWrong: analysis.writtenWrong,
+  };
+}
+
+export async function answerId(answers: SentenceAttempt[]): Promise<string> {
+  if (!crypto.subtle) return ""; // The server also fingerprints the bounded evidence.
+  const payload = JSON.stringify(answers.map(s => s.userInput?.trim() || ""));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}

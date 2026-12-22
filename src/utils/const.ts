@@ -23,16 +23,29 @@ export const EMAIL_VERIFIED_KEY = "emailVerified";
 // An invite code from an invite link (?ref=CODE), kept until a login applies it
 export const INVITE_CODE_KEY = "ds_invite_code";
 
-// Every membership card lists the same rows in the same order, so the plans compare line by line
-const MEMBERSHIP_FEATURES = [
-  "unlimitedDictations",
-  "unlimitedRedictations",
+// Identical AI benefits for both membership offers and the add-on for existing lifetime members.
+export const AI_PACK_FEATURES = [
   "planAiOverviewAll",
   "planAiSentenceAll",
+  "planGlossaryFull",
+  "planSemanticFull",
+  "planCombinedFull",
   "planSummaryFull",
   "planVoiceFull",
+  "planProfileFull",
 ];
-const AI_PACK_FEATURES = ["planAiOverviewAll", "planAiSentenceAll", "planSummaryFull", "planVoiceFull"];
+export const AI_TRIAL_FEATURES = [
+  "planAiOverviewTrial",
+  "planAiSentenceTrial",
+  "planGlossaryTrial",
+  "planSemanticTrial",
+  "planCombinedTrial",
+  "planSummaryTrial",
+  "planVoiceTrial",
+  "planReportsTrial",
+];
+
+const MEMBERSHIP_FEATURES = ["unlimitedDictations", "unlimitedRedictations", ...AI_PACK_FEATURES];
 
 // The Free plan card; paid plans and prices come from GET /payment/zpay/products
 export const FREE_PLAN_CARD = {
@@ -43,10 +56,7 @@ export const FREE_PLAN_CARD = {
   features: [
     "planDictationFree",
     "unlimitedRedictations",
-    "planAiOverviewTrial",
-    "planAiSentenceTrial",
-    "planSummaryTrial",
-    "planVoiceTrial",
+    ...AI_TRIAL_FEATURES,
   ].map((feature) => ({ feature, included: true })),
 };
 
@@ -59,10 +69,7 @@ export const PRODUCT_CARDS: Record<string, { title: string; duration: string; fe
     features: [
       "unlimitedDictationsForever",
       "unlimitedRedictations",
-      "planAiOverviewAll",
-      "planAiSentenceAll",
-      "planSummaryFull",
-      "planVoiceFull",
+      ...AI_PACK_FEATURES,
       "planNoRenewal",
     ],
   },

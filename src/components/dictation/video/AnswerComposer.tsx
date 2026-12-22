@@ -357,7 +357,7 @@ const AnswerComposer: React.FC<Props> = ({
                   })}
                 </span>
               </Tooltip>
-              {(quotaLow || quotaUsedUp) && <UpgradeLink label={t("upgradeShort")} />}
+              {voice.quota.period === "day" && (quotaLow || quotaUsedUp) && <UpgradeLink label={t("upgradeShort")} />}
             </span>
           )}
 

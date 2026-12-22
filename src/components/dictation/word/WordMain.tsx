@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect, useCallback } from "react";
-import { InputRef, Layout, Empty } from "antd";
+import { useState, useMemo, useEffect, useCallback } from "react";
+import { Layout, Empty } from "antd";
 import { SoundOutlined, DeleteOutlined, LockOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useExplanationLanguage } from "@/hooks/useExplanationLanguage";
@@ -9,7 +9,9 @@ import { ScrollableContainer } from "@/components/dictation/video/Widget";
 import { LANGUAGES } from "@/utils/const";
 import { api } from "@/api/api";
 import { WordGlossary } from "@/utils/type";
+import { ownEntries } from "@/utils/studyGuide";
 import { useNavigate } from "react-router-dom";
+import WordExamples from "./WordExamples";
 
 const { Content } = Layout;
 
@@ -39,9 +41,7 @@ export const Word: React.FC<WordProps> = ({
 
   // 从Redux获取用户信息和结构化的missed_words数据
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
-  const missedWords = useSelector(
-    (state: RootState) => state.user.userInfo?.missed_words || {}
-  );
+  const missedWords = userInfo?.missed_words;
 
   // 获取当前选择的语言
   const selectedLanguage = useSelector(
@@ -49,43 +49,33 @@ export const Word: React.FC<WordProps> = ({
       LANGUAGE_MAPPING[state.navigation.selectedLanguage] || "all"
   );
 
-  // 创建扁平化的单词列表用于展示
-  const [allWords, setAllWords] = useState<string[]>([]);
+  const allWords = useMemo(
+    () => [...new Set(Object.values(missedWords ?? {}).flat().filter((word) => typeof word === "string" && word))],
+    [missedWords]
+  );
 
-  // 当Redux数据变化时更新本地状态
-  useEffect(() => {
-    try {
-      // 提取所有单词，创建扁平化的列表
-      // 如果missedWords结构不正确，使用安全的方式处理
-      const values = Object.values(missedWords);
-      const flattenedWords = Array.isArray(values) ? values.flat() : [];
-      setAllWords(flattenedWords);
-    } catch (error) {
-      console.error("Error processing missed words:", error);
-      setAllWords([]);
-    }
-  }, [missedWords]);
-
-  // Meanings from the AI sentence analysis of the videos; words never analyzed have none
-  const [glossary, setGlossary] = useState<WordGlossary | null>(null);
+  // A response may contain personal answers. Scope it to both the account and its exact request.
+  const request = useMemo(() => ({ email: userInfo?.email, explanationLanguage, allWords }),
+    [userInfo?.email, explanationLanguage, allWords]);
+  const [result, setResult] = useState<{ request: typeof request; data?: WordGlossary }>();
+  const glossary = result?.request === request ? result.data : undefined;
   const navigate = useNavigate();
-
   useEffect(() => {
-    if (!userInfo || allWords.length === 0) {
-      setGlossary(null);
+    if (!request.email || request.allWords.length === 0) {
+      setResult(undefined);
       return;
     }
     let cancelled = false;
-    api
-      .getWordGlossary(allWords)
-      .then((response) => !cancelled && setGlossary(response.data))
-      .catch((error) => console.error("Error loading word meanings:", error));
-    return () => {
-      cancelled = true;
-    };
-  }, [allWords, userInfo, explanationLanguage]);
+    api.getWordGlossary(request.allWords, true).then(({ data }) => {
+      if (!cancelled) {
+        setResult({ request, data: { ...data, entries: ownEntries(data.entries), contexts: ownEntries(data.contexts) } });
+      }
+    }).catch(() => {
+      if (!cancelled) setResult({ request });
+    });
+    return () => { cancelled = true; };
+  }, [request]);
 
-  const userInputRef = useRef<InputRef>(null);
   const [wordsToDelete, setWordsToDelete] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -101,7 +91,7 @@ export const Word: React.FC<WordProps> = ({
     }
 
     // 如果选择了特定语言，返回该语言的单词
-    if (missedWords[selectedLanguage]) {
+    if (missedWords?.[selectedLanguage]) {
       return missedWords[selectedLanguage];
     }
 
@@ -109,19 +99,15 @@ export const Word: React.FC<WordProps> = ({
     return [];
   }, [allWords, missedWords, selectedLanguage]);
 
-  useEffect(() => {
-    if (userInputRef.current) {
-      userInputRef.current.focus();
-    }
-  }, []);
-
-  const speakWord = useCallback((word: string) => {
+  const speakWord = useCallback((word: string, japanese: boolean) => {
     if ("speechSynthesis" in window) {
       const utterance = new SpeechSynthesisUtterance(word);
 
       // Determine language for speech synthesis
       const charCode = word.charCodeAt(0);
-      if (charCode >= 0x4e00 && charCode <= 0x9fff) {
+      if (japanese) {
+        utterance.lang = "ja-JP";
+      } else if (charCode >= 0x4e00 && charCode <= 0x9fff) {
         utterance.lang = "zh-CN"; // Chinese
       } else if (
         (charCode >= 0x3040 && charCode <= 0x309f) ||
@@ -131,13 +117,11 @@ export const Word: React.FC<WordProps> = ({
       } else if (charCode >= 0xac00 && charCode <= 0xd7a3) {
         utterance.lang = "ko-KR"; // Korean
       } else {
-        ``;
         utterance.lang = "en-US"; // Default to English
       }
 
       utterance.rate = 1.0;
       speechSynthesis.speak(utterance);
-      console.log("Speaking word:", word);
     } else {
       console.log("Text-to-speech not supported.");
     }
@@ -155,7 +139,7 @@ export const Word: React.FC<WordProps> = ({
     onEditingChange(newWordsToDelete.size > 0);
   };
 
-  const PreviewMode = () => {
+  const renderPreview = () => {
     const filteredWords = getFilteredWords();
 
     return (
@@ -176,13 +160,16 @@ export const Word: React.FC<WordProps> = ({
             </div>
           )}
 
+          {result?.request === request && !result.data && (
+            <p role="alert" className="mb-3 text-sm text-amber-700 dark:text-amber-300">{t("guideGlossaryError")}</p>
+          )}
           {filteredWords.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {filteredWords.map((word, index) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+              {filteredWords.map((word) => (
                 <div
-                  key={index}
+                  key={word}
                   className="group relative bg-white dark:bg-gray-800 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 p-4 cursor-pointer"
-                  onClick={() => speakWord(word)}
+                  onClick={() => speakWord(word, !!missedWords?.ja?.includes(word))}
                 >
                   <div className="flex items-center justify-between">
                     <span
@@ -220,7 +207,12 @@ export const Word: React.FC<WordProps> = ({
                           {glossary.entries[word].pos}
                         </span>
                       )}
+                      {!glossary.contexts?.[word]?.some((source) => source.saved) && (
+                        <span className="mr-1.5 text-xs text-amber-700 dark:text-amber-300">{t("guideReference")}</span>
+                      )}
                       {glossary.entries[word].meaning}
+                      {glossary.entries[word].collocation && <p className="mt-1 text-xs font-medium">{glossary.entries[word].collocation}</p>}
+                      {glossary.entries[word].contrast && <p className="mt-1 text-xs">{glossary.entries[word].contrast}</p>}
                     </div>
                   ) : (
                     glossary?.locked.includes(word) && (
@@ -230,6 +222,7 @@ export const Word: React.FC<WordProps> = ({
                       </div>
                     )
                   )}
+                  {!!glossary?.contexts?.[word]?.length && <WordExamples sources={glossary.contexts[word]} />}
                 </div>
               ))}
             </div>
@@ -252,7 +245,7 @@ export const Word: React.FC<WordProps> = ({
     <Layout className="h-full bg-transparent">
       {allWords.length > 0 ? (
         <Content className="overflow-hidden bg-transparent bg-gradient-to-br from-gray-200 via-gray-100 to-white dark:bg-gradient-to-br dark:from-gray-900 dark:via-gray-800 dark:to-gray-700">
-          {<PreviewMode />}
+          {renderPreview()}
         </Content>
       ) : (
         <div className="flex justify-center items-center h-full w-full">

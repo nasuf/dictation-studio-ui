@@ -92,3 +92,59 @@ test("dictation progress reaches 100 only when every sentence is answered", () =
   assert.equal(dictationProgress([{ transcript: "Hello", userInput: "hello" }, { transcript: "♪♪", userInput: "" }]).completion, 50);
   assert.deepEqual(dictationProgress([]), { completion: 0, accuracy: 0 });
 });
+
+test("contracted auxiliaries respect the following verb and do not merge distinct full forms", () => {
+  for (const [a, b] of [
+    ["She’d already left.", "She had already left."],
+    ["He'd better go.", "He had better go."],
+    ["They'd love to.", "They would love to."],
+    ["She’s never been here.", "She has never been here."],
+    ["He's already gone.", "He is already gone."],
+    ["They couldn't've known.", "They could not have known."],
+    ["I'd've done that.", "I would have done that."],
+    ["The constructor is here.", "the constructor is here"],
+  ]) {
+    for (const [input, expected] of [[a, b], [b, a]]) {
+      assert.equal(gradeAnswer(input, expected).completionPercentage, 100, input);
+      assert.deepEqual(gradeAnswer(input, expected).edits, []);
+    }
+  }
+  for (const [a, b] of [
+    ["She would already left.", "She had already left."],
+    ["She'd already left.", "She would already left."],
+    ["He'd like it.", "He had like it."],
+    ["He's here.", "He has here."],
+    ["She has gone.", "She is gone."],
+  ]) assert.ok(gradeAnswer(a, b).completionPercentage < 100, a);
+});
+
+test("extra meaning never turns the adjacent correct token into an omission", () => {
+  const added = gradeAnswer("We arrived at noon last week.", "We arrived at noon.");
+  assert.ok(added.completionPercentage < 100);
+  assert.ok(added.transcriptResult.every((token) => token.isCorrect));
+  assert.deepEqual(added.edits.map((edit) => edit.kind), ["extra", "extra"]);
+  const opposite = gradeAnswer("I can't go", "I can go");
+  assert.deepEqual(opposite.edits, [{ expected: [1], actual: [1], kind: "replacement" }]);
+  assert.deepEqual(gradeAnswer("we we went", "we went").edits, []);
+});
+
+test("a different recognised number, date or opposite trend is a replacement even with similar spelling", () => {
+  for (const [a, b] of [["thirteen", "thirty"], ["13", "30"], ["Monday", "Sunday"], ["increased", "decreased"]]) {
+    const grade = gradeAnswer(a, b);
+    assert.equal(grade.completionPercentage, 0);
+    assert.equal(grade.edits[0].kind, "replacement");
+  }
+});
+
+test("ambiguous verb forms keep valid expansions but preserve possessives and explicit auxiliaries", () => {
+  for (const [a, b] of [
+    ["He'd read it.", "He would read it."],
+    ["He'd read it.", "He had read it."],
+    ["She'd put it there.", "She would put it there."],
+    ["John's a doctor.", "John is a doctor."],
+    ["The boy's been here.", "The boy has been here."],
+  ]) assert.equal(gradeAnswer(a, b).completionPercentage, 100, a);
+  assert.ok(gradeAnswer("She's been here.", "She is been here.").completionPercentage < 100);
+  assert.ok(gradeAnswer("John's book", "John is book").completionPercentage < 100);
+  assert.ok(gradeAnswer("He had read it.", "He would read it.").completionPercentage < 100);
+});

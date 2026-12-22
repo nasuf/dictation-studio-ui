@@ -48,8 +48,11 @@ import {
 } from "@/redux/userSlice";
 import Timer from "./Timer";
 import InsightsPanel from "./InsightsPanel";
+import { coachEvent, type Clip } from "@/utils/coach";
+import { CoachPractice, type Practice } from "./CoachPractice";
+import JointPractice from "./JointPractice";
 import DictationSummaryModal from "./DictationSummaryModal";
-import { analyzeDictation, DictationAnalysis, diagnoseSentence } from "@/utils/weakPoints";
+import { analyzeDictation, DictationAnalysis, diagnoseSentence, sentenceSkills } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -120,9 +123,12 @@ interface VideoMainProps {
 // What the video vocabulary modal needs: the AI insights, the subtitles with their grading,
 // and a way to play a sentence the user clicked on
 export interface VocabularyContext {
+  channelId: string;
+  videoId: string;
+  transcriptVersion?: string;
   videoTitle: string;
   insights: VideoInsights | null;
-  sentences: { transcript: string; answered: boolean; missed: string[] }[];
+  sentences: { transcript: string; typed?: string; answered: boolean; missed: string[] }[];
   playSentence: (index: number) => void;
 }
 
@@ -211,6 +217,21 @@ const VideoMain: React.ForwardRefRenderFunction<
   const [missedWords, setMissedWords] = useState<string[]>([]);
   // The end-of-dictation summary, analysed when it opens. It stays mounted once shown so reopening it
   // keeps the AI review of an unchanged attempt instead of asking for a new one.
+  const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  const [summaryRows, setSummaryRows] = useState<TranscriptItem[]>([]);
+  // An early Send advances playback, but no answer is committed until recognition finishes.
+  const voiceSubmitRef = useRef<{ index: number; base: string; review: boolean } | null>(null);
+  const [jointOpen, setJointOpen] = useState(false);
+  const [practice, setPractice] = useState<Practice>();
+  const [fullAI, setFullAI] = useState(false);
+  const syncWarning = useRef(false);
+  useEffect(() => {
+    if (!loaded || !userInfo?.email) return;
+    let live = true;
+    api.getAiAccess().then(r => {if (live) setFullAI(!!r.data.full);})
+      .catch(() => {if (live) setFullAI(false);});
+    return () => { live = false; };
+  }, [loaded, userInfo?.email, channelId, videoId]);
   const [summaryAnalysis, setSummaryAnalysis] = useState<DictationAnalysis | null>(null);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   // Seen since the last answer
@@ -232,7 +253,6 @@ const VideoMain: React.ForwardRefRenderFunction<
   const userTypingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const activeRepeatTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const playbackSessionIdRef = useRef<number>(0);
-  const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const channel = useChannel(channelId);
   // The video's difficulty level, from the channel's video list (loaded by the sidebar)
   const videoDifficulty = useSelector(
@@ -302,6 +322,10 @@ const VideoMain: React.ForwardRefRenderFunction<
   // (seekTo on a player that hasn't started yet starts it, and nothing would stop it).
   const changeMode = (next: DictationMode) => {
     if (next === mode) return;
+    if (voiceSubmitRef.current) {
+      message.info(t("voiceInputRecognizing"));
+      return;
+    }
     autoAnswerRef.current = null;
     voiceSubmitRef.current = null;
     voice.cancel();
@@ -574,21 +598,11 @@ const VideoMain: React.ForwardRefRenderFunction<
     populateMissedWords();
   }, [transcript]);
 
-  // Auto-fill the answer box when moving to a sentence already answered word by word. Semantic
-  // dictation starts empty: what was written there is not what it asks for.
+  // A late voice result on the previous line must not overwrite typing on the next one.
+  const currentSavedInput = transcript[currentSentenceIndex]?.userInput ?? "";
   useEffect(() => {
-    if (semanticMode) return;
-    if (transcript.length > 0 && currentSentenceIndex < transcript.length) {
-      const currentSentence = transcript[currentSentenceIndex];
-      const existingInput = currentSentence.userInput || "";
-
-      // Only update userInput if it's different from existing to avoid unnecessary re-renders
-      if (existingInput !== userInput) {
-        setUserInput(existingInput);
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentSentenceIndex, transcript, semanticMode]);
+    if (!semanticMode) setUserInput(currentSavedInput);
+  }, [currentSentenceIndex, currentSavedInput, semanticMode, channelId, videoId]);
 
   const restoreUserProgress = (
     progress: ProgressData,
@@ -642,6 +656,10 @@ const VideoMain: React.ForwardRefRenderFunction<
   };
 
   const resetProgress = (transcriptData?: TranscriptItem[]) => {
+    voiceSubmitRef.current = null;
+    autoAnswerRef.current = null;
+    voice.cancel();
+    setUserInput("");
     stopCurrentSentence();
     if (transcriptData) {
       setTranscript(transcriptData.map((item) => ({ ...item, userInput: "" })));
@@ -759,7 +777,15 @@ const VideoMain: React.ForwardRefRenderFunction<
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, []);
 
+  const previewRate = useRef<number>();
+  const resetPreviewSpeed = () => {
+    if (previewRate.current !== undefined) {
+      controllerRef.current?.setPlaybackSpeed(previewRate.current);
+      previewRate.current = undefined;
+    }
+  };
   const stopCurrentSentence = useCallback(() => {
+    resetPreviewSpeed();
     ++playbackSessionIdRef.current;
     if (activeRepeatTimeoutRef.current !== null) {
       clearTimeout(activeRepeatTimeoutRef.current);
@@ -945,16 +971,24 @@ const VideoMain: React.ForwardRefRenderFunction<
   const saveUserInput = (
     text = userInput,
     index = currentSentenceIndex,
-    clearInput = true
+    clearInput = true,
+    review = !!transcript[index]?.userInput || revealedSentencesRef.current.includes(index)
   ) => {
     if (text.trim() !== "" && semanticMode) {
-      // A voice answer sent while still speaking is stored once its final transcript arrives, so
-      // the AI scores what was said rather than half of it
-      if (voiceSubmitRef.current?.index !== index) semantic.submit(index, text);
+      semantic.submit(index, text);
       semanticAnsweredRef.current = true;
       // Practice time is still saved with the word-by-word progress (whose answers stay as they were)
       setHasUnsavedChanges(true);
     } else if (text.trim() !== "") {
+      // Only final recognition text is a measurement. Never block a normal save on analytics.
+      const item = transcript[index];
+      if (item && channelId && videoId && transcriptVersion) {
+        const observation = coachEvent(index, { ...item, userInput: text }, review);
+        void api.recordPractice(channelId, videoId, transcriptVersion, [observation]).catch(() => {
+          if (!syncWarning.current && fullAI) message.warning(t("coachUnsaved"));
+          syncWarning.current = true;
+        });
+      }
       setTranscript((prevTranscript) => {
         const newTranscript = [...prevTranscript];
         newTranscript[index] = {
@@ -1020,15 +1054,18 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // Only the sentences whose answer was checked count, as for the missed words
   const openSummary = () => {
+    if (voiceSubmitRef.current) {
+      message.info(t("voiceInputRecognizing"));
+      return;
+    }
+    stopCurrentSentence();
     if (semanticMode) {
       if (semanticSummaryAvailable) setIsSemanticSummaryOpen(true);
       return;
     }
-    setSummaryAnalysis(
-      analyzeDictation(
-        transcript.map((item, index) => (revealedSentences.includes(index) ? item : { ...item, userInput: "" }))
-      )
-    );
+    const rows = transcript.map((item, index) => revealedSentences.includes(index) ? item : { ...item, userInput: "" });
+    setSummaryRows(rows);
+    setSummaryAnalysis(analyzeDictation(rows));
     setIsSummaryOpen(true);
     setSummaryViewed(true);
   };
@@ -1183,7 +1220,8 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   const semanticSummaryViewed =
     !!semanticSession?.summary?.content && semanticSession.summary.scored === semanticSession.answers.length;
-  const summaryAvailable = semanticMode ? semanticSummaryAvailable : overallCompletion >= SUMMARY_FROM_COMPLETION;
+  const summaryAvailable = !voiceSubmitRef.current &&
+    (semanticMode ? semanticSummaryAvailable : overallCompletion >= SUMMARY_FROM_COMPLETION);
   const summaryWasViewed = semanticMode ? semanticSummaryViewed : summaryViewed;
   useEffect(() => {
     onSummaryStateChange?.({ available: summaryAvailable, viewed: summaryWasViewed });
@@ -1220,6 +1258,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     saveProgressOnExit: () => saveProgress(true),
     getMissedWords: () => missedWords,
     getVocabulary: () => ({
+      channelId: channelId ?? "", videoId: videoId ?? "", transcriptVersion,
       videoTitle,
       insights: insightsRef.current,
       sentences: transcript.map((item, index) => {
@@ -1227,6 +1266,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         return {
           transcript: item.transcript,
           answered,
+          typed: answered ? item.userInput : undefined,
           missed: answered ? missedWordsOf(gradeAnswer(item.userInput!, item.transcript)) : [],
         };
       }),
@@ -1479,8 +1519,6 @@ const VideoMain: React.ForwardRefRenderFunction<
   // Voice input: speech fills the answer box live; submitting and grading stay the same.
   // Each recording replaces what is in the box.
   const voiceBaseRef = useRef("");
-  // Set when the answer was sent before recognition finished: the sentence it belongs to
-  const voiceSubmitRef = useRef<{ index: number; base: string } | null>(null);
   // Auto mode: listen after each sentence plays and submit when the user pauses
   const [voiceAuto, setVoiceAuto] = useState(() => localStorage.getItem(VOICE_AUTO_KEY) === "1");
   const voiceAutoRef = useRef(voiceAuto);
@@ -1500,10 +1538,10 @@ const VideoMain: React.ForwardRefRenderFunction<
       const autoIndex = autoAnswerRef.current;
       autoAnswerRef.current = null;
       if (submitted) {
-        // Regrade the sent sentence with the finished transcript
+        // Commit the final answer once, with the first-attempt status at the time of Send.
         voiceSubmitRef.current = null;
         const answer = joinVoiceText(submitted.base, text);
-        if (answer.trim()) saveUserInput(answer, submitted.index, false);
+        if (answer.trim()) saveUserInput(answer, submitted.index, false, submitted.review);
         return;
       }
       const answer = joinVoiceText(voiceBaseRef.current, text);
@@ -1564,9 +1602,9 @@ const VideoMain: React.ForwardRefRenderFunction<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isVideoPlaying]);
 
-  // Send while speaking: reveal and grade the sentence with what has been recognised so far,
-  // move on to the next one, and regrade with the finished transcript when it arrives.
+  // ASR can revise the final words. Interim text must never reach progress, analytics or AI reports.
   const sendVoiceAnswer = () => {
+    if (voiceSubmitRef.current) return;
     lastActivityRef.current = Date.now();
     const index = currentSentenceIndex;
     if (voice.status === "connecting" || (autoAnswerRef.current !== null && !voice.heard)) {
@@ -1581,10 +1619,13 @@ const VideoMain: React.ForwardRefRenderFunction<
       return;
     }
     autoAnswerRef.current = null;
-    voiceSubmitRef.current = { index, base: voiceBaseRef.current };
+    voiceSubmitRef.current = {
+      index,
+      base: voiceBaseRef.current,
+      review: !!transcript[index]?.userInput || revealedSentencesRef.current.includes(index),
+    };
+    setUserInput("");
     voice.stop();
-    saveUserInput(userInput, index);
-    revealCurrentSentence();
     if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
     scheduleNextSentence();
   };
@@ -1622,9 +1663,12 @@ const VideoMain: React.ForwardRefRenderFunction<
     if (!voiceSubmitRef.current) voice.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSentenceIndex]);
+  const cancelRecording = voice.cancel;
   useEffect(() => {
     voiceSubmitRef.current = null;
-  }, [channelId, videoId]);
+    autoAnswerRef.current = null;
+    cancelRecording();
+  }, [channelId, videoId, cancelRecording]);
 
   const voiceWaiting = voice.status === "recording" && autoAnswerRef.current !== null && !voice.heard;
   // Esc: drop the recording and what it has transcribed
@@ -1637,7 +1681,10 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, [voice.cancel]);
 
   // AI insights: the overview floats over the video; each revealed subtitle has its own analysis button
-  const { insights, setInsights } = useVideoInsights(channelId, videoId, loaded && !isLoadingTranscript, transcriptVersion);
+  const { insights, setInsights, requestInsights } = useVideoInsights(
+    channelId, videoId, loaded && !isLoadingTranscript, transcriptVersion,
+    semanticMode ? semanticAnswers.size > 0 : revealedSentences.length > 0
+  );
   insightsRef.current = insights;
   const [sentenceInsight, setSentenceInsight] = useState<SentenceInsightTarget | null>(null);
   const closeSentenceInsight = useCallback(() => setSentenceInsight(null), []);
@@ -1645,8 +1692,52 @@ const VideoMain: React.ForwardRefRenderFunction<
   useEffect(() => setSentenceInsight(null), [channelId, videoId, mode]);
   useEffect(() => {
     setSummaryAnalysis(null);
+    setSummaryRows([]);
     setIsSummaryOpen(false);
+    setIsSemanticSummaryOpen(false);
+    setJointOpen(false);
+    setPractice(undefined);
+    setFullAI(false);
+    syncWarning.current = false;
   }, [channelId, videoId]);
+  const pauseForExercise = () => {
+    stopCurrentSentence();
+    autoAnswerRef.current = null;
+    if (!voiceSubmitRef.current) voice.cancel();
+    closeSentenceInsight();
+  };
+  const previewSentence = (index: number, slow = false) => {
+    if (!transcript[index] || !playbackController) return;
+    stopCurrentSentence();
+    autoAnswerRef.current = null;
+    if (!voiceSubmitRef.current) voice.cancel();
+    previewRate.current = playbackSpeed;
+    playbackController.setPlaybackSpeed(slow ? 0.75 : 1);
+    void playSentence(transcript[index], () => {
+      resetPreviewSpeed();
+      setSessionActive(false);
+    });
+  };
+  const retrySentences = (indexes: number[]) => {
+    if (!channelId || !videoId || !transcriptVersion) return;
+    pauseForExercise();
+    const clips: Clip[] = indexes.filter(index => !!transcript[index]).map(index => ({
+      ...transcript[index], index, title: videoTitle, channelId, videoId, transcriptVersion,
+    }));
+    // On a single-sentence retry, offer transfer to another unrevealed example in the
+    // same edition. It is tracked separately and never overwrites a normal answer.
+    if (fullAI && clips.length === 1 && !semanticMode) {
+      const source = clips[0];
+      const errors = sentenceSkills(source).errors;
+      const next = errors.length ? transcript.findIndex((item, index) =>
+        !item.userInput && !revealedSentences.includes(index) && item.end > item.start &&
+        item.transcript !== source.transcript && sentenceSkills(item).keys.some(k => errors.includes(k))
+      ) : -1;
+      if (next !== -1) clips.push({...transcript[next], index: next, title: videoTitle,
+        channelId, videoId, transcriptVersion, fresh: true});
+    }
+    if (clips.length) setPractice({clips});
+  };
   // The shared sentence analysis (translation, words, note) on every answered sentence, in either mode:
   // it was generated once for the video, so semantic dictation shows it at no extra cost
   const sentenceInsightButton = (index: number) =>
@@ -1676,6 +1767,12 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   return (
     <>
+      {jointOpen && channelId && videoId && transcriptVersion && (
+        <JointPractice channelId={channelId} videoId={videoId} transcript={transcript} version={transcriptVersion}
+          revealed={revealedSentences} onClose={() => setJointOpen(false)}
+          onSaved={() => { if (semanticMode) void semantic.reload(); }} />
+      )}
+      {practice && <CoachPractice plan={practice} onClose={() => setPractice(undefined)} />}
       {summaryAnalysis && channelId && videoId && (
         <DictationSummaryModal
           open={isSummaryOpen}
@@ -1683,6 +1780,10 @@ const VideoMain: React.ForwardRefRenderFunction<
           channelId={channelId}
           videoId={videoId}
           analysis={summaryAnalysis}
+          rows={summaryRows} transcriptVersion={transcriptVersion}
+          language={channel?.language} level={videoDifficulty}
+          onPractice={retrySentences} onReplay={previewSentence}
+          onDrill={skill => { pauseForExercise(); setPractice({minutes:5, skill, language:channel?.language}); }}
         />
       )}
       {semanticMode && semanticSession && (
@@ -1691,6 +1792,7 @@ const VideoMain: React.ForwardRefRenderFunction<
           onClose={() => setIsSemanticSummaryOpen(false)}
           session={semanticSession}
           onRequest={semantic.requestSummary}
+          onPractice={retrySentences} onReplay={previewSentence}
         />
       )}
       <style>
@@ -1808,6 +1910,9 @@ const VideoMain: React.ForwardRefRenderFunction<
                     videoId={videoId}
                     insights={insights}
                     onChange={setInsights}
+                    onGenerate={requestInsights}
+                    answered={semanticMode ? [...semanticAnswers.keys()] : revealedSentences}
+                    onPlaySentence={previewSentence}
                     // Over the video's corner when docked; above the subtitles when the video floats
                     className={floating ? "relative z-40 w-fit" : undefined}
                   />
@@ -1912,6 +2017,12 @@ const VideoMain: React.ForwardRefRenderFunction<
                   <SwitcherOutlined />
                   {t(floating ? "dockVideo" : "floatVideo")}
                 </button>
+                {fullAI && transcriptVersion && (
+                  <button type="button" className="glass-btn !px-3 !py-1.5 !text-xs text-indigo-700 dark:text-indigo-300"
+                    onClick={() => {pauseForExercise(); setJointOpen(true);}}>
+                    {t("coachJoint")}
+                  </button>
+                )}
                 {semanticMode && semanticSession && !semanticSession.quota.videoUnlocked && semanticSession.quota.limit <= 10 && (
                   <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
                     <QuotaDots used={semanticSession.quota.used} limit={semanticSession.quota.limit} />
@@ -2173,6 +2284,8 @@ const VideoMain: React.ForwardRefRenderFunction<
             : null
         }
         onClose={closeSentenceInsight}
+        onReplay={sentenceInsight ? slow => previewSentence(sentenceInsight.index, slow) : undefined}
+        onPractice={sentenceInsight ? () => retrySentences([sentenceInsight.index]) : undefined}
       />
     </>
   );

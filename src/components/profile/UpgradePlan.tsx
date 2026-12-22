@@ -34,6 +34,8 @@ import { useFitToHeight } from "@/hooks/useFitToHeight";
 import { formatTimestamp } from "../../utils/util";
 import { discountParams } from "@/utils/invite";
 import { ApplyInviteCode } from "@/components/profile/InviteCard";
+import PackPreview from "./PackPreview";
+import { packLimits, type PackAccess } from "@/utils/pack";
 
 // ZPAY order tracking: poll every 3s, give up after 15 minutes
 const ZPAY_POLL_INTERVAL_MS = 3000;
@@ -123,7 +125,16 @@ const PromoEnds: React.FC<{ endsAt: number; priceAfter?: number; className?: str
   );
 };
 
-const PlanCard: React.FC<PlanProps> = ({
+type CurrentPlan = Pick<NonNullable<PlanProps["currentPlan"]>, "name" | "isRecurring" | "nextPaymentTime"> & {
+  expireTime?: number | null;
+};
+type CardProps = Omit<PlanProps, "currentPlan"> & {
+  currentPlan?: CurrentPlan | null;
+  limits: ReturnType<typeof packLimits>;
+};
+
+const PlanCard: React.FC<CardProps> = ({
+  limits,
   id,
   title,
   price,
@@ -186,7 +197,7 @@ const PlanCard: React.FC<PlanProps> = ({
         {t(title)}
       </h3>
 
-      <div className="text-center min-h-[84px] mb-4 [@media(max-height:900px)]:min-h-[72px] [@media(max-height:900px)]:mb-3">
+      <div className="text-center min-h-[84px] mb-4 [@media(max-height:900px)]:mb-2">
         <div className="flex items-baseline justify-center">
           <span className="text-xl font-semibold dark:text-white">¥</span>
           <span className="text-3xl xl:text-4xl font-bold mx-1 dark:text-white">
@@ -243,7 +254,7 @@ const PlanCard: React.FC<PlanProps> = ({
           )}
       </div>
 
-      <div className="flex-grow space-y-3 mb-6 [@media(max-height:900px)]:space-y-2 [@media(max-height:900px)]:mb-4">
+      <div className="flex-grow space-y-2 mb-5 [@media(max-height:900px)]:space-y-1 [@media(max-height:900px)]:mb-3">
         {features.map((feature, index) => (
           <div key={index} className="flex items-start space-x-2.5">
             {feature.included ? (
@@ -261,7 +272,7 @@ const PlanCard: React.FC<PlanProps> = ({
               }
             `}
             >
-              {t(feature.feature)}
+              {t(feature.feature, limits)}
             </span>
           </div>
         ))}
@@ -737,7 +748,7 @@ export const UpgradePlan: React.FC = () => {
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<string | null>(null);
-  const [currentPlan, setCurrentPlan] = useState<any>(null);
+  const [currentPlan, setCurrentPlan] = useState<CurrentPlan | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyForm] = Form.useForm();
@@ -752,29 +763,33 @@ export const UpgradePlan: React.FC = () => {
   );
   // The active order's status check; null when no order is being tracked
   const zpayCheckRef = useRef<(() => void) | null>(null);
-  const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
+  const [paymentHistory, setPaymentHistory] = useState<ZPayOrderStatus[]>([]);
   const [paymentHistoryLoading, setPaymentHistoryLoading] = useState(false);
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [products, setProducts] = useState<ZPayProduct[]>([]);
   // Lifetime members are sold AI only; null until the products load
   const [isLifetime, setIsLifetime] = useState<boolean | null>(null);
-  const [aiPackExpireTime, setAiPackExpireTime] = useState<number | null>(null);
+  const [access, setAccess] = useState<PackAccess | null>(null);
+  const [productsFailed, setProductsFailed] = useState(false);
+  const aiPackExpireTime = access?.aiPackExpireTime;
+  const limits = packLimits(access);
   // An invite code can still be applied to this account (nothing bound, nothing paid)
   const [canApplyInvite, setCanApplyInvite] = useState(false);
-  // Every tab shows whole, scaled down to the page instead of scrolling
-  const pageFit = useFitToHeight();
+  // Keep longer translated lists readable on shorter screens.
+  const pageFit = useFitToHeight(0.9);
 
   const loadProducts = () =>
     api
       .getZPayProducts()
       .then((response) => {
+        setProductsFailed(false);
         setProducts(response.data.products);
         setIsLifetime(Boolean(response.data.lifetime));
       })
       .catch((error) => {
         console.error("Error loading plans:", error);
-        setIsLifetime(false);
+        setProductsFailed(true);
       });
 
   useEffect(() => {
@@ -785,7 +800,7 @@ export const UpgradePlan: React.FC = () => {
       .catch((error) => console.error("Error loading the invite code:", error));
     api
       .getAiAccess()
-      .then((response) => setAiPackExpireTime(response.data.aiPackExpireTime || null))
+      .then((response) => setAccess(response.data))
       .catch((error) => console.error("Error loading AI access:", error));
   }, []);
 
@@ -815,25 +830,12 @@ export const UpgradePlan: React.FC = () => {
   const planCards: Omit<PlanProps, "onSelect" | "onCancel" | "onCancelSubscription">[] =
     isLifetime === null ? [] : isLifetime ? productCards : [FREE_PLAN_CARD, ...productCards];
 
-  // For lifetime members: dictation is theirs for good, the cards below are AI only
-  const lifetimeBanner = isLifetime && (
-    <div className="max-w-3xl mx-auto mt-4 [@media(max-height:900px)]:mt-2 mb-2 rounded-2xl px-5 py-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/70 dark:from-amber-900/20 dark:to-orange-900/20 dark:border-amber-700/40">
-      <div className="flex items-start gap-3">
-        <CrownOutlined className="text-xl text-amber-500 mt-0.5" />
-        <div className="text-sm leading-relaxed">
-          <div className="font-semibold text-gray-900 dark:text-gray-100">{t("lifetimeMemberTitle")}</div>
-          <div className="text-gray-600 dark:text-gray-300">
-            {products.length === 0 ? t("lifetimeAllUnlocked") : t("lifetimeMemberDesc")}
-          </div>
-          {products.length > 0 && (
-            <div className="mt-1 text-gray-500 dark:text-gray-400">
-              {aiPackExpireTime && aiPackExpireTime > Date.now()
-                ? t("lifetimeAiUntil", { date: formatExpiry(aiPackExpireTime, t) })
-                : t("lifetimeAiNone")}
-            </div>
-          )}
-        </div>
-      </div>
+  // The additional AI pack never changes the member's existing lifetime dictation access.
+  const lifetimeStatus = isLifetime && products.length > 0 && access && (
+    <div className="mt-1 text-sm text-amber-800 dark:text-amber-300">
+      {aiPackExpireTime && aiPackExpireTime > Date.now()
+        ? t("lifetimeAiUntil", { date: formatExpiry(aiPackExpireTime, t) })
+        : !access.full && t("lifetimeAiNone")}
     </div>
   );
   // An invite code discounts every price of the first payment; without one, it can still be applied here
@@ -1067,10 +1069,11 @@ export const UpgradePlan: React.FC = () => {
         // Refresh user information
         await fetchUserInfo();
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error verifying code:", error);
-      if (error.response && error.response.data && error.response.data.error) {
-        message.error(`Verification failed: ${error.response.data.error}`);
+      const detail = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      if (detail) {
+        message.error(`Verification failed: ${detail}`);
       } else {
         message.error("Failed to verify code. Please try again.");
       }
@@ -1170,11 +1173,14 @@ export const UpgradePlan: React.FC = () => {
       <div ref={pageFit.contentRef} className="flow-root" style={{ zoom: pageFit.scale }}>
       <div className="text-center mb-6 mt-4 [@media(max-height:900px)]:mb-4 [@media(max-height:900px)]:mt-1">
         <h2 className="text-3xl [@media(max-height:900px)]:text-2xl font-bold mb-2 [@media(max-height:900px)]:mb-1 dark:text-white">
-          {t("choosePlanTitle")}
+          {isLifetime ? <><CrownOutlined className="mr-2 text-amber-500" />{t("lifetimeMemberTitle")}</> : t("choosePlanTitle")}
         </h2>
         <p className="text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-          {t("choosePlanDescription")}
+          {isLifetime
+            ? t(products.length ? "lifetimeMemberDesc" : "lifetimeAllUnlocked")
+            : t(isLifetime === false ? "packMembershipDescription" : "choosePlanDescription")}
         </p>
+        {lifetimeStatus}
       </div>
 
         <div className="w-full px-2 md:px-8 mb-2">
@@ -1317,23 +1323,32 @@ export const UpgradePlan: React.FC = () => {
                   // All plans in one row, centred; scrolls sideways when the window is too narrow
                   className="mt-2 -mx-2 px-2 pt-4 pb-6 [@media(max-height:900px)]:pt-3 [@media(max-height:900px)]:pb-2 overflow-x-auto custom-scrollbar"
                 >
-                  {isLifetime === null ? (
+                  {productsFailed ? (
+                    <div role="alert" className="text-center text-sm dark:text-slate-200">
+                      {t("packLoadFailed")}
+                      <Button className="ml-2" onClick={() => { setProductsFailed(false); loadProducts(); }}>
+                        {t("aiSummaryRetry")}
+                      </Button>
+                    </div>
+                  ) : isLifetime === null ? (
                     // Products not loaded yet
                     <div role="status" aria-busy="true" className="flex items-center justify-center min-h-[360px]">
                       <LoadingOutlined className="text-4xl text-blue-500 dark:text-blue-400" />
                     </div>
                   ) : (
                   <>
-                  {lifetimeBanner}
+                  <PackPreview limits={limits} />
                   {inviteBanner}
+                  {planCards.length > 0 && (
                   <div
-                    className="grid gap-3 [justify-content:safe_center] mt-4 [@media(max-height:900px)]:mt-3"
-                    style={{ gridTemplateColumns: `repeat(${planCards.length}, minmax(152px, 270px))` }}
+                    className="grid gap-3 [justify-content:safe_center] mt-5"
+                    style={{ gridTemplateColumns: `repeat(${planCards.length}, minmax(190px, 316px))` }}
                   >
                   {planCards.map((plan) => (
                     <div key={plan.id}>
                       <PlanCard
                         {...plan}
+                        limits={limits}
                         isCurrent={currentPlan?.name === plan.id}
                         currentPlan={currentPlan}
                         onSelect={() => handleSelectPlan(plan.id)}
@@ -1343,6 +1358,10 @@ export const UpgradePlan: React.FC = () => {
                     </div>
                   ))}
                   </div>
+                  )}
+                  <p className="max-w-3xl mx-auto mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {t("packMaterial")} {t("packMetering")}
+                  </p>
                   </>
                   )}
                 </motion.div>
@@ -1358,6 +1377,7 @@ export const UpgradePlan: React.FC = () => {
                     <div className="sticky top-8">
                       <PlanCard
                         {...selectedCard!}
+                        limits={limits}
                         toBeCanceled={true}
                         onSelect={() => {}}
                         onCancel={() => setSelectedPlan(null)}

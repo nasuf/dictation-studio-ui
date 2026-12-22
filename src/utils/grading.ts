@@ -1,6 +1,6 @@
 // Grades a dictation answer against the original sentence, the way speech recognition is scored
 // (WER): both texts are normalized into comparable units, aligned in order by edit distance, and
-// each unit is marked correct, near (a close misspelling, half credit), missing or extra.
+// each unit is marked correct, near (a close form, half credit), missing or extra.
 // Chinese and Japanese are compared character by character, Korean by syllable.
 
 import { changesMeaning, normalizeSpokenNumbers, numericKeys, numericWord, smallNumberKeys } from "./englishNumbers.ts";
@@ -16,10 +16,18 @@ export interface GradedToken {
   isCorrect: boolean;
 }
 
+export interface GradeEdit {
+  // Display tokens on each side of one difference. Empty on the missing side.
+  expected: number[];
+  actual: number[];
+  kind: "missing" | "extra" | "replacement" | "near";
+}
+
 export interface Grade {
+  edits: GradeEdit[];
   transcriptResult: GradedToken[];
   originalInputResult: GradedToken[];
-  // 0–100: (correct + half of near) / units in the transcript
+  // 0–100: correct + half of near, less insertions, divided by transcript units
   completionPercentage: number;
   // Comparable units (words; CJK characters) in the transcript: what a sentence weighs
   units: number;
@@ -48,17 +56,63 @@ const SUFFIXES: [string, string][] = [
   ["'ve", " have"],
   ["'ll", " will"],
   ["'m", " am"],
-  ["'d", " would"],
 ];
 
 const expandContraction = (word: string): string => {
-  if (CONTRACTIONS[word]) return CONTRACTIONS[word];
+  if (Object.prototype.hasOwnProperty.call(CONTRACTIONS, word)) return CONTRACTIONS[word];
+  // Keep ambiguous forms until the following verb is known. Recursive expansion also covers
+  // contractions like "couldn't've" and "I'd've".
+  if (word.endsWith("'d") && word.length > 2) return word.slice(0, -2) + " @d";
   for (const [suffix, expansion] of SUFFIXES) {
-    if (word.endsWith(suffix) && word.length > suffix.length) return word.slice(0, -suffix.length) + expansion;
+    if (word.endsWith(suffix) && word.length > suffix.length) {
+      const root = word.slice(0, -suffix.length);
+      return (suffix === "'ve" ? expandContraction(root) : root) + expansion;
+    }
   }
-  if (word.endsWith("'s") && IS_CONTRACTED.has(word.slice(0, -2))) return `${word.slice(0, -2)} is`;
+  if (word.endsWith("'s") && IS_CONTRACTED.has(word.slice(0, -2))) return `${word.slice(0, -2)} @s`;
   return word;
 };
+
+// These are scoring alternatives only when the subtitle or the answer was actually contracted.
+// Never equate a fully written "had" with "would", or "is" with "has".
+const PARTICIPLES = new Set((
+  "arisen been become begun bitten blown broken brought built bought caught chosen come cost cut dealt done drawn driven " +
+  "drunk eaten fallen felt found flown forgotten forgiven frozen given gone got gotten grown had heard held hidden hit " +
+  "hurt kept known laid led left lent let lost made meant met paid put read ridden risen run said seen sent set shown shut " +
+  "slept sold spoken spent stood stolen struck swum taken taught thought told understood worn won written"
+).split(" "));
+const BASE_OR_PARTICIPLE = new Set("become come cost cut hit hurt let put read run set shut".split(" "));
+const INTERVENING = new Set(["already", "always", "ever", "finally", "just", "never", "not", "once", "only", "really", "recently", "still", "yet"]);
+
+function resolveAuxiliaries(units: Unit[], tokens: string[]) {
+  const resolved: Unit[] = [];
+  units.forEach((unit, i) => {
+    resolved.push(unit);
+    // Noun + 's is usually possessive. Expand it only in clear predicate contexts.
+    const nounS = unit.key !== "@s" && unit.key.endsWith("s") && /^[a-z]+'s[.!?,]?$/i.test(tokens[unit.token]);
+    if (unit.key !== "@d" && unit.key !== "@s" && !nounS) return;
+    let j = i + 1;
+    while (j < units.length && (INTERVENING.has(units[j].key) || units[j].key.endsWith("ly"))) j++;
+    const next = units[j]?.key ?? "";
+    const participle = PARTICIPLES.has(next) || /^.{2,}ed$/.test(next);
+    if (nounS) {
+      if (!["a", "an", "the", "been", "here", "there"].includes(next)) return;
+      unit.key = unit.key.slice(0, -1);
+      resolved.push({ token: unit.token, key: next === "been" ? "has" : "is" });
+    } else if (unit.key === "@d") {
+      unit.key = BASE_OR_PARTICIPLE.has(next) ? "@had/would" : participle || next === "better" ? "had" : "would";
+    } else {
+      // "He's gone" can stand for "he has gone" or "he is gone".
+      unit.key = next === "been" || next === "had" ? "has" : participle ? "@is/has" : "is";
+    }
+  });
+  return resolved;
+}
+
+const alternative = (key: string, other: string) =>
+  (key === "@is/has" && (other === "is" || other === "has")) ||
+  (key === "@had/would" && (other === "had" || other === "would"));
+const sameUnit = (a: string, b: string) => a === b || alternative(a, b) || alternative(b, a);
 
 // The comparable units of one token: lower-cased words without punctuation, contractions and
 // numbers spelled out, hyphenated words split; CJK and Hangul one character each
@@ -111,7 +165,8 @@ const tokenize = (text: string) => {
     if (CJK.test(chunk)) chunk.match(/[\p{Script=Latin}\p{N}'-]+|./gsu)!.forEach(add);
     else add(chunk);
   }
-  return { tokens, units: english ? normalizeSpokenNumbers(units, tokens) : units };
+  const resolved = resolveAuxiliaries(units, tokens);
+  return { tokens, units: english ? normalizeSpokenNumbers(resolved, tokens) : resolved };
 };
 
 const editDistance = (a: string[], b: string[]): number => {
@@ -126,15 +181,24 @@ const editDistance = (a: string[], b: string[]): number => {
   return previous[b.length];
 };
 
-// A close misspelling: "pajama"/"pajamas", "their"/"there", "walk"/"walked". Short words only
+// A different number or date can share most of its letters with the original.
+// Do not award spelling credit for a different known value.
+const CALENDAR = new Set((
+  "monday tuesday wednesday thursday friday saturday sunday january february march april may june july august " +
+  "september october november december yesterday today tomorrow"
+).split(" "));
+
+// A similar written form: "pajama"/"pajamas", "their"/"there", "walk"/"walked". Short words only
 // when one starts with the other ("car"/"cars"); single CJK characters never.
 export const isNear = (a: string, b: string): boolean => {
-  if (a === b) return false;
+  if (a === b || (numericWord(a) && numericWord(b)) || (CALENDAR.has(a) && CALENDAR.has(b))) return false;
+  if ((a.startsWith("increas") && b.startsWith("decreas")) || (a.startsWith("decreas") && b.startsWith("increas"))) return false;
   if (SYLLABIC.test(a) || SYLLABIC.test(b)) return false;
   const x = Array.from(a);
   const y = Array.from(b);
   const longest = Math.max(x.length, y.length);
   if (longest <= 3) return Math.min(x.length, y.length) >= 2 && (a.startsWith(b) || b.startsWith(a));
+  if (Math.min(x.length, y.length) / longest < 0.6) return false;
   return 1 - editDistance(x, y) / longest >= 0.6;
 };
 
@@ -142,7 +206,10 @@ const NEAR_COST = 0.5;
 
 // Align the units in order (Levenshtein over words); near substitutions cost less than unrelated
 // ones so a misspelt word pairs with the word it was meant to be
-const align = (expected: string[], actual: string[], english: boolean) => {
+type Side = ReturnType<typeof tokenize>;
+type AlignedPair = { expected?: number; actual?: number; kind: GradeEdit["kind"] | "correct" };
+
+const align = (expected: string[], actual: string[]) => {
   const n = expected.length;
   const m = actual.length;
   const cost = Array.from({ length: n + 1 }, (_, i) => {
@@ -152,7 +219,7 @@ const align = (expected: string[], actual: string[], english: boolean) => {
   });
   for (let j = 0; j <= m; j++) cost[0][j] = j;
   const substitution = (i: number, j: number) =>
-    expected[i] === actual[j] ? 0 : isNear(expected[i], actual[j]) ? NEAR_COST : 1;
+    sameUnit(expected[i], actual[j]) ? 0 : isNear(expected[i], actual[j]) ? NEAR_COST : 1;
   for (let i = 1; i <= n; i++) {
     for (let j = 1; j <= m; j++) {
       cost[i][j] = Math.min(
@@ -164,12 +231,14 @@ const align = (expected: string[], actual: string[], english: boolean) => {
   }
   const expectedStatus = new Array<GradeStatus>(n).fill("missing");
   const actualStatus = new Array<GradeStatus>(m).fill("extra");
+  const pairs: AlignedPair[] = [];
   let i = n;
   let j = m;
   while (i > 0 || j > 0) {
     if (i > 0 && j > 0) {
       const step = substitution(i - 1, j - 1);
       if (cost[i][j] === cost[i - 1][j - 1] + step) {
+        pairs.push({ expected: i - 1, actual: j - 1, kind: step === 0 ? "correct" : step < 1 ? "near" : "replacement" });
         if (step < 1) {
           const status = step === 0 ? "correct" : "near";
           expectedStatus[i - 1] = status;
@@ -180,26 +249,53 @@ const align = (expected: string[], actual: string[], english: boolean) => {
         continue;
       }
     }
-    if (i > 0 && cost[i][j] === cost[i - 1][j] + 1) i--;
-    else j--;
+    if (i > 0 && cost[i][j] === cost[i - 1][j] + 1) pairs.push({ expected: --i, kind: "missing" });
+    else pairs.push({ actual: --j, kind: "extra" });
   }
-  // Repetitions remain free. An extra quantity, unit or negation can turn an
-  // otherwise exact answer into a different claim (e.g. 20 vs 21, can vs cannot).
-  if (english && !expectedStatus.some((s) => s !== "correct")) {
-    let matched = 0;
-    actualStatus.forEach((status, index) => {
-      if (status !== "extra") {
-        matched++;
-        return;
-      }
-      if (changesMeaning(actual, index)) {
-        const at = numericWord(expected[matched] ?? "") ? matched : Math.max(0, matched - 1);
-        if (at < n) expectedStatus[at] = "missing";
-      }
-    });
-  }
-  return { expectedStatus, actualStatus };
+  return { expectedStatus, actualStatus, pairs: pairs.reverse() };
 };
+
+// Collapse aligned units belonging to a single display token before labelling differences.
+// E.g. "can" vs "can't" shares a matched unit and an inserted "not". Treat it as one
+// substitution. Never mark the adjacent matched word as missing to charge for an insertion.
+function collectEdits(expected: Side, actual: Side, pairs: AlignedPair[]) {
+  const edits: GradeEdit[] = [];
+  const actualKeys = actual.units.map((unit) => unit.key);
+  let insertions = 0;
+  let group: GradeEdit | undefined;
+  let changed = false;
+  const finish = () => {
+    if (!group || !changed) return;
+    if (!group.expected.length) group.kind = "extra";
+    else if (!group.actual.length) group.kind = "missing";
+    edits.push(group);
+  };
+  for (const pair of pairs) {
+    const a = pair.expected === undefined ? undefined : expected.units[pair.expected].token;
+    const b = pair.actual === undefined ? undefined : actual.units[pair.actual].token;
+    if (pair.kind === "extra" && pair.actual !== undefined) {
+      const i = pair.actual;
+      const repeated = actualKeys[i] === actualKeys[i - 1] || actualKeys[i] === actualKeys[i + 1];
+      // A harmless immediate repetition can keep full credit. A repeated digit in
+      // a decimal, for example, may change the value.
+      if (repeated && !changesMeaning(actualKeys, i)) continue;
+      insertions++;
+    }
+    if (!group || ((a === undefined || !group.expected.includes(a)) && (b === undefined || !group.actual.includes(b)))) {
+      finish();
+      group = { expected: [], actual: [], kind: "near" };
+      changed = false;
+    }
+    if (a !== undefined && !group.expected.includes(a)) group.expected.push(a);
+    if (b !== undefined && !group.actual.includes(b)) group.actual.push(b);
+    if (pair.kind !== "correct") {
+      changed = true;
+      if (pair.kind !== "near") group.kind = "replacement";
+    }
+  }
+  finish();
+  return { edits, insertions };
+}
 
 // A token is correct when all its units are, wrong when none are close, near otherwise
 const tokenResults = (tokens: string[], units: Unit[], statuses: GradeStatus[], wrong: GradeStatus) => {
@@ -219,16 +315,17 @@ const tokenResults = (tokens: string[], units: Unit[], statuses: GradeStatus[], 
 export const gradeAnswer = (input: string, transcript: string): Grade => {
   const expected = tokenize(transcript);
   const actual = tokenize(input);
-  const { expectedStatus, actualStatus } = align(
+  const { expectedStatus, actualStatus, pairs } = align(
     expected.units.map((u) => u.key),
-    actual.units.map((u) => u.key),
-    !SYLLABIC.test(transcript) && !SYLLABIC.test(input)
+    actual.units.map((u) => u.key)
   );
+  const { edits, insertions } = collectEdits(expected, actual, pairs);
   const credit = expectedStatus.reduce((sum, s) => sum + (s === "correct" ? 1 : s === "near" ? 0.5 : 0), 0);
   return {
+    edits,
     transcriptResult: tokenResults(expected.tokens, expected.units, expectedStatus, "missing"),
     originalInputResult: tokenResults(actual.tokens, actual.units, actualStatus, "extra"),
-    completionPercentage: expected.units.length ? (credit / expected.units.length) * 100 : 100,
+    completionPercentage: expected.units.length ? (Math.max(0, credit - insertions) / expected.units.length) * 100 : 100,
     units: expected.units.length,
   };
 };

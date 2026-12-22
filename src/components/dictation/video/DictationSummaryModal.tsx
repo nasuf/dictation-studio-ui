@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Spin } from "antd";
 import { CheckCircleFilled, LockOutlined, ReloadOutlined, RobotOutlined } from "@ant-design/icons";
 import { motion, useReducedMotion } from "framer-motion";
@@ -10,6 +10,9 @@ import { api } from "@/api/api";
 import { setChannelName, setVideoName } from "@/redux/navigationSlice";
 import { fallbackThumbnail, thumbnailUrl, WIDE_THUMBNAIL } from "@/utils/image";
 import { AiQuota, DictationSummary, RecommendedVideo, VideoRecommendations } from "@/utils/type";
+import { CoachHistory } from "./CoachPractice";
+import { answerId, focusRows, priorities, reportData } from "@/utils/coach";
+import type { TranscriptItem } from "@/utils/type";
 import { DictationAnalysis } from "@/utils/weakPoints";
 import { AI_CARD_CLASS, AiGlow, QuotaDots, UpgradeLink } from "./InsightsPanel";
 import { DifficultyMeter } from "./VideoCard";
@@ -20,10 +23,15 @@ interface Props {
   channelId: string;
   videoId: string;
   analysis: DictationAnalysis;
+  rows: TranscriptItem[];
+  transcriptVersion?: string;
+  language?: string;
+  level?: number;
+  onReplay: (index:number) => void;
+  onPractice: (indexes:number[]) => void;
+  onDrill: (skill:string) => void;
 }
 
-// The sentences sent for the AI review, at most
-const MAX_WRONG_SENT = 12;
 const MAX_REVIEW_SHOWN = 5;
 
 const GROUPS = [
@@ -53,7 +61,9 @@ const accuracyTone = (accuracy: number) =>
 
 // What a dictation showed: accuracy, weak points (free), an AI-written review (AI pack, with a small
 // trial) and videos to try next at an easier, the same and a harder level
-const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, videoId, analysis }) => {
+const DictationSummaryModal: React.FC<Props> = ({
+  open, onClose, channelId, videoId, analysis, rows, transcriptVersion, language, level, onPractice, onReplay, onDrill,
+}) => {
   const { t } = useTranslation();
   const explanationLanguage = useExplanationLanguage();
   const reduceMotion = useReducedMotion();
@@ -66,70 +76,71 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
   const [recommendations, setRecommendations] = useState<VideoRecommendations | null>(null);
   const [loadingRecommendations, setLoadingRecommendations] = useState(false);
 
-  // The review belongs to one attempt in one language: a new answer or language asks for a new one
+  const [expanded, setExpanded] = useState(false);
+  const focused = useMemo(() => focusRows(analysis), [analysis]);
+  const primary = priorities(analysis)[0]?.[0];
   const attemptKey = useMemo(
-    () => JSON.stringify([channelId, videoId, explanationLanguage, analysis.wrong.map((w) => [w.index, w.typed])]),
-    [channelId, videoId, explanationLanguage, analysis]
+    () => JSON.stringify([channelId, videoId, transcriptVersion, explanationLanguage, rows.map(row => row.userInput)]),
+    [channelId, videoId, transcriptVersion, explanationLanguage, rows]
   );
   const summaryKeyRef = useRef<string | null>(null);
-
+  const requestSeq = useRef(0);
   const fullAccess = !!quota && quota.limit > 10;
-
-  const generate = async () => {
+  const insufficient = analysis.answered < 2 || !focused.length;
+  const generate = useCallback(async (automatic = false) => {
+    const current = ++requestSeq.current;
     setSummaryState("loading");
     try {
-      const response = await api.getDictationSummary(channelId, videoId, {
-        wrong: analysis.wrong.slice(0, MAX_WRONG_SENT).map(({ correct, typed }) => ({ correct, typed })),
-        weakPoints: Object.fromEntries(analysis.weakPoints.map((w) => [w.key, w.count])),
-        weakPointsLeftOut: Object.fromEntries(analysis.weakPoints.map((w) => [w.key, w.missed])),
-        leftOut: analysis.leftOut,
-        writtenWrong: analysis.writtenWrong,
+      const fingerprint = await answerId(rows);
+      if (current !== requestSeq.current) return;
+      let response = await api.getDictationSummary(channelId, videoId, {
+        ...reportData(analysis,rows,transcriptVersion), answerId:fingerprint, automatic, background: true,
       });
-      setSummary(response.data);
+      for (let poll = 0; response.data.pending && poll < 90; poll++) {
+        await new Promise(resolve => setTimeout(resolve, poll < 8 ? 1500 : 3500));
+        if (current !== requestSeq.current) return;
+        response = await api.getCoachReport(response.data.pending);
+      }
+      if (current !== requestSeq.current) return;
+      if (response.data.pending) throw new Error("Report timeout");
       setQuota(response.data.quota);
-      summaryKeyRef.current = attemptKey;
+      if (response.data.summary) {
+        summaryKeyRef.current = attemptKey;
+        setSummary(response.data);
+      }
       setSummaryState("idle");
-    } catch (error: any) {
-      if (error?.response?.status === 403 && error.response.data?.quota) setQuota(error.response.data.quota);
-      setSummaryState(error?.response?.status === 403 ? "idle" : "failed");
+    } catch (error: unknown) {
+      if (current !== requestSeq.current) return;
+      const failure = (error as {response?:{status?:number;data?:{quota?:AiQuota}}}).response;
+      if (failure?.status === 403 && failure.data?.quota) setQuota(failure.data.quota);
+      setSummaryState(failure?.status === 403 ? "idle" : "failed");
     }
-  };
+  }, [rows, channelId, videoId, analysis, transcriptVersion, attemptKey]);
 
   useEffect(() => {
     if (!open) return;
+    setExpanded(false);
     if (summaryKeyRef.current !== attemptKey) setSummary(null);
-    let cancelled = false;
-    api
-      .getDictationSummaryQuota()
-      .then((response) => {
-        if (cancelled) return;
-        const current: AiQuota = response.data;
-        setQuota(current);
-        // AI-pack users get the review written straight away; trial users choose when to spend one
-        if (current.limit > 10 && current.canProceed && analysis.answered > 0 && summaryKeyRef.current !== attemptKey) {
-          generate();
-        }
-      })
-      .catch(() => !cancelled && setQuota(null));
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, attemptKey]);
+    if (insufficient || summaryKeyRef.current === attemptKey) return;
+    // A trial user's automatic request is a lookup only. The server enforces that distinction.
+    const timer = setTimeout(() => void generate(true), 80);
+    const sequence = requestSeq;
+    return () => { clearTimeout(timer); sequence.current++; };
+  }, [open, attemptKey, generate, insufficient]);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setLoadingRecommendations(true);
     api
-      .getVideoRecommendations(channelId, videoId)
+      .getVideoRecommendations(channelId, videoId, primary)
       .then((response) => !cancelled && setRecommendations(response.data))
       .catch(() => !cancelled && setRecommendations(null))
       .finally(() => !cancelled && setLoadingRecommendations(false));
     return () => {
       cancelled = true;
     };
-  }, [open, channelId, videoId]);
+  }, [open, channelId, videoId, primary]);
 
   const openVideo = (video: RecommendedVideo) => {
     dispatch(setChannelName(video.channel_name));
@@ -142,12 +153,20 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
   const groups = GROUPS.filter((group) => recommendations?.groups[group.key] !== undefined);
 
   const aiSection = () => {
+    if (insufficient) return <p>{t(!analysis.answered ? "summaryNothingAnswered" : !focused.length ? "coachExact" : "coachFew")}</p>;
     if (summary && summaryKeyRef.current === attemptKey) {
       return (
         <motion.div className="space-y-2.5" initial="hidden" animate="show" transition={{ staggerChildren: 0.06 }}>
           <motion.p variants={item} className="leading-relaxed text-gray-700 dark:text-gray-200">
             {summary.summary}
           </motion.p>
+          {summary.coaching?.map(note => (
+            <button key={note.index} type="button" onClick={() => onReplay(note.index)}
+              className="w-full rounded-lg text-left bg-indigo-500/10 hover:bg-indigo-500/20 p-2.5">
+              <span className="font-medium text-indigo-700 dark:text-indigo-300">▶ {t("aiSentenceNumber", {number:note.index+1})} · </span>
+              {note.note}
+            </button>
+          ))}
           {summary.tips.length > 0 && (
             <motion.div variants={item}>
               <div className="text-xs font-medium text-purple-700 dark:text-purple-300 mb-1">{t("aiSummaryTips")}</div>
@@ -216,7 +235,7 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <button
             type="button"
-            onClick={generate}
+            onClick={() => void generate()}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium text-white bg-gradient-to-r from-purple-500 to-indigo-500 shadow-sm shadow-purple-500/30 hover:brightness-110 active:scale-95 transition"
           >
             {summaryState === "failed" ? <ReloadOutlined /> : <RobotOutlined />}
@@ -257,7 +276,15 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
           <Stat value={analysis.wrong.length} label={t("summaryWrong")} />
         </div>
 
-        {/* Across the attempt: words not heard against words heard but written wrong */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {!!focused.length && <button type="button" className="glass-btn glass-btn-accent !text-xs"
+            onClick={() => onPractice(focused.slice(0,3).map(sentence => sentence.index))}>
+            {t("coachStart", {count:Math.min(focused.length,3)})}
+          </button>}
+          <CoachHistory language={language} level={level} />
+        </div>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{t("coachNoDebit")}</p>
+        {/* Observable differences, without inferring how the learner heard a word. */}
         {analysis.leftOut + analysis.writtenWrong > 0 && (
           <div className="glass rounded-xl px-3 py-2.5 text-sm">
             <p className="text-gray-800 dark:text-gray-100">
@@ -274,6 +301,18 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
           </div>
         )}
 
+        {/* AI review: AI pack */}
+        <section className={`${AI_CARD_CLASS} !shadow-lg`}>
+          <AiGlow />
+          <div className="relative p-4">
+            <div className="font-semibold text-purple-700 dark:text-purple-300 mb-2">
+              <RobotOutlined className="mr-1" />
+              {t("aiSummaryTitle")}
+            </div>
+            {aiSection()}
+          </div>
+        </section>
+
         {/* Weak points: free for everyone */}
         <section>
           <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100 mb-2">{t("weakPointsTitle")}</h3>
@@ -287,7 +326,7 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
             </p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
-              {analysis.weakPoints.map((point) => (
+              {[...analysis.weakPoints].sort((a,b) => Number(b.key===primary) - Number(a.key===primary)).map((point) => (
                 <div key={point.key} className="glass rounded-xl px-3 py-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium text-gray-800 dark:text-gray-100">
@@ -295,6 +334,9 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
                     </span>
                     <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">×{point.count}</span>
                   </div>
+                  {analysis.skills[point.key] && <p className="text-sm font-medium">
+                    {t("coachRatio", analysis.skills[point.key])}
+                  </p>}
                   {point.key !== "fastSentences" && (
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                       {[
@@ -307,6 +349,10 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
                     </p>
                   )}
                   <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">{t(`sentenceTip_${point.key}`)}</p>
+                  {fullAccess && <button type="button" onClick={() => onDrill(point.key)}
+                    className="text-xs text-indigo-700 dark:text-indigo-300 hover:underline mt-1.5">
+                    {t("coachFocus", {skill:t("weakPoint_"+point.key)})} →
+                  </button>}
                   {point.examples.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-1.5">
                       {point.examples.map((example) => (
@@ -329,8 +375,14 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
                 {t("reviewSentences", { count: analysis.wrong.length })}
               </summary>
               <ul className="mt-2 space-y-2">
-                {analysis.wrong.slice(0, MAX_REVIEW_SHOWN).map((sentence) => (
+                {focused.slice(0, expanded ? focused.length : MAX_REVIEW_SHOWN).map((sentence) => (
                   <li key={sentence.index} className="text-sm pl-2.5 border-l-2 border-rose-300 dark:border-rose-700">
+                    <div className="flex flex-wrap items-center gap-3 text-xs mb-1">
+                      <button type="button" className="text-indigo-700 dark:text-indigo-300"
+                        onClick={() => onReplay(sentence.index)}>▶ {t("aiSentenceNumber", {number:sentence.index+1})}</button>
+                      {sentence.impact && <span className="text-amber-700 dark:text-amber-300">{t("coachPriority")}</span>}
+                      <button type="button" className="underline" onClick={() => onPractice([sentence.index])}>{t("sentencePractice")}</button>
+                    </div>
                     <p className="text-gray-800 dark:text-gray-100">{sentence.correct}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       {t("summaryYouTyped")}: {sentence.typed}
@@ -338,20 +390,12 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
                   </li>
                 ))}
               </ul>
+              {!expanded && focused.length > MAX_REVIEW_SHOWN &&
+                <button type="button" className="mt-3 text-sm underline" onClick={() => setExpanded(true)}>
+                  {t("coachShow",{count:focused.length-MAX_REVIEW_SHOWN})}
+                </button>}
             </details>
           )}
-        </section>
-
-        {/* AI review: AI pack */}
-        <section className={`${AI_CARD_CLASS} !shadow-lg`}>
-          <AiGlow />
-          <div className="relative p-4">
-            <div className="font-semibold text-purple-700 dark:text-purple-300 mb-2">
-              <RobotOutlined className="mr-1" />
-              {t("aiSummaryTitle")}
-            </div>
-            {aiSection()}
-          </div>
         </section>
 
         {/* What to dictate next */}
@@ -400,6 +444,9 @@ const DictationSummaryModal: React.FC<Props> = ({ open, onClose, channelId, vide
                               <p className="text-xs font-medium text-gray-800 dark:text-gray-100 line-clamp-2 min-h-[2rem]">
                                 {video.title}
                               </p>
+                              {video.focus && <span className="text-xs text-indigo-700 dark:text-indigo-300">
+                                {t("coachMatched", {skill:t("weakPoint_"+video.focus)})}
+                              </span>}
                               <div className="flex items-center justify-between gap-1 mt-1 text-[11px] text-gray-500 dark:text-gray-400">
                                 <span className="truncate">{video.channel_name}</span>
                                 {video.difficulty?.level && <DifficultyMeter level={video.difficulty.level} />}

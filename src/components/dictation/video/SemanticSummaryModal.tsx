@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { SemanticSession } from "@/utils/type";
 import { AI_CARD_CLASS, AiGlow } from "./InsightsPanel";
+import { CoachHistory } from "./CoachPractice";
 import { SEMANTIC_DIMENSIONS } from "./SemanticSentence";
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
   onClose: () => void;
   session: SemanticSession;
   onRequest: () => void;
+  onReplay: (index:number) => void;
+  onPractice: (indexes: number[]) => void;
 }
 
 const Stat: React.FC<{ value: React.ReactNode; label: string; tone?: string }> = ({ value, label, tone }) => (
@@ -46,11 +49,14 @@ const List: React.FC<{ title: string; items: string[]; mark: string; tone: strin
 // The end of a semantic dictation: the average meaning score and the three grades across the retold
 // sentences, then the AI's overall review of what the learner understands and what they lose. The
 // review is asked for when the modal opens, and again once more sentences were scored since.
-const SemanticSummaryModal: React.FC<Props> = ({ open, onClose, session, onRequest }) => {
+const SemanticSummaryModal: React.FC<Props> = ({ open, onClose, session, onRequest, onReplay, onPractice }) => {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const scored = session.answers.filter((a) => a.result);
   const summary = session.summary;
+  const review = scored.filter(a => a.result!.score < 100)
+    .sort((a,b) => a.result!.accuracy - b.result!.accuracy || a.result!.score - b.result!.score)
+    .slice(0,3);
   const stale = !summary || summary.scored !== scored.length || session.answers.some((a) => !a.result);
   const generating = summary?.status === "generating";
   const average = (pick: (r: NonNullable<(typeof scored)[number]["result"]>) => number) =>
@@ -157,6 +163,18 @@ const SemanticSummaryModal: React.FC<Props> = ({ open, onClose, session, onReque
             <p className="text-xs text-gray-500 dark:text-gray-400">{t("semanticDimensionsHint")}</p>
           </div>
         )}
+        <div className="space-y-2">
+          {review.map(a => <button key={a.index} type="button" onClick={() => onReplay(a.index)}
+            className="block text-left w-full px-3 py-2 text-sm rounded-lg bg-indigo-500/5 hover:bg-indigo-500/10">
+            <span className="text-indigo-700 dark:text-indigo-300">▶ {t("aiSentenceNumber",{number:a.index+1})} · </span>
+            {a.result?.feedback}
+          </button>)}
+          <div className="flex flex-wrap gap-2">
+            {!!review.length && <button type="button" className="glass-btn glass-btn-accent !text-xs"
+              onClick={() => onPractice(review.map(a=>a.index))}>{t("coachStart",{count:review.length})}</button>}
+            <CoachHistory />
+          </div>
+        </div>
         <div className={`${AI_CARD_CLASS} p-4`}>
           <AiGlow />
           <div className="relative space-y-2">

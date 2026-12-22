@@ -1,3 +1,4 @@
+import { CoachHistory } from "@/components/dictation/video/CoachPractice";
 import React, { useState, useEffect, useRef } from "react";
 import { Layout, Menu, Empty } from "antd";
 import { api } from "@/api/api";
@@ -104,7 +105,9 @@ const UserProgress: React.FC = () => {
 
 
   return (
-    <Layout className="h-full bg-transparent">
+    <div className="h-full flex flex-col">
+      <div className="flex justify-end mb-2"><CoachHistory /></div>
+      <Layout className="min-h-0 flex-1 bg-transparent">
       {allProgress.length === 0 ? (
         <div className="flex items-center justify-center h-full w-full">
           <Empty
@@ -186,7 +189,8 @@ const UserProgress: React.FC = () => {
           </Content>
         </>
       )}
-    </Layout>
+      </Layout>
+    </div>
   );
 };
 

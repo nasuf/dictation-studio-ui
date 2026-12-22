@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CloseOutlined, LockOutlined, RobotOutlined } from "@ant-design/icons";
+import { CloseOutlined, LockOutlined, RobotOutlined, SoundOutlined } from "@ant-design/icons";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { SentenceInsight, VideoInsights } from "@/utils/type";
@@ -61,6 +61,8 @@ interface PopoverProps {
   originals: string[];
   // How the user's answer to the open sentence went, if they answered it
   diagnosis?: SentenceDiagnosis | null;
+  onReplay?: (slow: boolean) => void;
+  onPractice?: () => void;
   onClose: () => void;
 }
 
@@ -69,7 +71,9 @@ const MARGIN = 8;
 
 // The analysis card, floating beside the button that opened it. Rendered in a portal so the
 // scrolling subtitle list doesn't clip it; it follows the button when the list scrolls.
-export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, target, originals, diagnosis, onClose }) => {
+export const SentenceInsightPopover: React.FC<PopoverProps> = ({
+  insights, target, originals, diagnosis, onReplay, onPractice, onClose,
+}) => {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -139,8 +143,11 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
 
   const index = target?.index ?? -1;
   const locked = !!insights?.access && index >= 0 && isLocked(insights, index);
-  const sentence = index >= 0 ? insights?.sentences?.[index] ?? null : null;
+  const sentence = !locked && index >= 0 ? insights?.sentences?.[index] ?? null : null;
   const original = index >= 0 ? originals[index] : undefined;
+  // Never substitute a model paraphrase or reordered text for the subtitle.
+  const chunks = sentence?.chunks && sentence.chunks.length > 1 &&
+    sentence.chunks.join("").replace(/\s/g, "") === original?.replace(/\s/g, "") ? sentence.chunks : null;
   // Explained in the video's own language there is nothing to translate (older rows restated it)
   const showTranslation = !!sentence?.translation && insights?.language !== insights?.outputLanguage;
   const item = { hidden: { opacity: 0, y: reduceMotion ? 0 : 8 }, show: { opacity: 1, y: 0 } };
@@ -175,21 +182,58 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
                 </span>
               </span>
               <button
+                type="button"
+                aria-label={t("sentenceClose")}
                 onClick={onClose}
                 className="w-7 h-7 rounded-full flex items-center justify-center text-gray-500 hover:text-purple-700 hover:bg-purple-100 dark:text-gray-400 dark:hover:text-purple-200 dark:hover:bg-purple-900/60 transition-colors"
               >
                 <CloseOutlined />
               </button>
             </div>
-            <div className="px-3 py-3 max-h-[min(60vh,420px)] overflow-y-auto custom-scrollbar">
+            <div className="px-3 py-3 max-h-[min(65vh,480px)] overflow-y-auto custom-scrollbar break-words">
               {original && (
                 <p className="mb-2 pl-2.5 border-l-2 border-purple-400 dark:border-purple-500 text-[15px] leading-relaxed text-gray-900 dark:text-gray-100">
-                  {original}
+                  {chunks ? (
+                    <>
+                      <span className="sr-only">{original}</span>
+                      <span aria-hidden="true">
+                        {chunks.map((chunk, i) => (
+                          <React.Fragment key={i}>
+                            {i > 0 && <span className="px-1 text-purple-500 dark:text-purple-300">/</span>}
+                            {chunk}
+                          </React.Fragment>
+                        ))}
+                      </span>
+                    </>
+                  ) : original}
                 </p>
               )}
-              {diagnosis && (locked || !sentence) && (
+              {(onReplay || (onPractice && diagnosis && !locked)) && (
+                <div className="mb-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+                  {onReplay && (
+                    <>
+                      <button type="button" onClick={() => onReplay(false)} className="glass-btn !px-2 !py-1 gap-1">
+                        <SoundOutlined aria-hidden="true" /> {t("sentenceReplay")}
+                      </button>
+                      <button type="button" onClick={() => onReplay(true)} className="glass-btn !px-2 !py-1">
+                        {t("sentenceReplaySlow")}
+                      </button>
+                    </>
+                  )}
+                  {onPractice && diagnosis && !locked && (
+                    <button
+                      type="button"
+                      onClick={onPractice}
+                      className="glass-btn glass-btn-accent !px-2.5 !py-1"
+                    >
+                      {t("sentencePractice")}
+                    </button>
+                  )}
+                </div>
+              )}
+              {diagnosis && (
                 <div className="mb-3">
-                  <DiagnosisBlock diagnosis={diagnosis} sentence={null} />
+                  <DiagnosisBlock diagnosis={diagnosis} sentence={sentence} />
                 </div>
               )}
               {locked ? (
@@ -221,11 +265,19 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
                       {sentence.translation}
                     </motion.p>
                   )}
-                  {diagnosis && (
-                    <motion.div variants={item}>
-                      <DiagnosisBlock diagnosis={diagnosis} sentence={sentence} />
-                    </motion.div>
-                  )}
+                  {(["listening", "expression"] as const).map((kind) => {
+                    const point = sentence[kind];
+                    if (!point?.quote || !point.tip || !original?.includes(point.quote)) return null;
+                    return (
+                      <motion.div key={kind} variants={item} className="text-sm leading-relaxed">
+                        <p className="text-xs font-medium text-purple-700 dark:text-purple-300">
+                          {t(kind === "listening" ? "sentenceListening" : "sentenceExpression")}
+                        </p>
+                        <p className="font-semibold text-gray-900 dark:text-gray-100">{point.quote}</p>
+                        <p className="text-gray-700 dark:text-gray-300">{point.tip}</p>
+                      </motion.div>
+                    );
+                  })}
                   {sentence.words.map((w) => (
                     <motion.div
                       key={w.word}
@@ -238,6 +290,18 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
                       )}
                       {w.pos && <span className="text-gray-500 dark:text-gray-400 ml-1.5">{w.pos}</span>}
                       <span className="ml-1.5">{w.meaning}</span>
+                      {w.collocation && w.collocation !== w.word && original?.includes(w.collocation) && (
+                        <p className="mt-1 text-xs leading-relaxed text-gray-700 dark:text-gray-300">
+                          <span className="font-medium text-purple-700 dark:text-purple-300">{t("sentenceCollocation")}</span>{" "}
+                          {w.collocation}
+                        </p>
+                      )}
+                      {w.contrast && (
+                        <p className="mt-1 text-xs leading-relaxed text-gray-700 dark:text-gray-300">
+                          <span className="font-medium text-purple-700 dark:text-purple-300">{t("sentenceContrast")}</span>{" "}
+                          {w.contrast}
+                        </p>
+                      )}
                     </motion.div>
                   ))}
                   {sentence.note && (
@@ -271,77 +335,68 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({ insights, targe
 
 const bareWord = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu, "");
 
-// The user's own answer to this sentence: how many words were left out or written wrong, each one in
-// sentence order with what was written and the weak point it shows (and the AI's meaning when the
-// analysis explains it), then one tip for the weak point that came up most. Worked out from the
-// answer, no AI.
+// Compare the actual text first. The strongest contrast determines the listening task.
 const DiagnosisBlock: React.FC<{ diagnosis: SentenceDiagnosis; sentence: SentenceInsight | null }> = ({
   diagnosis,
   sentence,
 }) => {
   const { t } = useTranslation();
   const meaningOf = (word: string) =>
-    sentence?.words.find((w) => bareWord(w.word) === word || (w.lemma && bareWord(w.lemma) === word))?.meaning;
-  const perfect = diagnosis.score >= 100;
-  const missed = diagnosis.words.filter((w) => w.missed).length;
-  const wrong = diagnosis.words.length - missed;
-  const tally = new Map<string, number>();
-  diagnosis.words.forEach((w) => w.key && tally.set(w.key, (tally.get(w.key) ?? 0) + 1));
-  const top = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    sentence?.words.find((w) => bareWord(w.word) === bareWord(word) || (w.lemma && bareWord(w.lemma) === bareWord(word)))?.meaning;
+  const { words } = diagnosis;
+  const priority = words.find((w) => w.impact) ?? words.find((w) => w.key) ?? words[0];
+  const teenOrTy = priority?.key === "numbers" && [priority.word, priority.typed].some((value) => /(?:teen|ty)$/.test(value ?? ""));
+  const tip = teenOrTy ? "sentenceTip_teenTy" : priority?.key ? `sentenceTip_${priority.key}` : "sentenceTip_compare";
   return (
     <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-900/40 px-2.5 py-2 text-sm">
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-gray-800 dark:text-gray-200">{t("sentenceDiagnosisTitle")}</span>
-        <span className={perfect ? "text-green-600 dark:text-green-400" : "text-orange-600 dark:text-orange-400"}>
+        <span className={words.length ? "text-orange-600 dark:text-orange-400" : "text-green-600 dark:text-green-400"}>
           {diagnosis.score}%
         </span>
       </div>
-      {perfect ? (
+      {!words.length ? (
         <p className="mt-1 text-gray-600 dark:text-gray-400">{t("sentenceDiagnosisPerfect")}</p>
       ) : (
         <>
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-            {[
-              missed > 0 && t("sentenceDiagnosisMissedCount", { count: missed }),
-              wrong > 0 && t("sentenceDiagnosisWrongCount", { count: wrong }),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          <ul className="mt-1.5 space-y-1">
-            {diagnosis.words.map((w, i) => {
-              const meaning = meaningOf(w.word);
+          <ul className="mt-1.5 space-y-1.5">
+            {words.map((w, i) => {
+              const meaning = w.kind === "extra" ? null : meaningOf(w.word);
               return (
-                <li key={`${w.word}-${i}`} className="flex items-baseline gap-1.5 flex-wrap">
-                  <span
-                    className={`shrink-0 rounded px-1 text-xs ${
-                      w.missed
-                        ? "bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-300"
-                        : "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
-                    }`}
-                  >
-                    {t(w.missed ? "sentenceDiagnosisMissedTag" : "sentenceDiagnosisWrongTag")}
-                  </span>
-                  <span className="font-medium text-gray-900 dark:text-gray-100">{w.word}</span>
-                  {!w.missed && w.typed && (
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {t("sentenceDiagnosisTypedAs", { typed: w.typed })}
+                <li key={i} className="text-xs text-gray-600 dark:text-gray-300">
+                  <div className="flex items-baseline gap-1.5 flex-wrap">
+                    <span className="rounded px-1 bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                      {t(`sentenceEdit_${w.kind}`)}
                     </span>
-                  )}
-                  {meaning && <span className="text-xs text-gray-500 dark:text-gray-400">{meaning}</span>}
-                  {w.key && (
-                    <span className="ml-auto text-xs text-gray-400 dark:text-gray-500">{t(`weakPoint_${w.key}`)}</span>
-                  )}
+                    {w.typed && (
+                      <span className="text-sm text-rose-700 dark:text-rose-300">
+                        <span className="sr-only">{t("summaryYouTyped")} </span>
+                        {w.typed}
+                      </span>
+                    )}
+                    {w.typed && w.kind !== "extra" && <span aria-hidden="true">→</span>}
+                    {w.kind !== "extra" && (
+                      <strong className="text-sm text-gray-900 dark:text-gray-100">
+                        <span className="sr-only">{t("sentenceOriginal")} </span>
+                        {w.word}
+                      </strong>
+                    )}
+                    {w.key && <span className="ml-auto">{t(`weakPoint_${w.key}`)}</span>}
+                  </div>
+                  {meaning && <p className="mt-0.5">{meaning}</p>}
                 </li>
               );
             })}
           </ul>
-          {(top || diagnosis.fast) && (
-            <div className="mt-2 pt-1.5 border-t border-gray-100 dark:border-gray-800 space-y-0.5 text-xs text-gray-600 dark:text-gray-400">
-              {top && <p>💡 {t(`sentenceTip_${top}`)}</p>}
-              {diagnosis.fast && <p>💡 {t("sentenceTip_fastSentences")}</p>}
-            </div>
-          )}
+          <div className="mt-2 pt-1.5 border-t border-gray-100 dark:border-gray-800 space-y-1 text-xs leading-relaxed text-gray-700 dark:text-gray-300">
+            {priority.impact && (
+              <p className="font-medium text-amber-800 dark:text-amber-300">
+                {t("sentenceImpact", { word: priority.word })}
+              </p>
+            )}
+            <p>{t(tip)}</p>
+            {diagnosis.fast && <p>{t("sentenceTip_fastSentences")}</p>}
+          </div>
         </>
       )}
     </div>

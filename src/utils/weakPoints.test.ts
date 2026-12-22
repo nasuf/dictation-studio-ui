@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyzeDictation, diagnoseSentence } from "./weakPoints.ts";
+import { analyzeDictation, diagnoseSentence, sentenceSkills } from "./weakPoints.ts";
 
 const sentence = (transcript: string, userInput: string, seconds = 10) => ({ transcript, userInput, start: 0, end: seconds });
 
@@ -53,7 +53,7 @@ test("long missed words and Chinese near misses", () => {
 
 test("nothing answered", () => {
   assert.deepEqual(analyzeDictation([]), {
-    answered: 0, accuracy: 0, weakPoints: [], leftOut: 0, writtenWrong: 0, wrong: [],
+    answered: 0, accuracy: 0, skills: {}, weakPoints: [], leftOut: 0, writtenWrong: 0, wrong: [],
   });
 });
 
@@ -61,9 +61,9 @@ test("one sentence's diagnosis lists its wrong words in order, left out or writt
   const diagnosis = diagnoseSentence(sentence("They walked to the store yesterday.", "They walk store yesterday."))!;
   assert.equal(diagnosis.score < 100, true);
   assert.deepEqual(diagnosis.words, [
-    { word: "walked", key: "wordEndings", missed: false, typed: "walk" },
-    { word: "to", key: "functionWords", missed: true, typed: undefined },
-    { word: "the", key: "functionWords", missed: true, typed: undefined },
+    { word: "walked", key: "wordEndings", kind: "near", impact: false, missed: false, typed: "walk" },
+    { word: "to", key: "functionWords", kind: "missing", impact: false, missed: true, typed: undefined },
+    { word: "the", key: "functionWords", kind: "missing", impact: false, missed: true, typed: undefined },
   ]);
   assert.equal(diagnosis.fast, false);
 });
@@ -98,4 +98,64 @@ test("the attempt counts words left out apart from words written wrong", () => {
   assert.equal(functionWords.count, 2);
   assert.equal(functionWords.missed, 2);
   assert.equal(result.weakPoints.find((w) => w.key === "wordEndings")!.missed, 0);
+});
+
+test("describe the observed contrast and mark possible meaning changes independently of spelling", () => {
+  for (const [transcript, answer, key] of [
+    ["She paid fifteen dollars.", "She paid fifty dollars.", "numbers"],
+    ["She paid $15.", "She paid $50.", "numbers"],
+    ["I can go.", "I can't go.", "negation"],
+    ["I can't go.", "I can go.", "negation"],
+    ["They accepted the offer.", "They rejected the offer.", "direction"],
+    ["Prices increased.", "Prices decreased.", "direction"],
+    ["We'll meet on Monday.", "We'll meet on Friday.", "time"],
+    ["He might go.", "He must go.", "degree"],
+    ["She told me.", "He told me.", "relations"],
+    ["He saw Mary.", "He saw Susan.", "entities"],
+    ["It happened before dinner.", "It happened after dinner.", "relations"],
+    ["私は昨日学校に行きました。", "私は今日学校に行きました。", "time"],
+    ["我不会去。", "我会去。", "negation"],
+    ["저는 안 가요.", "저는 가요.", "negation"],
+  ]) {
+    const attempt = sentence(transcript, answer);
+    const diagnosis = diagnoseSentence(attempt)!;
+    assert.ok(diagnosis.words.some((w) => w.key === key && w.impact), transcript);
+    const result = analyzeDictation([attempt]);
+    assert.deepEqual(result.skills[key], { total: 1, errors: 1 }, transcript);
+    assert.equal(result.wrong[0].impact, true);
+    assert.ok(result.wrong[0].keys.some((k) => k === key));
+  }
+  const money = sentence("She paid fifteen dollars.", "She paid fifty dollars.");
+  assert.deepEqual(diagnoseSentence(money)?.words, [
+    { word: "fifteen", typed: "fifty", kind: "replacement", key: "numbers", missed: false, impact: true },
+  ]);
+  assert.equal(analyzeDictation([money]).leftOut, 0);
+  assert.equal(analyzeDictation([money]).writtenWrong, 1);
+});
+
+test("extra, missing, near and replaced items remain aligned after compound tokens", () => {
+  const added = diagnoseSentence(sentence("We need to go.", "We need not to go."))!;
+  assert.deepEqual(added.words, [
+    { word: "not", typed: "not", kind: "extra", key: "negation", missed: false, impact: true },
+  ]);
+  const contrast = diagnoseSentence(sentence("I can't open the locked door.", "I can open looked door."))!;
+  assert.deepEqual(contrast.words.map((w) => [w.word, w.kind, w.typed]), [
+    ["can't", "replacement", "can"], ["the", "missing", undefined], ["locked", "near", "looked"],
+  ]);
+});
+
+test("skill counts include fully correct opportunities and count each answered sentence once", () => {
+  const a = sentence("I saw two cats and three birds.", "I saw four cats and five birds.");
+  const b = sentence("I paid 15 dollars.", "I paid fifteen dollars.");
+  const c = sentence("He bought 10 books.", "");
+  const d = sentence("She had left.", "She'd left.");
+  const result = analyzeDictation([a, b, c, d]);
+  assert.deepEqual(result.skills.numbers, { total: 2, errors: 1 });
+  assert.equal(result.answered, 3);
+  assert.equal(result.wrong.length, 1);
+  assert.equal(result.weakPoints.find((w) => w.key === "numbers")?.count, 2);
+  assert.ok(sentenceSkills(c).keys.includes("numbers"));
+  assert.deepEqual(sentenceSkills(c).errors, []);
+  assert.equal(sentenceSkills(c).impact, false);
+  assert.deepEqual(result.wrong[0].keys, sentenceSkills(a).errors);
 });
