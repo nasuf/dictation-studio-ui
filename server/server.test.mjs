@@ -1,0 +1,220 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { after, before, test } from "node:test";
+import { gunzipSync } from "node:zlib";
+import { createApp } from "./app.mjs";
+import { createCatalogStore, loadCatalog } from "./catalog.mjs";
+
+const SITE = "https://www.example.com";
+const TITLE = `Cats & "Dogs" </script><b>$&`;
+const SECRET = "a line of the transcript";
+
+const API = {
+  "/service/channel?visibility=public": [
+    { id: "ted", name: "TED", visibility: "public", language: "en", link: "https://www.youtube.com/@TED", image_url: "https://img/ted" },
+    { id: "secret", name: "Hidden", visibility: "user:1", language: "en" },
+  ],
+  "/service/video-list/ted?visibility=public": {
+    videos: [
+      { video_id: "v1", title: TITLE, visibility: "public", difficulty: { level: 2, wpm: 164 }, tags: ["food"], updated_at: 1797831376727, transcript: [{ transcript: SECRET }] },
+      { video_id: "v2", title: "Harder", visibility: "public", difficulty: { level: 5, wpm: 200 }, tags: [], created_at: 1749713973310 },
+      { video_id: "v3", title: "Not out yet", visibility: "hidden", tags: [] },
+    ],
+  },
+};
+
+const listen = (server) =>
+  new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(`http://127.0.0.1:${server.address().port}`)));
+
+// Sends the path as it is; fetch would tidy up "/../"
+const get = (base, pathname, { method = "GET", headers = {} } = {}) =>
+  new Promise((resolve, reject) => {
+    const { hostname, port } = new URL(base);
+    http
+      .request({ hostname, port, path: pathname, method, headers }, (response) => {
+        const chunks = [];
+        response.on("data", (chunk) => chunks.push(chunk));
+        response.on("end", () => {
+          const raw = Buffer.concat(chunks);
+          resolve({ status: response.statusCode, headers: response.headers, raw, body: raw.toString() });
+        });
+      })
+      .on("error", reject)
+      .end();
+  });
+
+let root, dist, api, app, down, base, downBase;
+
+before(async () => {
+  root = mkdtempSync(path.join(os.tmpdir(), "ds-server-"));
+  dist = path.join(root, "dist");
+  mkdirSync(path.join(dist, "assets"), { recursive: true });
+  const template = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  writeFileSync(path.join(dist, "index.html"), template);
+  writeFileSync(path.join(dist, "assets", "app-abc.js"), "console.log(1);".repeat(100));
+  writeFileSync(path.join(root, "outside.txt"), "private");
+
+  api = http.createServer((request, response) => {
+    response.writeHead(API[request.url] ? 200 : 404, { "Content-Type": "application/json" });
+    response.end(JSON.stringify(API[request.url] || {}));
+  });
+  const apiBase = await listen(api);
+  app = createApp({ dist, site: SITE, store: createCatalogStore(() => loadCatalog(apiBase)) });
+  base = await listen(app);
+  down = createApp({ dist, site: SITE, store: { get: async () => null } });
+  downBase = await listen(down);
+});
+
+after(() => {
+  for (const server of [api, app, down]) server.close();
+  rmSync(root, { recursive: true });
+});
+
+const jsonLd = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+
+test("the home page explains the product without JavaScript", async () => {
+  const { status, body } = await get(base, "/");
+  assert.equal(status, 200);
+  assert.match(body, /<meta name="description" content="Practise listening in a foreign language by dictation with real YouTube videos, now in English\./);
+  assert.match(body, /<link rel="canonical" href="https:\/\/www\.example\.com\/" \/>/);
+  assert.match(body, /up to 8 videos every 30 days/);
+  assert.match(body, /<section lang="zh-CN">/);
+  assert.match(body, /href="\/dictation\/video\/ted">TED<\/a>: English, 2 videos, levels 2 to 5 of 5/);
+  assert.deepEqual(jsonLd(body)["@graph"].map((item) => item["@type"]), ["WebSite", "WebApplication"]);
+  assert.match(body, /src="\/src\/main\.tsx"/);
+  assert.equal(body.match(/<title>/g).length, 1);
+});
+
+test("a channel lists its public videos, easiest first", async () => {
+  const { body } = await get(base, "/dictation/video/ted");
+  assert.match(body, /<title>TED: English dictation practice \| Dictation Studio<\/title>/);
+  assert.ok(body.indexOf("/ted/v1") < body.indexOf("/ted/v2"));
+  assert.doesNotMatch(body, /Not out yet/);
+});
+
+test("a video's title is escaped everywhere, and its transcript never appears", async () => {
+  const { body } = await get(base, "/dictation/video/ted/v1?view=all");
+  assert.doesNotMatch(body, /<\/script><b>/);
+  assert.ok(body.includes("<h1>Cats &#38; &#34;Dogs&#34; &#60;/script&#62;&#60;b&#62;$&#38;</h1>"));
+  assert.equal(jsonLd(body)["@graph"][0].name, `${TITLE} – English dictation practice`);
+  assert.match(body, /level 2 of 5/);
+  assert.match(body, /Topics: Food/);
+  assert.match(body, /https:\/\/www\.youtube\.com\/watch\?v=v1/);
+  assert.match(body, /canonical" href="https:\/\/www\.example\.com\/dictation\/video\/ted\/v1"/);
+  assert.ok(!body.includes(SECRET));
+});
+
+test("account pages and unknown or hidden ones open the app but stay out of search", async () => {
+  for (const address of ["/profile", "/admin/user", "/payment/success", "/dictation/word", "/dictation/video/secret", "/dictation/video/ted/v3", "/nope"]) {
+    const { status, body } = await get(base, address);
+    assert.equal(status, 200, address);
+    assert.match(body, /<meta name="robots" content="noindex" \/>/, address);
+    assert.match(body, /<div id="root"><\/div>/, address);
+  }
+  assert.doesNotMatch((await get(base, "/dictation/video/ted/v1")).body, /noindex/);
+});
+
+test("robots.txt and the sitemap point to the public pages only", async () => {
+  const robots = await get(base, "/robots.txt");
+  assert.match(robots.headers["content-type"], /^text\/plain/);
+  assert.match(robots.body, /User-agent: GPTBot\n/);
+  assert.match(robots.body, /Sitemap: https:\/\/www\.example\.com\/sitemap\.xml/);
+  assert.doesNotMatch(robots.body, /\n\n.*Disallow/s);
+  const sitemap = await get(base, "/sitemap.xml");
+  assert.match(sitemap.headers["content-type"], /^application\/xml/);
+  assert.deepEqual(
+    [...sitemap.body.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1].slice(SITE.length)),
+    ["/", "/dictation/video", "/dictation/video/ted", "/dictation/video/ted/v1", "/dictation/video/ted/v2"]
+  );
+  assert.match(sitemap.body, /v1<\/loc><lastmod>2026-12-21<\/lastmod>/);
+});
+
+test("with the API down, pages still open and nothing is dropped from search", async () => {
+  const video = await get(downBase, "/dictation/video/ted/v1");
+  assert.equal(video.status, 200);
+  assert.doesNotMatch(video.body, /noindex/);
+  assert.match((await get(downBase, "/")).body, /up to 8 videos/);
+  assert.equal((await get(downBase, "/sitemap.xml")).status, 503);
+});
+
+test("files are cached, compressed and never read from outside dist", async () => {
+  const plain = await get(base, "/assets/app-abc.js");
+  assert.match(plain.headers["cache-control"], /immutable/);
+  const zipped = await get(base, "/assets/app-abc.js", { headers: { "accept-encoding": "gzip, br" } });
+  assert.equal(zipped.headers["content-encoding"], "gzip");
+  assert.equal(gunzipSync(zipped.raw).toString(), plain.body);
+  assert.equal((await get(base, "/assets/app-abc.js", { headers: { "if-none-match": plain.headers.etag } })).status, 304);
+  assert.equal((await get(base, "/assets/old.js")).status, 404);
+  for (const address of ["/../outside.txt", "/%2e%2e/outside.txt", "/assets/..%2f..%2foutside.txt"]) {
+    assert.doesNotMatch((await get(base, address)).body, /private/, address);
+  }
+  assert.equal((await get(base, "/%zz")).status, 400);
+  assert.equal((await get(base, "/", { method: "POST" })).status, 405);
+  const head = await get(base, "/", { method: "HEAD" });
+  assert.equal(head.body, "");
+  assert.ok(Number(head.headers["content-length"]) > 1000);
+});
+
+test("new languages, channels and videos appear after a refresh, with no change here", async () => {
+  const channel = (id, language, videos) => ({ id, name: id, language, videos });
+  const video = (id, level = null) => ({ id, title: id, level, wpm: null, tags: [], updatedAt: 1797831376727 });
+  let catalog = { channels: [channel("ted", "en", [video("a", 1), video("b", 3)])] };
+  const server = createApp({ dist, site: SITE, store: { get: async () => catalog } });
+  const url = await listen(server);
+  const page = async (address) => (await get(url, address)).body;
+  try {
+    assert.match(await page("/dictation/video"), /<h1>YouTube channels for English dictation practice<\/h1>/);
+    assert.doesNotMatch(await page("/sitemap.xml"), /nhk/);
+
+    catalog = { channels: [...catalog.channels, channel("nhk", "ja", [video("c"), video("d")]), channel("arte", "fr", [video("e")])] };
+    const home = await page("/");
+    assert.match(home, /There are videos in English, Japanese, and French now\./);
+    assert.match(home, /目前有英语、日语和法语视频。/);
+    assert.match(await page("/dictation/video"), /<h1>YouTube channels for English, Japanese, and French dictation practice<\/h1>/);
+    const nhk = await page("/dictation/video/nhk");
+    assert.match(nhk, /<title>nhk: Japanese dictation practice \| Dictation Studio<\/title>/);
+    assert.doesNotMatch(nhk, /level|easiest|English/i, "only English videos are graded");
+    const exercise = await page("/dictation/video/nhk/c");
+    assert.equal(jsonLd(exercise)["@graph"][0].inLanguage, "ja");
+    assert.doesNotMatch(exercise, /level|English/i);
+    const sitemap = await page("/sitemap.xml");
+    for (const address of ["nhk", "nhk/c", "arte", "arte/e"]) assert.ok(sitemap.includes(`/dictation/video/${address}</loc>`), address);
+
+    catalog = { channels: [channel("odd", "not a code", [video("f")])] };
+    assert.match(await page("/dictation/video/odd"), /odd: foreign language dictation practice/);
+  } finally {
+    server.close();
+  }
+});
+
+test("the catalog refreshes hourly and keeps the last good copy", async () => {
+  let time = 0;
+  let calls = 0;
+  let fails = false;
+  const store = createCatalogStore(
+    async () => {
+      calls++;
+      if (fails) throw new Error("down (expected in this test)");
+      return { channels: [], version: calls };
+    },
+    () => time
+  );
+  assert.equal((await store.get(1000)).version, 1);
+  time = 30 * 60 * 1000;
+  await store.get();
+  assert.equal(calls, 1);
+  time = 61 * 60 * 1000;
+  fails = true;
+  assert.equal((await store.get()).version, 1);
+  await new Promise(setImmediate);
+  assert.equal((await store.get()).version, 1);
+  assert.equal(calls, 2, "waits before retrying");
+  time += 2 * 60 * 1000;
+  fails = false;
+  await store.get();
+  await new Promise(setImmediate);
+  assert.equal((await store.get()).version, 3);
+});

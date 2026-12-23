@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
+import { Route, BrowserRouter as Router, Routes, useLocation } from "react-router-dom";
 import { Layout, message } from "antd";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
@@ -26,12 +26,17 @@ import WindowTooSmall from "@/components/WindowTooSmall";
 
 const { Content } = Layout;
 
+// The server names the page that was opened (server/pages.mjs); that title is only right for that address
+const OPENED = { path: window.location.pathname, title: document.title };
+
+const HTML_LANG: Record<string, string> = { zh: "zh-CN", zhTraditional: "zh-TW" };
+
 const App: React.FC = () => {
   const isLoginModalVisible = useSelector(
     (state: RootState) => state.user.isLoginModalVisible
   );
   const dispatch = useDispatch();
-  const { t } = useTranslation();
+  const { t, i18n: { language: uiLanguage } } = useTranslation();
   const { isDark: isDarkMode } = useThemeMode();
   const language = useSelector(
     (state: RootState) => state.user.userInfo?.language ?? DEFAULT_LANGUAGE
@@ -47,6 +52,15 @@ const App: React.FC = () => {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDarkMode);
   }, [isDarkMode]);
+
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title = pathname === OPENED.path ? OPENED.title : "Dictation Studio";
+  }, [pathname]);
+
+  useEffect(() => {
+    document.documentElement.lang = HTML_LANG[uiLanguage] ?? uiLanguage;
+  }, [uiLanguage]);
 
   // Access token of the Supabase session we last exchanged for our own JWT
   const syncedSessionTokenRef = useRef<string | null>(null);
