@@ -10,12 +10,12 @@ GEO（Generative Engine Optimization，生成式引擎优化）的目标是：�
 
 | 阶段 | 完成 | 还差什么 |
 |---|---|---|
-| 1. 技术基础 | 13 / 14 | 提交 sitemap |
+| 1. 技术基础 | 14 / 14 | 无 |
 | 2. 站内内容 | 0 / 6 | 全部 |
 | 3. 站外提及 | 0 / 3 | 全部 |
 | 4. 效果衡量 | 1 / 4 | 固定问题测试、AI 来源流量、每月复查 |
 
-**下一步：** 先做 1.11（提交 sitemap），需要站长平台账号，做完搜索引擎才会较快发现这些页面。然后做 2.1 和 2.2。
+**下一步：** 做 2.1（听写方法页）和 2.2（产品介绍页）。2027 年 1 月上旬回站长平台看一次收录情况。
 
 ---
 
@@ -35,7 +35,7 @@ GEO（Generative Engine Optimization，生成式引擎优化）的目标是：�
 | 1.8 | 文案不限于英语 | ✅ | 首页定位为外语听写；语言列表按公开频道自动生成 |
 | 1.9 | 网页语言标记跟随界面语言 | ✅ | 切换界面语言时更新 `<html lang>` |
 | 1.10 | 不带 `www` 的域名跳转到 `www` | ✅ | HTTP 和 HTTPS 都是 301，证书自动续期 |
-| 1.11 | 向站长平台提交 sitemap | ⬜ | **优先级高，需要网站所有者的账号。** 步骤见[提交 sitemap](#提交-sitemap) |
+| 1.11 | 向站长平台提交 sitemap | ✅ | Google 和 Bing 已提交并读取成功，百度决定先不做，见[提交 sitemap](#提交-sitemap) |
 | 1.12 | 首页分享图 | ✅ | `public/og-image.png`，1200×630，图上不写视频数量和语言，不会过期。没有自己图片的页面都用它（`SHARE_IMAGE`） |
 | 1.13 | 换掉默认图标 | ✅ | 小写 d 加一条待填的横线。`favicon.svg`、`favicon.ico`（16/32/48）、`apple-touch-icon.png`（180），都在 `public/` |
 | 1.14 | 视频页未登录时显示基本信息 | ✅ | Google 会执行 JavaScript，之前最后看到的主要是登录提示。现在登录卡片上有标题、频道、难度、语速和主题（`SignInGate.tsx`） |
@@ -45,9 +45,11 @@ GEO（Generative Engine Optimization，生成式引擎优化）的目标是：�
 
 每个平台只需要提交一次，之后它们会自己定期来读。地址是 `https://www.dictationstudio.com/sitemap.xml`。
 
-- [ ] [Google Search Console](https://search.google.com/search-console)：影响 Google 搜索和 AI 摘要
-- [ ] [Bing Webmaster Tools](https://www.bing.com/webmasters)：影响 Bing，也影响使用 Bing 结果的 AI 搜索
-- [ ] [百度站长平台](https://ziyuan.baidu.com)：影响百度搜索
+- [x] [Google Search Console](https://search.google.com/search-console)：影响 Google 搜索和 AI 摘要。2026-12-24 提交，读到 1026 个网页
+- [x] [Bing Webmaster Tools](https://www.bing.com/webmasters)：影响 Bing，也影响使用 Bing 结果的 AI 搜索。2026-12-24 从 Google Search Console 导入，读到约 1000 个网页
+- 🚫 [百度站长平台](https://ziyuan.baidu.com)：影响百度搜索。2026-12-24 决定先不做：添加网站前要填真实姓名、QQ、微信等资料，而且国内用户一般打不开 YouTube 视频
+
+`public/google37e8ee5a8e1a1e97.html` 是 Google 的验证文件，**不要删**，删了会失去 Search Console 的权限。Bing 的验证也依赖 Google 这边的授权。
 
 提交一两周后，回来看收录数量和抓取报错。
 
@@ -168,5 +170,5 @@ curl https://www.dictationstudio.com/robots.txt
 
 ## 更新记录
 
-- **2026-12-24**：首页分享图、网站图标、视频页未登录时的信息完成。
+- **2026-12-24**：首页分享图、网站图标、视频页未登录时的信息完成；sitemap 提交到 Google 和 Bing，技术基础全部完成；百度决定先不做。
 - **2026-12-23**：技术基础上线（`e061f0e`）；不带 `www` 的域名改为跳转到 `www`；决定首页不加问答区块。
