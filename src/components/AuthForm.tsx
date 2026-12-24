@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Button, Form, Input, message, Avatar, Modal } from "antd";
+import { Button, Form, Input, message, Avatar, Modal, Tooltip } from "antd";
 import {
   EditOutlined,
   GoogleOutlined,
@@ -15,7 +15,7 @@ import { ExplanationLanguage, guessExplanationLanguage } from "@/hooks/useExplan
 import ExplanationLanguageDropdown from "@/components/ExplanationLanguageDropdown";
 import { useDispatch } from "react-redux";
 import { clearUser, setUser } from "@/redux/userSlice";
-import { EMAIL_VERIFIED_KEY } from "@/utils/const";
+import { EMAIL_VERIFIED_KEY, INVITE_CODE_KEY } from "@/utils/const";
 import { supabase } from "@/utils/supabaseClient";
 import { motion, AnimatePresence } from "framer-motion";
 import { AvatarGrid } from "@/components/dictation/video/Widget";
@@ -52,6 +52,9 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
   const [isAvatarModalVisible, setIsAvatarModalVisible] = useState(false);
   const [avatarOptions, setAvatarOptions] = useState<string[]>([]);
   const [explanationLanguage, setExplanationLanguage] = useState<ExplanationLanguage>("en");
+  const [registerForm] = Form.useForm();
+  // Folded behind a link unless the user came with an invite link
+  const [showInviteCode, setShowInviteCode] = useState(() => !!pendingInviteCode());
   const maxAvatars = 100;
   const initialAvatarCount = 8;
   const { t, i18n } = useTranslation();
@@ -276,6 +279,9 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
   };
 
   const handleGoogleLogin = async () => {
+    // A code typed before choosing Google is kept like one from an invite link, for the first login
+    const typedCode = isRegistering && normalizeInviteCode(registerForm.getFieldValue("inviteCode"));
+    if (typedCode) localStorage.setItem(INVITE_CODE_KEY, typedCode);
     try {
       await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -384,7 +390,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
             {t(VIEW_TEXT[view].subtitle)}
           </p>
 
-          {view === "login" && (
+          {view !== "forgot" && (
             <>
               <Button
                 icon={<GoogleOutlined />}
@@ -392,7 +398,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
                 block
                 className="auth-social glass-press h-12 rounded-xl text-base font-medium"
               >
-                {t("signInWithGoogle")}
+                {t(isRegistering ? "signUpWithGoogle" : "signInWithGoogle")}
               </Button>
               <div className="flex items-center gap-3 my-5 text-xs text-gray-400 dark:text-gray-500">
                 <span className="flex-1 h-px bg-gray-200 dark:bg-gray-700" />
@@ -404,40 +410,46 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
 
           {isRegistering ? (
             <Form
+              form={registerForm}
               layout="vertical"
               onFinish={handleRegister}
               requiredMark={false}
               className="auth-form"
             >
-              <div className="flex justify-center mb-5">
+              {/* Only what an account needs; the avatar and the AI language keep a default and
+                  can be changed later in the profile */}
+              <div className="flex items-start gap-3">
                 <button
                   type="button"
                   onClick={handleAvatarEdit}
-                  className="group relative rounded-full glass-press"
+                  className="group relative flex-shrink-0 rounded-full glass-press"
                   title={t("chooseAvatar")}
+                  aria-label={t("chooseAvatar")}
                 >
                   <Avatar
                     src={avatar}
-                    size={84}
-                    className="border-4 border-white dark:border-gray-700 shadow-lg transition-transform duration-300 group-hover:scale-105"
+                    size={48}
+                    className="border-2 border-white dark:border-gray-700 shadow transition-transform duration-300 group-hover:scale-105"
                   />
-                  <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full flex items-center justify-center bg-indigo-500 text-white border-2 border-white dark:border-gray-800 shadow">
+                  <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] bg-indigo-500 text-white border-2 border-white dark:border-gray-800">
                     <EditOutlined />
                   </span>
                 </button>
+                <Form.Item
+                  name="username"
+                  className="flex-1 min-w-0"
+                  rules={[
+                    { required: true, message: t("registerFormUsernamePrompt") },
+                  ]}
+                >
+                  <Input
+                    className={field}
+                    prefix={<UserOutlined />}
+                    placeholder={t("registerFormUsernamePrompt")}
+                    autoComplete="username"
+                  />
+                </Form.Item>
               </div>
-              <Form.Item
-                name="username"
-                rules={[
-                  { required: true, message: t("registerFormUsernamePrompt") },
-                ]}
-              >
-                <Input
-                  className={field}
-                  prefix={<UserOutlined />}
-                  placeholder={t("registerFormUsernamePrompt")}
-                />
-              </Form.Item>
               <Form.Item
                 name="email"
                 rules={[
@@ -469,67 +481,55 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
                   autoComplete="new-password"
                 />
               </Form.Item>
-              <Form.Item
-                name="confirmPassword"
-                dependencies={["password"]}
-                rules={[
-                  {
-                    required: true,
-                    message: t("registerFormConfirmPasswordPrompt"),
-                  },
-                  ({ getFieldValue }) => ({
-                    validator(_, value) {
-                      if (!value || getFieldValue("password") === value)
-                        return Promise.resolve();
-                      return Promise.reject(
-                        new Error(
-                          t("registerFormConfirmPasswordInvalidPrompt"),
-                        ),
-                      );
+              {showInviteCode && (
+                <Form.Item
+                  name="inviteCode"
+                  initialValue={pendingInviteCode() ?? undefined}
+                  rules={[
+                    {
+                      validator: (_, value) =>
+                        !value || normalizeInviteCode(value)
+                          ? Promise.resolve()
+                          : Promise.reject(new Error(t("inviteCodeInvalid"))),
                     },
-                  }),
-                ]}
-              >
-                <Input.Password
-                  className={field}
-                  prefix={<LockOutlined />}
-                  placeholder={t("registerFormConfirmPasswordPrompt")}
-                  autoComplete="new-password"
-                />
-              </Form.Item>
-              <Form.Item
-                name="inviteCode"
-                initialValue={pendingInviteCode() ?? undefined}
-                rules={[
-                  {
-                    validator: (_, value) =>
-                      !value || normalizeInviteCode(value)
-                        ? Promise.resolve()
-                        : Promise.reject(new Error(t("inviteCodeInvalid"))),
-                  },
-                ]}
-              >
-                <Input
-                  className={field}
-                  prefix={<GiftOutlined />}
-                  placeholder={t("inviteCodeOptional")}
-                  maxLength={8}
-                  autoComplete="off"
-                />
-              </Form.Item>
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                  {t("explanationLanguage")}
-                </label>
-                <ExplanationLanguageDropdown
-                  value={explanationLanguage}
-                  onChange={setExplanationLanguage}
-                  placement="bottomLeft"
-                  triggerClassName="auth-select w-full h-12 px-3.5 rounded-xl text-[15px] flex items-center justify-between"
-                />
-                <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                  {t("explanationLanguageHint")}
-                </p>
+                  ]}
+                >
+                  <Input
+                    className={field}
+                    prefix={<GiftOutlined />}
+                    placeholder={t("inviteCodeOptional")}
+                    maxLength={8}
+                    autoComplete="off"
+                    autoFocus={!pendingInviteCode()}
+                  />
+                </Form.Item>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-5 text-[13px]">
+                {showInviteCode ? (
+                  <span />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowInviteCode(true)}
+                    className="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200 transition-colors"
+                  >
+                    <GiftOutlined />
+                    {t("haveInviteCode")}
+                  </button>
+                )}
+                <span className="inline-flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
+                  <Tooltip title={t("explanationLanguageHint")}>
+                    <span className="cursor-help underline decoration-dotted underline-offset-4">
+                      {t("explanationLanguage")}
+                    </span>
+                  </Tooltip>
+                  <ExplanationLanguageDropdown
+                    value={explanationLanguage}
+                    onChange={setExplanationLanguage}
+                    placement="bottomRight"
+                    triggerClassName="inline-flex items-center gap-1 font-medium text-gray-800 hover:text-indigo-600 dark:text-gray-100 dark:hover:text-indigo-300 transition-colors"
+                  />
+                </span>
               </div>
               <Button
                 type="primary"
