@@ -9,6 +9,7 @@ import {
   ArrowRightOutlined,
   ArrowLeftOutlined,
   GiftOutlined,
+  RobotOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { api, UI_HOST } from "@/api/api";
@@ -56,6 +57,9 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
   const [registerForm] = Form.useForm();
   // Folded behind a link unless the user came with an invite link
   const [showInviteCode, setShowInviteCode] = useState(() => !!pendingInviteCode());
+  // The language tooltip stays hidden while its menu is open, which would sit on top of it
+  const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
+  const [languageTipOpen, setLanguageTipOpen] = useState(false);
   const maxAvatars = 100;
   const initialAvatarCount = 8;
   const { t, i18n } = useTranslation();
@@ -509,7 +513,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
                   />
                 </Form.Item>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-5 text-[13px]">
+              <div className="flex items-center justify-between gap-3 mb-5 text-[13px]">
                 {showInviteCode ? (
                   <span />
                 ) : (
@@ -522,19 +526,29 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
                     {t("haveInviteCode")}
                   </button>
                 )}
-                <span className="inline-flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
-                  <Tooltip title={t("explanationLanguageHint")}>
-                    <span className="cursor-help underline decoration-dotted underline-offset-4">
-                      {t("explanationLanguage")}
-                    </span>
-                  </Tooltip>
-                  <ExplanationLanguageDropdown
-                    value={explanationLanguage}
-                    onChange={setExplanationLanguage}
-                    placement="bottomRight"
-                    triggerClassName="inline-flex items-center gap-1 font-medium text-gray-800 hover:text-indigo-600 dark:text-gray-100 dark:hover:text-indigo-300 transition-colors"
-                  />
-                </span>
+                {/* The AI explanation language as a small chip; what it means is in the tooltip */}
+                <Tooltip
+                  placement="top"
+                  open={languageTipOpen && !languageMenuOpen}
+                  onOpenChange={setLanguageTipOpen}
+                  title={
+                    <>
+                      <div className="font-medium">{t("explanationLanguage")}</div>
+                      <div className="text-xs opacity-80">{t("explanationLanguageHint")}</div>
+                    </>
+                  }
+                >
+                  <span className="flex-shrink-0 inline-flex">
+                    <ExplanationLanguageDropdown
+                      value={explanationLanguage}
+                      onChange={setExplanationLanguage}
+                      placement="bottomRight"
+                      icon={<RobotOutlined className="text-indigo-500 dark:text-indigo-300" />}
+                      onOpenChange={setLanguageMenuOpen}
+                      triggerClassName="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-gray-200 dark:border-white/10 bg-white/60 dark:bg-white/5 font-medium text-gray-700 dark:text-gray-200 hover:border-indigo-300 hover:text-indigo-600 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300 transition-colors"
+                    />
+                  </span>
+                </Tooltip>
               </div>
               <Button
                 type="primary"
@@ -617,9 +631,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
           <button
             type="button"
             onClick={isForgot ? () => setIsForgot(false) : toggleForm}
-            className={`${
-              isRegistering ? "flex items-center gap-1.5" : "block mx-auto"
-            } mt-6 text-sm text-indigo-600 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200 transition-colors`}
+            className="flex items-center gap-1.5 mx-auto mt-6 text-sm text-indigo-600 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200 transition-colors"
           >
             {isRegistering && <ArrowLeftOutlined className="text-xs" />}
             {t(isRegistering ? "haveAnAccount" : isForgot ? "backToSignIn" : "noAccount")}

@@ -8,6 +8,9 @@ interface ExplanationLanguageDropdownProps {
   onChange: (value: ExplanationLanguage) => void;
   triggerClassName: string;
   placement?: "bottomLeft" | "bottomRight";
+  // Shown before the language name, inside the trigger
+  icon?: React.ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }
 
 // The AI explanation language picker, in the same glass menu as the sidebar's interface-language dropdown
@@ -16,9 +19,12 @@ const ExplanationLanguageDropdown: React.FC<ExplanationLanguageDropdownProps> = 
   onChange,
   triggerClassName,
   placement = "bottomRight",
+  icon,
+  onOpenChange,
 }) => (
   <Dropdown
     trigger={["click"]}
+    onOpenChange={onOpenChange}
     placement={placement}
     rootClassName="rail-dropdown"
     menu={{
@@ -36,6 +42,7 @@ const ExplanationLanguageDropdown: React.FC<ExplanationLanguageDropdownProps> = 
     }}
   >
     <button type="button" className={triggerClassName}>
+      {icon}
       <span>{EXPLANATION_LANGUAGE_OPTIONS.find((option) => option.value === value)?.label}</span>
       <DownOutlined className="text-[10px] opacity-60" />
     </button>
