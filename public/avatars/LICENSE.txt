@@ -1,5 +1,6 @@
 The avatars in this folder (0.svg to 99.svg) were generated with DiceBear (https://www.dicebear.com),
-style "Adventurer" 6.x, seeds 0 to 99.
+style "Adventurer" 6.x, seeds 0 to 99. The ones in legacy/ are named after the random seeds that
+accounts created before these files were hosted here still use.
 
 "Adventurer" by Lisa Wischofsky, https://www.figma.com/community/file/1184595184137881796
 Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
