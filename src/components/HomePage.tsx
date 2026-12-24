@@ -155,16 +155,18 @@ const HomePage: React.FC = () => {
 
         <section className="home-card">{card}</section>
 
-        <nav className="absolute inset-x-0 bottom-3 flex justify-center gap-6 text-sm">
-          {ARTICLES.map(({ path, label }) => (
-            <a
-              key={path}
-              href={articlesInChinese ? `/zh${path}` : path}
-              hrefLang={articlesInChinese ? "zh-CN" : "en"}
-              className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-            >
-              {t(label)}
-            </a>
+        <nav className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-4 text-sm">
+          {ARTICLES.map(({ path, label }, index) => (
+            <React.Fragment key={path}>
+              {index > 0 && <span className="h-3 w-px bg-slate-300 dark:bg-slate-600" aria-hidden />}
+              <a
+                href={articlesInChinese ? `/zh${path}` : path}
+                hrefLang={articlesInChinese ? "zh-CN" : "en"}
+                className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+              >
+                {t(label)}
+              </a>
+            </React.Fragment>
           ))}
         </nav>
       </main>
