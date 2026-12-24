@@ -7112,6 +7112,17 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   background: #67e8f9;
 }
 
+/* After the title, the blank line of the logo's d_. The negative margin keeps it out of the
+   line's width, so the title doesn't shift as it's typed */
+.home-title .home-caret {
+  width: 0.42em;
+  height: 0.13em;
+  margin-left: 0.08em;
+  margin-right: -0.5em;
+  vertical-align: baseline;
+  border-radius: 1px;
+}
+
 .home-caret[data-done="true"] {
   animation: home-blink 1.1s steps(1) infinite;
 }

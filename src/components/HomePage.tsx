@@ -15,8 +15,9 @@ import DictationDemo from "@/components/DictationDemo";
 const TITLE = "Dictation Studio";
 const TYPE_MS = 150;
 
-// Types the title one letter at a time, then leaves a blinking caret. The full title sits invisibly
-// underneath, so the line keeps its final width while it types. With reduced motion it's there at once.
+// Types the title one letter at a time, then leaves a blinking underscore, as in the logo. The full
+// title sits invisibly underneath, so the line keeps its final width while it types. With reduced
+// motion it's there at once.
 const TypewriterTitle: React.FC<{ text: string }> = ({ text }) => {
   const reduceMotion = useReducedMotion();
   const [count, setCount] = useState(0);
@@ -128,12 +129,11 @@ const HomePage: React.FC = () => {
         <div className="home-aurora home-aurora-b" />
       </div>
 
+      {/* Small and in the corner: the title already says the name, so no alt text either */}
+      <img src="/favicon.svg" alt="" className="absolute left-8 top-7 w-9 h-9" />
+
       <main className="home-stage">
         <section className="home-intro">
-          {/* The title says the name, so the logo needs no alt text */}
-          <div className="mb-6">
-            <img src="/favicon.svg" alt="" className="inline-block w-16 h-16" />
-          </div>
           <TypewriterTitle text={TITLE} />
           <p className="home-lead">{t("homePageDescription")}</p>
           <DictationDemo />
