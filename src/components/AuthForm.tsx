@@ -62,17 +62,15 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
   const [languageTipOpen, setLanguageTipOpen] = useState(false);
   const maxAvatars = 100;
   const initialAvatarCount = 8;
+  // DiceBear "Adventurer" avatars kept with the site (public/avatars), so sign-up loads nothing from
+  // outside. Saved as a full address: the account keeps it and the apps show it too.
+  const avatarUrl = (seed: number) => `${UI_HOST}/avatars/${seed}.svg`;
   const { t, i18n } = useTranslation();
   const dispatch = useDispatch();
 
   useEffect(() => {
-    setAvatar(
-      `https://api.dicebear.com/6.x/adventurer/svg?seed=${Math.random()}`,
-    );
-    const initialAvatars = Array.from(
-      { length: initialAvatarCount },
-      (_, i) => `https://api.dicebear.com/6.x/adventurer/svg?seed=${i}`,
-    );
+    setAvatar(avatarUrl(Math.floor(Math.random() * maxAvatars)));
+    const initialAvatars = Array.from({ length: initialAvatarCount }, (_, i) => avatarUrl(i));
     setAvatarOptions(initialAvatars);
     setExplanationLanguage(guessExplanationLanguage(i18n.language));
   }, [i18n.language]);
@@ -268,18 +266,14 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
   };
 
   const loadMoreAvatars = () => {
-    const newAvatars = Array.from(
-      { length: maxAvatars - initialAvatarCount },
-      (_, i) =>
-        `https://api.dicebear.com/6.x/adventurer/svg?seed=${
-          initialAvatarCount + i
-        }`,
+    const newAvatars = Array.from({ length: maxAvatars - initialAvatarCount }, (_, i) =>
+      avatarUrl(initialAvatarCount + i),
     );
     setAvatarOptions((prevOptions) => [...prevOptions, ...newAvatars]);
   };
 
-  const handleAvatarSelect = (avatarUrl: string) => {
-    setAvatar(avatarUrl);
+  const handleAvatarSelect = (url: string) => {
+    setAvatar(url);
     setIsAvatarModalVisible(false);
   };
 
@@ -662,15 +656,14 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
             {t("cancel")}
           </Button>,
         ]}
-        className="dark:bg-gray-800 dark:text-gray-200"
       >
         <AvatarGrid className="custom-scrollbar">
-          {avatarOptions.map((avatarUrl, index) => (
+          {avatarOptions.map((url, index) => (
             <Avatar
               key={index}
               size={64}
-              src={avatarUrl}
-              onClick={() => handleAvatarSelect(avatarUrl)}
+              src={url}
+              onClick={() => handleAvatarSelect(url)}
               style={{ cursor: "pointer" }}
             />
           ))}
