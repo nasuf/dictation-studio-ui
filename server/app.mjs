@@ -5,7 +5,7 @@ import http from "node:http";
 import path from "node:path";
 import { promisify } from "node:util";
 import { gzip as gzipCallback } from "node:zlib";
-import { isArticle } from "./articles.mjs";
+import { isArticle, isCatalogArticle } from "./articles.mjs";
 import { findPage, needsCatalog, renderHtml, robotsTxt, sitemapXml } from "./pages.mjs";
 
 const gzip = promisify(gzipCallback);
@@ -36,6 +36,8 @@ const REVALIDATE = "no-cache";
 const FOREVER = "public, max-age=31536000, immutable";
 // How long a page waits for the catalog while the server has none yet
 const FIRST_LOAD_WAIT_MS = 2000;
+// The page that is a list of the catalog waits for all of it
+const FULL_LOAD_WAIT_MS = 20_000;
 
 const etagOf = (body) => `"${createHash("sha1").update(body).digest("hex")}"`;
 
@@ -118,11 +120,15 @@ export function createApp({ dist, site, store }) {
 
     const pagePath = pathname === "/index.html" ? "/" : pathname;
     const isPublic = pagePath === "/" || pagePath.startsWith("/dictation") || isArticle(pagePath);
-    const catalog = await store.get(isPublic ? FIRST_LOAD_WAIT_MS : 0);
+    const listsCatalog = isCatalogArticle(pagePath);
+    const catalog = await store.get(listsCatalog ? FULL_LOAD_WAIT_MS : isPublic ? FIRST_LOAD_WAIT_MS : 0);
     const page = findPage(site, pagePath, catalog);
     // Without the catalog a channel or video may well be public, so don't tell anyone to drop it
     const index = Boolean(page) || (!catalog && needsCatalog(pagePath));
-    return text(request, response, 200, ".html", renderHtml(template, site, page, { index }));
+    // Still readable without the list, but not what a crawler should keep
+    const incomplete = listsCatalog && !catalog;
+    const headers = incomplete ? { "Retry-After": "120" } : {};
+    return text(request, response, incomplete ? 503 : 200, ".html", renderHtml(template, site, page, { index }), headers);
   };
 
   return http.createServer((request, response) => {

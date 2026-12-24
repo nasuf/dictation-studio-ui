@@ -8,6 +8,37 @@ export const escapeHtml = (text) =>
 
 export const link = (href, text) => `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`;
 export const channelPath = (channel) => `${LIST_PATH}/${encodeURIComponent(channel.id)}`;
+export const videoPath = (channel, video) => `${channelPath(channel)}/${encodeURIComponent(video.id)}`;
+
+// The backend's content/tags.py, named as tag_<key> in src/utils/i18n.ts
+export const TAG_NAMES = {
+  science_tech: "Science & Tech",
+  nature_animals: "Nature & Animals",
+  health_body: "Health & Body",
+  mind_brain: "Mind & Brain",
+  history_culture: "History & Culture",
+  society_people: "Society & Relationships",
+  work_business: "Work & Business",
+  education_learning: "Education & Learning",
+  daily_life: "Daily Life",
+  food: "Food",
+  travel_geography: "Travel & Places",
+  arts_entertainment: "Arts & Entertainment",
+};
+export const TAG_NAMES_ZH = {
+  science_tech: "科学科技",
+  nature_animals: "自然与动物",
+  health_body: "健康与身体",
+  mind_brain: "心理与大脑",
+  history_culture: "历史与文化",
+  society_people: "社会与人际",
+  work_business: "职场与商业",
+  education_learning: "教育与学习",
+  daily_life: "日常生活",
+  food: "美食",
+  travel_geography: "旅行与地理",
+  arts_entertainment: "艺术与娱乐",
+};
 
 // Names for any language code, so a channel in a new language needs no change here
 const languageNames = (locale, fallback) => {

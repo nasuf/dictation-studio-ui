@@ -14,27 +14,13 @@ import {
   link,
   LIST_PATH,
   NAME,
+  TAG_NAMES,
   totalVideos,
+  videoPath,
 } from "./shared.mjs";
 
 // For the pages with no picture of their own; the file is in public/
 const SHARE_IMAGE = { path: "/og-image.png", width: 1200, height: 630, alt: `${NAME}: type what you hear` };
-
-// The backend's content/tags.py, named as tag_<key> in src/utils/i18n.ts
-const TAG_NAMES = {
-  science_tech: "Science & Tech",
-  nature_animals: "Nature & Animals",
-  health_body: "Health & Body",
-  mind_brain: "Mind & Brain",
-  history_culture: "History & Culture",
-  society_people: "Society & Relationships",
-  work_business: "Work & Business",
-  education_learning: "Education & Learning",
-  daily_life: "Daily Life",
-  food: "Food",
-  travel_geography: "Travel & Places",
-  arts_entertainment: "Arts & Entertainment",
-};
 
 // Keep in step with the product: FREE_DICTATION_LIMIT in the backend's payments/plans.py, the
 // dictation modes, and the minimum width in src/App.tsx
@@ -101,7 +87,6 @@ const faqZh = (languages) => [
 const count = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 const languageName = (channel) => englishName(channel.language);
 
-const videoPath = (channel, video) => `${channelPath(channel)}/${encodeURIComponent(video.id)}`;
 const youtubeUrl = (video) => `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
 
 const levelRange = (videos) => {

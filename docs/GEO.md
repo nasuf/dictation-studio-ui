@@ -11,11 +11,11 @@ GEO（Generative Engine Optimization，生成式引擎优化）的目标是：�
 | 阶段 | 完成 | 还差什么 |
 |---|---|---|
 | 1. 技术基础 | 14 / 14 | 无 |
-| 2. 站内内容 | 2 / 6 | 按水平推荐频道、视频页内容、新语言介绍页、`llms.txt` |
+| 2. 站内内容 | 3 / 6 | 视频页内容、新语言介绍页、`llms.txt` |
 | 3. 站外提及 | 0 / 3 | 全部 |
 | 4. 效果衡量 | 1 / 4 | 固定问题测试、AI 来源流量、每月复查 |
 
-**下一步：** 做 2.3（按水平推荐频道），并开始 3.1 和 3.2（站外提及）。2027 年 1 月上旬回站长平台看一次收录情况。
+**下一步：** 开始 3.1 和 3.2（站外提及），然后做 2.4（视频页内容）。2027 年 1 月上旬回站长平台看一次收录情况。
 
 ---
 
@@ -63,7 +63,7 @@ AI 更愿意引用直接回答问题、事实清楚的页面。现在的频道�
 |---|---|---|---|---|
 | 2.1 | 听写方法页 | ✅ | 高 | [`/guide/dictation`](https://www.dictationstudio.com/guide/dictation)、[`/zh/guide/dictation`](https://www.dictationstudio.com/zh/guide/dictation)。回答"听写练习是什么、怎么练、多久见效"，引用两篇论文，数字对照过原文 |
 | 2.2 | 产品介绍页 | ✅ | 高 | [`/about`](https://www.dictationstudio.com/about)、[`/zh/about`](https://www.dictationstudio.com/zh/about)。适合谁、怎么用、支持哪些语言、价格、支持的设备，以及和其他工具的区别 |
-| 2.3 | 按水平推荐频道 | ⬜ | 中 | 例如"初学者适合听写的 YouTube 频道"。用站内真实的难度和语速数据，这是我们独有的内容 |
+| 2.3 | 按水平推荐频道 | ✅ | 中 | [`/guide/channels`](https://www.dictationstudio.com/guide/channels)、[`/zh/guide/channels`](https://www.dictationstudio.com/zh/guide/channels)。按视频的平均级别排序，列出语速、主题和最容易的视频，数据自动更新 |
 | 2.4 | 视频页加自己写的内容 | ⬜ | 中 | 简介、重点词汇、听力难点。先从访问多的视频开始 |
 | 2.5 | 新语言的介绍页 | ⬜ | 中 | 开放新语言时，写该语言的听写方法和推荐频道 |
 | 2.6 | `llms.txt` | ⬜ | 低 | 成本很低，但目前没有证据说明有明显效果 |
@@ -134,7 +134,7 @@ AI 更愿意引用直接回答问题、事实清楚的页面。现在的频道�
 | 文件 | 作用 |
 |---|---|
 | [`server/pages.mjs`](../server/pages.mjs) | 页面标题、描述、问答、结构化数据、sitemap 和 robots 的内容 |
-| [`server/articles.mjs`](../server/articles.mjs) | 听写方法页和产品介绍页，中英文。直接输出成品页面，不加载应用，手机也能看 |
+| [`server/articles.mjs`](../server/articles.mjs) | 听写方法页、按难度选频道页和产品介绍页，中英文。直接输出成品页面，不加载应用，手机也能看 |
 | [`server/shared.mjs`](../server/shared.mjs) | 上面两个文件共用的工具 |
 | [`server/catalog.mjs`](../server/catalog.mjs) | 读取公开的频道和视频。只保留需要的字段，字幕不会带出来 |
 | [`server/app.mjs`](../server/app.mjs) | 网页服务：静态文件、缓存、压缩 |
@@ -156,7 +156,8 @@ AI 更愿意引用直接回答问题、事实清楚的页面。现在的频道�
 | 变化 | 要改的地方 |
 |---|---|
 | 免费额度、付费方案、支持的设备 | `pages.mjs` 里的 `faq`、`faqZh`，以及首页的 `offers`；`articles.mjs` 里的 `PRICES` 和 `aboutEn`、`aboutZh` 的价格表、设备说明。永久会员的优惠价到期后会自动切换 |
-| 改了方法页或介绍页的文字 | 同时改 `ARTICLES` 里那一页的 `updated` 日期 |
+| 新增专门教英语的频道 | `articles.mjs` 里的 `LEARNER_CHANNELS`，频道页才会标注“为英语学习者制作” |
+| 改了这几页的文字 | 同时改 `ARTICLES` 里那一页的 `updated` 日期 |
 | 听写方式增减 | `faq`、`faqZh` |
 | 新增主题标签 | `TAG_NAMES`，否则新标签不会显示 |
 | 难度分级支持英语以外的语言 | `faq`、`faqZh` 里的难度说明 |
@@ -173,5 +174,5 @@ curl https://www.dictationstudio.com/robots.txt
 
 ## 更新记录
 
-- **2026-12-24**：首页分享图、网站图标、视频页未登录时的信息完成；sitemap 提交到 Google 和 Bing，技术基础全部完成；百度决定先不做；听写方法页和产品介绍页完成。
+- **2026-12-24**：首页分享图、网站图标、视频页未登录时的信息完成；sitemap 提交到 Google 和 Bing，技术基础全部完成；百度决定先不做；听写方法页、产品介绍页和按难度选频道页完成。
 - **2026-12-23**：技术基础上线（`e061f0e`）；不带 `www` 的域名改为跳转到 `www`；决定首页不加问答区块。

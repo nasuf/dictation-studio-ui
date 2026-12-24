@@ -121,6 +121,8 @@ test("the articles are finished pages in both languages, without the app", async
     assert.ok((await get(base, "/")).body.includes(`href="${address}"`), address);
     const offline = await get(downBase, `${address}/`);
     assert.doesNotMatch(offline.body, /noindex|undefined|NaN|null/, address);
+    // Without its list, the page of channels tells crawlers to come back
+    assert.equal(offline.status, address.endsWith("/channels") ? 503 : 200, address);
   }
 });
 
@@ -138,7 +140,7 @@ test("the articles take their numbers from the catalog, and the price from the d
   const guide = page("/guide/dictation").body;
   assert.match(guide, /how the 25 English videos/);
   assert.match(guide, /<th scope="row">5<\/th><td>3<\/td><td>115<\/td>/);
-  assert.match(guide, /start with: <a href="\/dictation\/video\/easy">A &#38; B<\/a>\.</);
+  assert.match(guide, /start with: <a href="\/dictation\/video\/easy">A &#38; B<\/a>\. See <a href="\/guide\/channels">/);
   assert.doesNotMatch(page("/guide/dictation", 0, { channels: catalog.channels.slice(2) }).body, /in our library|start with:/);
   assert.match(page("/about").body, /35 videos from 3 channels, in English and Japanese now/);
   assert.match(page("/zh/about").body, /3 个频道的 35 个视频，语言是英语和日语/);
@@ -151,6 +153,47 @@ test("the articles take their numbers from the catalog, and the price from the d
   assert.match(later.body, /<td>¥499<\/td>/);
   assert.doesNotMatch(later.body, /¥369/);
   assert.equal(priceOf(lastOfferDay + 60_000), "499");
+});
+
+test("the channels are ranked by their videos' average level, in three groups", () => {
+  const channel = (id, levels, tags = [], language = "en") => ({
+    id,
+    name: id,
+    language,
+    videos: levels.map((level, index) => ({ id: `${id}${index}`, title: `<${id}${index}>`, level, wpm: 150 - index, tags, updatedAt: null })),
+  });
+  const catalog = {
+    channels: [
+      channel("hard", [5, 5, 5, 5, 4], ["food", "gone"]),
+      channel("middle", [3, 3, 3, 3, 3]),
+      channel("easy", [2, 1, 2, 1, 2], ["food"]),
+      channel("english_with_lucy", [1, 1, 1, 1, 1]),
+      channel("tiny", [1, 1]),
+      channel("nhk", [1, 1, 1, 1, 1], [], "ja"),
+    ],
+  };
+  const { body, title, jsonLd: graph } = articlePage(SITE, "/guide/channels", catalog, 0);
+  assert.match(title, /^4 YouTube channels/);
+  assert.deepEqual(graph[0].mainEntity.itemListElement.map((item) => item.name), ["english_with_lucy", "easy", "middle", "hard"]);
+  const at = (text) => {
+    assert.ok(body.includes(text), text);
+    return body.indexOf(text);
+  };
+  const order = ["Which channels are easiest?", '/easy">easy<', "Which channels are in between?", '/middle">middle<', "Which channels are hardest?", '/hard">hard<'];
+  // The introduction names easy channels too, so look from the first group on
+  const lists = body.slice(at(order[0]));
+  assert.deepEqual(order.map((text) => lists.indexOf(text)), order.map((text) => lists.indexOf(text)).sort((a, b) => a - b));
+  assert.match(body, /made for learners: <a [^>]*>english_with_lucy<\/a>\. .*the easiest are <a [^>]*>easy<\/a>\./);
+  // The easiest video is the slowest one of the lowest level
+  assert.match(body, /href="\/dictation\/video\/easy\/easy3">&#60;easy3&#62;<\/a>/);
+  assert.match(body, /<td>1\.6<\/td><td>148<\/td><td>5<\/td>/);
+  assert.doesNotMatch(body, /tiny|nhk|gone|undefined|NaN/);
+  assert.match(articlePage(SITE, "/zh/guide/channels", catalog, 0).body, /美食/);
+  // 2.47 is shown as 2.5, so it isn't listed as below 2.5
+  const edge = { channels: [channel("edge", [...Array(16).fill(2), ...Array(14).fill(3)])] };
+  const edgePage = articlePage(SITE, "/guide/channels", edge, 0).body;
+  assert.match(edgePage, /<td>2\.5<\/td>/);
+  assert.doesNotMatch(edgePage, /Which channels are easiest/);
 });
 
 test("a channel lists its public videos, easiest first", async () => {

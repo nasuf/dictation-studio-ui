@@ -1,4 +1,4 @@
-// The dictation guide and the product page, in English and Chinese. Unlike the pages in pages.mjs, which
+// The dictation guide, the channels by level and the product page, in English and Chinese. Unlike the pages in pages.mjs, which
 // the app replaces when it starts, these are finished pages: everyone reads this HTML, phones included.
 // Counts, languages, speeds and channels come from the catalog; without it those sentences are left out.
 import {
@@ -13,10 +13,14 @@ import {
   link,
   LIST_PATH,
   NAME,
+  TAG_NAMES,
+  TAG_NAMES_ZH,
   totalVideos,
+  videoPath,
 } from "./shared.mjs";
 
 const GUIDE = { en: "/guide/dictation", zh: "/zh/guide/dictation" };
+const CHANNELS = { en: "/guide/channels", zh: "/zh/guide/channels" };
 const ABOUT = { en: "/about", zh: "/zh/about" };
 const HTML_LANG = { en: "en", zh: "zh-CN" };
 
@@ -24,12 +28,17 @@ const HTML_LANG = { en: "en", zh: "zh-CN" };
 export const ARTICLES = [
   { path: GUIDE.en, lang: "en", paths: GUIDE, updated: "2026-12-24", label: "How to practise dictation", page: guideEn },
   { path: GUIDE.zh, lang: "zh", paths: GUIDE, updated: "2026-12-24", label: "听写练习怎么做", page: guideZh },
+  { path: CHANNELS.en, lang: "en", paths: CHANNELS, updated: "2026-12-24", label: "YouTube channels by level", page: channelsEn },
+  { path: CHANNELS.zh, lang: "zh", paths: CHANNELS, updated: "2026-12-24", label: "按难度选频道", page: channelsZh },
   { path: ABOUT.en, lang: "en", paths: ABOUT, updated: "2026-12-24", label: `About ${NAME}`, page: aboutEn },
   { path: ABOUT.zh, lang: "zh", paths: ABOUT, updated: "2026-12-24", label: `关于 ${NAME}`, page: aboutZh },
 ];
 const PUBLISHED = "2026-12-24";
 
 export const isArticle = (path) => ARTICLES.some((article) => article.path === path.replace(/\/+$/, ""));
+
+/** Whether the page is little without the catalog: the list of channels is what it's for. */
+export const isCatalogArticle = (path) => Object.values(CHANNELS).includes(path.replace(/\/+$/, ""));
 
 /** List items linking to the articles, all of them or those in one language. */
 export const articleLinks = (lang) =>
@@ -65,20 +74,59 @@ const levelTable = (catalog) => {
   return rows.every((row) => row.videos > 0) ? rows : null;
 };
 
-const STARTER_CHANNELS = 5;
-const STARTER_MIN_VIDEOS = 10;
-const STARTER_MAX_LEVEL = 2.5;
+// Channels that teach English, as opposed to ones for everyone. New ones have to be added by hand
+const LEARNER_CHANNELS = new Set([
+  "bbc_learning_english",
+  "bob_the_canadian",
+  "english_with_lucy",
+  "speak_english_with_vanessa",
+]);
+// With fewer videos than this, an average says little
+const MIN_VIDEOS = 5;
+const MAX_TOPICS = 3;
+const TOPIC_SHARE = 0.3;
 
-/** The English channels whose videos are easiest on average, with enough of them to stay with. */
-const starterChannels = (catalog) =>
+/** Topics on a fair share of the videos, most common first; none while most videos have no tags yet. */
+const topicsOf = (videos) => {
+  if (videos.filter((video) => video.tags.length).length < videos.length / 2) return [];
+  const counts = new Map();
+  for (const tag of videos.flatMap((video) => video.tags)) counts.set(tag, (counts.get(tag) || 0) + 1);
+  return [...counts]
+    .filter(([tag, count]) => TAG_NAMES[tag] && count >= videos.length * TOPIC_SHARE)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, MAX_TOPICS)
+    .map(([tag]) => tag);
+};
+
+/** The English channels from the easiest to the hardest, by the average level of their videos. */
+const rankedChannels = (catalog) =>
   (catalog ? catalog.channels : [])
     .filter((channel) => channel.language === "en")
     .map((channel) => {
-      const levels = channel.videos.map((video) => video.level).filter(Boolean);
-      return { channel, count: levels.length, level: levels.reduce((sum, level) => sum + level, 0) / levels.length };
+      const videos = channel.videos.filter((video) => video.level && video.wpm);
+      return {
+        channel,
+        videos: videos.length,
+        // Rounded as it is shown, so no channel seems to be in the wrong group
+        level: Math.round((videos.reduce((sum, video) => sum + video.level, 0) / videos.length) * 10) / 10,
+        wpm: median(videos.map((video) => video.wpm)),
+        topics: topicsOf(videos),
+        easiest: [...videos].sort((a, b) => a.level - b.level || a.wpm - b.wpm)[0],
+        forLearners: LEARNER_CHANNELS.has(channel.id),
+      };
     })
-    .filter(({ count, level }) => count >= STARTER_MIN_VIDEOS && level <= STARTER_MAX_LEVEL)
-    .sort((a, b) => a.level - b.level)
+    .filter(({ videos }) => videos >= MIN_VIDEOS)
+    .sort((a, b) => a.level - b.level || a.wpm - b.wpm);
+
+const EASY_BELOW = 2.5;
+const HARD_FROM = 4;
+const STARTER_CHANNELS = 5;
+const STARTER_MIN_VIDEOS = 10;
+
+/** The English channels whose videos are easiest on average, with enough of them to stay with. */
+const starterChannels = (catalog) =>
+  rankedChannels(catalog)
+    .filter(({ videos, level }) => videos >= STARTER_MIN_VIDEOS && level < EASY_BELOW)
     .slice(0, STARTER_CHANNELS)
     .map(({ channel }) => channel);
 
@@ -95,7 +143,7 @@ const PROSE = [
   "[&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_li]:my-2 [&_li]:pl-1 marker:[&_li]:text-neutral-400",
   "[&_code]:rounded [&_code]:bg-neutral-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em] dark:[&_code]:bg-neutral-800",
   "[&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_table]:text-[15px] [&_table]:leading-normal",
-  "[&_th]:py-3 [&_th]:pr-5 [&_th]:align-top [&_th]:font-semibold [&_th]:text-neutral-950 dark:[&_th]:text-white [&_td]:py-3 [&_td]:pr-5 [&_td]:align-top [&_td]:tabular-nums",
+  "[&_th]:py-3 [&_th]:pr-3 md:[&_th]:pr-5 [&_th]:align-top [&_th]:font-semibold [&_th]:text-neutral-950 dark:[&_th]:text-white [&_td]:py-3 [&_td]:pr-3 md:[&_td]:pr-5 [&_td]:align-top [&_td]:tabular-nums",
   "[&_tr]:border-b [&_tr]:border-neutral-200 dark:[&_tr]:border-neutral-800",
 ].join(" ");
 
@@ -208,7 +256,7 @@ ${
 ${table(["Level", "Videos", "Median speed (words per minute)"], levels.map((level) => [level.level, level.videos, level.wpm]))}`
     : ""
 }
-${starters.length ? `<p>Good channels to start with: ${joinNames("en", channelLinks(starters))}.</p>` : ""}
+${starters.length ? `<p>Good channels to start with: ${joinNames("en", channelLinks(starters))}. See ${link(CHANNELS.en, "all channels by level")}.</p>` : ""}
 
 <h2>Should you write every word, or just the meaning?</h2>
 <p>They train different things. <strong>Word-by-word dictation</strong> trains you to hear each word. It helps if you know the words but lose them in connected speech. <strong>Meaning dictation</strong> means listening to a sentence and saying what it means in your own words. It helps if you hear the words but don’t take in the message.</p>
@@ -273,7 +321,7 @@ ${
 ${table(["级别", "视频数", "语速中位数（词/分钟）"], levels.map((level) => [level.level, level.videos, level.wpm]))}`
     : ""
 }
-${starters.length ? `<p>适合入门的频道：${channelLinks(starters).join("、")}。</p>` : ""}
+${starters.length ? `<p>适合入门的频道：${channelLinks(starters).join("、")}。也可以看${link(CHANNELS.zh, "全部频道的难度排序")}。</p>` : ""}
 
 <h2>要逐词写，还是听懂大意就行？</h2>
 <p>两种练的不一样。<strong>逐词听写</strong>练的是听清每个词，适合“单词都认识，连起来就听不懂”的人。<strong>语义听写</strong>是听完一句，用自己的话说出意思，适合“每个词都听到了，却没明白在说什么”的人。</p>
@@ -292,6 +340,167 @@ ${starters.length ? `<p>适合入门的频道：${channelLinks(starters).join("�
 
 <h2>参考资料</h2>
 ${REFERENCES}`,
+  };
+}
+
+// --- The channels by level -------------------------------------------------------------------------
+
+/** The page's facts: the three groups, and the easiest channels for learners and for everyone. */
+const channelFacts = (catalog) => {
+  const ranked = rankedChannels(catalog);
+  const easy = ranked.filter(({ level }) => level < EASY_BELOW);
+  const levels = levelTable(catalog);
+  return {
+    ranked,
+    groups: [easy, ranked.filter(({ level }) => level >= EASY_BELOW && level < HARD_FROM), ranked.filter(({ level }) => level >= HARD_FROM)],
+    videos: ranked.reduce((sum, { videos }) => sum + videos, 0),
+    learner: channelLinks(easy.filter(({ forLearners }) => forLearners).slice(0, 3).map(({ channel }) => channel)),
+    general: channelLinks(easy.filter(({ forLearners }) => !forLearners).slice(0, 3).map(({ channel }) => channel)),
+    easiestWpm: levels && levels[0].wpm,
+  };
+};
+
+const channelList = (ranked) => (site) => ({
+  "@type": "ItemList",
+  itemListOrder: "https://schema.org/ItemListOrderAscending",
+  itemListElement: ranked.map(({ channel }, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: channel.name.trim(),
+    url: site + channelPath(channel),
+  })),
+});
+
+const channelTable = (head, words, ranked) =>
+  table(
+    head,
+    ranked.map(({ channel, videos, level, wpm, topics, easiest, forLearners }) => {
+      const notes = [forLearners && words.forLearners, ...topics.map((tag) => words.topics[tag])].filter(Boolean);
+      const small = 'class="mt-1 block text-sm font-normal text-neutral-600 dark:text-neutral-400"';
+      return [
+        `${link(channelPath(channel), channel.name.trim())}${
+          notes.length ? `<span ${small}>${escapeHtml(notes.join(words.comma))}</span>` : ""
+        }<span ${small}>${words.easiest} <span lang="en">${link(videoPath(channel, easiest), easiest.title)}</span></span>`,
+        level.toFixed(1),
+        wpm,
+        videos,
+      ];
+    })
+  );
+
+function channelsEn({ catalog }) {
+  const { ranked, groups, videos, learner, general, easiestWpm } = channelFacts(catalog);
+  const words = { topics: TAG_NAMES, comma: ", ", forLearners: "Made for learners", easiest: "Easiest video:" };
+  const section = (heading, text, group) =>
+    group.length
+      ? `<h2>${heading}</h2>
+<p>${text}</p>
+${channelTable(["Channel", "Level", "WPM", "Videos"], words, group)}`
+      : "";
+  const heading = `${ranked.length ? `${ranked.length} ` : ""}YouTube channels for English listening practice, easiest first`;
+  return {
+    title: heading,
+    description: `YouTube channels for English listening practice, ranked from easiest to hardest by measuring their videos: average level, speaking speed, topics and the easiest video to start with.`,
+    heading,
+    mainEntity: ranked.length ? channelList(ranked) : null,
+    html: `<h1>${heading}</h1>
+${
+  learner.length && general.length
+    ? `<p>If you are starting out, try a channel made for learners: ${joinNames("en", learner)}. If you would rather listen to something made for everyone, the easiest are ${joinNames("en", general)}.</p>`
+    : ""
+}
+${
+  ranked.length
+    ? `<p>The list below ranks ${ranked.length} channels by the average level of ${videos} videos in the ${NAME} library. The order comes from measuring the videos, not from opinion, and it updates as videos are added. WPM is the typical speaking speed in words per minute.</p>`
+    : ""
+}
+
+<h2>What do the levels mean?</h2>
+<p>Each video gets a level from 1, the easiest, to ${LEVELS}. It is estimated from four things: how long the sentences are, how fast people speak, how many rare words they use and how clear the audio is.</p>
+<p>The levels compare our videos with each other. They are not exam or CEFR levels.${
+      easiestWpm
+        ? ` Even level 1 is mostly natural speech, at about ${easiestWpm} words per minute, so it can feel hard if you have only heard slow recordings.`
+        : ""
+    }</p>
+
+${section("Which channels are easiest?", `Average level below ${EASY_BELOW}. Start here if you are new to dictation, or if you often need subtitles.`, groups[0])}
+
+${section("Which channels are in between?", `Average level from ${EASY_BELOW} to ${HARD_FROM}. Good when you follow the easier channels without subtitles and miss only a few words in each sentence.`, groups[1])}
+
+${section("Which channels are hardest?", `Average level ${HARD_FROM} or more. Expect long sentences, fast speech or specialist words, and often all three.`, groups[2])}
+
+<h2>How do you choose one?</h2>
+<ol>
+<li><strong>Begin one group lower than you think.</strong> Writing down every word is harder than following the general meaning.</li>
+<li><strong>Try one video.</strong> If you can write most of each sentence after two or three plays, the level is right.</li>
+<li><strong>Check the level of the video, not only the channel.</strong> Many channels have both easy and hard videos${ranked.length ? ", which is why the easiest one is linked above" : ""}.</li>
+<li><strong>Prefer a subject you like.</strong> You will replay the same sentences many times.</li>
+</ol>
+
+<h2>Are channels made for learners better?</h2>
+<p>They are a good first step, because they explain words and usually choose everyday ones. But most English you will hear is not made for learners, so move on to ordinary channels as soon as you can follow the easy ones. Being made for learners doesn’t always mean slow, either.</p>
+
+<h2>How do you practise with these channels?</h2>
+<p>Listen to a sentence, write what you hear, and check it against the transcript. Read ${link(GUIDE.en, "how to practise dictation")} for the steps. Every channel here can be dictated sentence by sentence on ${link(ABOUT.en, NAME)}.</p>
+<p>The channels and videos belong to their creators. ${NAME} is not affiliated with them.</p>`,
+  };
+}
+
+function channelsZh({ catalog }) {
+  const { ranked, groups, videos, learner, general, easiestWpm } = channelFacts(catalog);
+  const words = { topics: TAG_NAMES_ZH, comma: "、", forLearners: "为英语学习者制作", easiest: "最容易的视频：" };
+  const section = (heading, text, group) =>
+    group.length
+      ? `<h2>${heading}</h2>
+<p>${text}</p>
+${channelTable(["频道", "级别", "词/分钟", "视频"], words, group)}`
+      : "";
+  const heading = `练英语听力的${ranked.length ? ` ${ranked.length} 个 ` : " "}YouTube 频道，从易到难`;
+  return {
+    title: heading,
+    description: "适合练英语听力的 YouTube 频道，按实际测量的视频难度从易到难排列，列出平均级别、语速、主题，以及每个频道最容易入门的视频。",
+    heading,
+    mainEntity: ranked.length ? channelList(ranked) : null,
+    html: `<h1>${heading}</h1>
+${
+  learner.length && general.length
+    ? `<p>刚开始练，可以先选为学习者制作的频道：${learner.join("、")}。想直接听面向大众的内容，最容易的是 ${general.join("、")}。</p>`
+    : ""
+}
+${
+  ranked.length
+    ? `<p>下面按 ${NAME} 视频库里 ${videos} 个视频的平均级别，给 ${ranked.length} 个频道排了序。顺序来自对视频的测量，不是个人推荐，新增视频后会自动更新。</p>`
+    : ""
+}
+
+<h2>级别是什么意思？</h2>
+<p>每个视频分 1 到 ${LEVELS} 级，1 级最容易。级别根据四项估算：句子长度、语速、生僻词比例和声音清晰度。</p>
+<p>这个级别是我们视频库内部的比较，不是考试等级，也不对应 CEFR。${
+      easiestWpm
+        ? `即使是 1 级，大多也是自然语速，每分钟约 ${easiestWpm} 个词。如果你以前只听过慢速录音，刚开始可能会觉得难。`
+        : ""
+    }</p>
+
+${section("哪些频道最容易？", `平均级别低于 ${EASY_BELOW}。刚开始练听写，或者平时离不开字幕，就从这里选。`, groups[0])}
+
+${section("哪些频道难度居中？", `平均级别在 ${EASY_BELOW} 到 ${HARD_FROM} 之间。前一组不看字幕能听懂，每句只漏几个词，就可以换到这里。`, groups[1])}
+
+${section("哪些频道最难？", `平均级别 ${HARD_FROM} 及以上。句子长、语速快、专业词多，常常三样都有。`, groups[2])}
+
+<h2>怎么选？</h2>
+<ol>
+<li><strong>先选比自己感觉低一组的。</strong>逐词写下来，比听懂大意难。</li>
+<li><strong>先试一个视频。</strong>听两三遍后能写出每句的大部分，难度就合适。</li>
+<li><strong>要看视频的级别，不只看频道。</strong>很多频道既有容易的视频，也有难的${ranked.length ? "，所以上面列出了每个频道最容易的一个" : ""}。</li>
+<li><strong>选自己感兴趣的主题。</strong>同一句话你会反复听很多遍。</li>
+</ol>
+
+<h2>为学习者制作的频道更好吗？</h2>
+<p>适合作为第一步，因为它们会解释词语，也多用日常词汇。但你以后听到的英语大多不是为学习者准备的，所以能听懂容易的内容后，就尽早换到普通频道。另外，为学习者制作也不一定就慢。</p>
+
+<h2>怎么用这些频道练？</h2>
+<p>听一句，写下听到的内容，再对照原文。具体步骤见${link(GUIDE.zh, "听写练习怎么做")}。这里的每个频道都可以在 ${link(ABOUT.zh, NAME)} 上逐句听写。</p>
+<p>频道和视频的版权属于各个创作者，${NAME} 与它们没有隶属关系。</p>`,
   };
 }
 
@@ -456,7 +665,7 @@ ${table(
 export function articlePage(site, path, catalog, now) {
   const article = ARTICLES.find((candidate) => candidate.path === path);
   if (!article) return null;
-  const { title, description, heading, about, html } = article.page({ catalog, now });
+  const { title, description, heading, about, mainEntity, html } = article.page({ catalog, now });
   const organization = { "@type": "Organization", name: NAME, url: `${site}/` };
   return {
     standalone: true,
@@ -481,6 +690,7 @@ export function articlePage(site, path, catalog, now) {
         ...(about
           ? { mainEntity: about(site, now, description), publisher: organization }
           : { author: organization, publisher: organization, image: `${site}/og-image.png` }),
+        ...(mainEntity ? { mainEntity: mainEntity(site) } : {}),
       },
       breadcrumbs(site, [
         [NAME, "/"],
