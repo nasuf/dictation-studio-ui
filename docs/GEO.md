@@ -1,6 +1,6 @@
 # GEO 计划与进度
 
-最后更新：2026-12-23
+最后更新：2026-12-24
 
 GEO（Generative Engine Optimization，生成式引擎优化）的目标是：用户问 ChatGPT、Perplexity、Google AI 摘要、豆包、Kimi 这类 AI 时，回答里会提到并链接 Dictation Studio。它建立在 SEO 之上，因为 AI 大多先通过搜索索引或自己的爬虫读到网页，再决定引用谁。
 
@@ -10,7 +10,7 @@ GEO（Generative Engine Optimization，生成式引擎优化）的目标是：�
 
 | 阶段 | 完成 | 还差什么 |
 |---|---|---|
-| 1. 技术基础 | 10 / 14 | 提交 sitemap、首页分享图、网站图标、视频页未登录时的内容 |
+| 1. 技术基础 | 13 / 14 | 提交 sitemap |
 | 2. 站内内容 | 0 / 6 | 全部 |
 | 3. 站外提及 | 0 / 3 | 全部 |
 | 4. 效果衡量 | 1 / 4 | 固定问题测试、AI 来源流量、每月复查 |
@@ -27,7 +27,7 @@ GEO（Generative Engine Optimization，生成式引擎优化）的目标是：�
 |---|---|---|---|
 | 1.1 | 公开页面输出可读的 HTML | ✅ | 首页、频道列表、33 个频道页、991 个视频页。所有访客拿到同一份 HTML，应用启动后再替换成正常界面 |
 | 1.2 | 每页有自己的标题、描述和规范网址 | ✅ | 之前所有网址都是同一个空页面 |
-| 1.3 | 分享标签（Open Graph） | ✅ | 频道页和视频页带图片；首页的图片见 1.12 |
+| 1.3 | 分享标签（Open Graph） | ✅ | 频道页用频道头像，视频页用视频封面；首页和频道列表页用 1.12 的分享图 |
 | 1.4 | 结构化数据（JSON-LD） | ✅ | `WebSite`、`WebApplication`、`ItemList`、`CollectionPage`、`LearningResource`、`BreadcrumbList` |
 | 1.5 | `robots.txt` | ✅ | 点名欢迎 Google、Bing、百度、OpenAI、Anthropic、Perplexity 的爬虫；禁止抓取账号、支付和 AI 接口 |
 | 1.6 | `sitemap.xml` 自动更新 | ✅ | 上线时 1026 个网址，见[新内容怎么自动更新](#新内容怎么自动更新) |
@@ -36,9 +36,9 @@ GEO（Generative Engine Optimization，生成式引擎优化）的目标是：�
 | 1.9 | 网页语言标记跟随界面语言 | ✅ | 切换界面语言时更新 `<html lang>` |
 | 1.10 | 不带 `www` 的域名跳转到 `www` | ✅ | HTTP 和 HTTPS 都是 301，证书自动续期 |
 | 1.11 | 向站长平台提交 sitemap | ⬜ | **优先级高，需要网站所有者的账号。** 步骤见[提交 sitemap](#提交-sitemap) |
-| 1.12 | 首页分享图 | ⬜ | 做一张 1200×630 的图，放进 `public/`，在 `homePage` 里设置 `image` |
-| 1.13 | 换掉默认图标 | ⬜ | 现在还是 Vite 自带的 `vite.svg` |
-| 1.14 | 视频页未登录时显示基本信息 | ⬜ | Google 会执行 JavaScript，最后看到的主要是登录提示。应在登录提示旁显示标题、难度、语速和主题 |
+| 1.12 | 首页分享图 | ✅ | `public/og-image.png`，1200×630，图上不写视频数量和语言，不会过期。没有自己图片的页面都用它（`SHARE_IMAGE`） |
+| 1.13 | 换掉默认图标 | ✅ | 小写 d 加一条待填的横线。`favicon.svg`、`favicon.ico`（16/32/48）、`apple-touch-icon.png`（180），都在 `public/` |
+| 1.14 | 视频页未登录时显示基本信息 | ✅ | Google 会执行 JavaScript，之前最后看到的主要是登录提示。现在登录卡片上有标题、频道、难度、语速和主题（`SignInGate.tsx`） |
 | – | 首页加用户可见的"常见问题"区块 | 🚫 | 2026-12-23 决定不加。因此也删掉了 `FAQPage` 结构化数据，因为 Google 要求这类内容对用户可见。问答文字仍保留在 HTML 里 |
 
 ### 提交 sitemap
@@ -168,4 +168,5 @@ curl https://www.dictationstudio.com/robots.txt
 
 ## 更新记录
 
+- **2026-12-24**：首页分享图、网站图标、视频页未登录时的信息完成。
 - **2026-12-23**：技术基础上线（`e061f0e`）；不带 `www` 的域名改为跳转到 `www`；决定首页不加问答区块。

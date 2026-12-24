@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <rect width="48" height="48" rx="11" fill="#5438dc" />
+  <!-- A d, then the blank to fill in. On a 3-unit grid, so it stays sharp at 16px -->
+  <g fill="#fff">
+    <path fill-rule="evenodd" d="M21 9h6v30h-6v-1.6A10.5 10.5 0 1 1 21 19.6zM16.5 24a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" />
+    <path d="M30 33h12v6H30z" opacity=".6" />
+  </g>
+</svg>

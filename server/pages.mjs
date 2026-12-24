@@ -3,6 +3,8 @@
 // HTML; the app replaces the plain version as soon as it starts.
 const NAME = "Dictation Studio";
 const LEVELS = 5;
+// For the pages with no picture of their own; the file is in public/
+const SHARE_IMAGE = { path: "/og-image.png", width: 1200, height: 630, alt: `${NAME}: type what you hear` };
 
 // The backend's content/tags.py, named as tag_<key> in src/utils/i18n.ts
 const TAG_NAMES = {
@@ -369,8 +371,15 @@ function headHtml(site, page) {
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${url}" />`,
-    page.image ? `<meta property="og:image" content="${escapeHtml(page.image)}" />` : "",
-    `<meta name="twitter:card" content="summary" />`,
+    ...(page.image
+      ? [`<meta property="og:image" content="${escapeHtml(page.image)}" />`]
+      : [
+          `<meta property="og:image" content="${escapeHtml(site + SHARE_IMAGE.path)}" />`,
+          `<meta property="og:image:width" content="${SHARE_IMAGE.width}" />`,
+          `<meta property="og:image:height" content="${SHARE_IMAGE.height}" />`,
+          `<meta property="og:image:alt" content="${escapeHtml(SHARE_IMAGE.alt)}" />`,
+        ]),
+    `<meta name="twitter:card" content="${page.image ? "summary" : "summary_large_image"}" />`,
     page.jsonLd.length
       ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`
       : "",

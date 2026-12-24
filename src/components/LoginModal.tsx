@@ -1,6 +1,6 @@
 import React from "react";
 import { Modal } from "antd";
-import { AudioOutlined, CheckCircleFilled } from "@ant-design/icons";
+import { CheckCircleFilled } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import AuthForm from "@/components/AuthForm";
@@ -37,7 +37,14 @@ const LoginModal: React.FC<LoginModalProps> = ({ visible, onClose }) => {
           <div className="absolute inset-0 backdrop-blur-2xl bg-white/5" />
           <div className="relative flex items-center gap-2.5">
             <span className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/20 border border-white/30 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]">
-              <AudioOutlined className="text-lg" />
+              {/* The mark in public/favicon.svg, without its tile */}
+              <svg viewBox="4.5 4.5 39 39" fill="currentColor" aria-hidden="true" className="w-7 h-7">
+                <path
+                  fillRule="evenodd"
+                  d="M21 9h6v30h-6v-1.6A10.5 10.5 0 1 1 21 19.6zM16.5 24a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"
+                />
+                <path d="M30 33h12v6H30z" opacity=".6" />
+              </svg>
             </span>
             <span className="text-lg font-semibold tracking-tight">
               Dictation Studio

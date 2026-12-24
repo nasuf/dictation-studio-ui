@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -86,6 +86,20 @@ test("the home page explains the product without JavaScript", async () => {
   assert.deepEqual(jsonLd(body)["@graph"].map((item) => item["@type"]), ["WebSite", "WebApplication"]);
   assert.match(body, /src="\/src\/main\.tsx"/);
   assert.equal(body.match(/<title>/g).length, 1);
+});
+
+test("every public page has a share picture, and the site's own files exist", async () => {
+  const imageOf = async (path) => (await get(base, path)).body.match(/<meta property="og:image" content="([^"]*)"/)[1];
+  assert.equal(await imageOf("/"), `${SITE}/og-image.png`);
+  assert.equal(await imageOf("/dictation/video"), `${SITE}/og-image.png`);
+  assert.equal(await imageOf("/dictation/video/ted"), "https://img/ted");
+  assert.match((await get(base, "/")).body, /twitter:card" content="summary_large_image"/);
+  assert.match((await get(base, "/dictation/video/ted")).body, /twitter:card" content="summary"/);
+  const icons = [...(await get(base, "/")).body.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="\/([^"]+)"/g)];
+  assert.equal(icons.length, 3);
+  for (const file of ["og-image.png", ...icons.map((icon) => icon[1])]) {
+    assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), file);
+  }
 });
 
 test("a channel lists its public videos, easiest first", async () => {

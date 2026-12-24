@@ -130,6 +130,10 @@ const HomePage: React.FC = () => {
 
       <main className="home-stage">
         <section className="home-intro">
+          {/* The title says the name, so the logo needs no alt text */}
+          <div className="mb-6">
+            <img src="/favicon.svg" alt="" className="inline-block w-16 h-16" />
+          </div>
           <TypewriterTitle text={TITLE} />
           <p className="home-lead">{t("homePageDescription")}</p>
           <DictationDemo />
