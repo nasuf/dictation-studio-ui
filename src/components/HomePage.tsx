@@ -15,6 +15,12 @@ import DictationDemo from "@/components/DictationDemo";
 const TITLE = "Dictation Studio";
 const TYPE_MS = 150;
 
+// Pages the server writes itself (server/articles.mjs), in English and Chinese, so plain links open them
+const ARTICLES = [
+  { path: "/guide/dictation", label: "homeGuide" },
+  { path: "/about", label: "homeAbout" },
+];
+
 // Types the title one letter at a time, then leaves a blinking underscore, as in the logo. The full
 // title sits invisibly underneath, so the line keeps its final width while it types. With reduced
 // motion it's there at once.
@@ -46,7 +52,7 @@ const TypewriterTitle: React.FC<{ text: string }> = ({ text }) => {
 };
 
 const HomePage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const authStatus = useSelector((state: RootState) => state.user.authStatus);
@@ -66,6 +72,8 @@ const HomePage: React.FC = () => {
       message.success(t("signupSuccess"));
     }
   }, [location, t]);
+
+  const articlesInChinese = i18n.language.startsWith("zh");
 
   // The reset email's link signs in as well, so this comes before the signed-in card
   const isResettingPassword = location.pathname === "/reset-password";
@@ -132,7 +140,7 @@ const HomePage: React.FC = () => {
       {/* Small and in the corner: the title already says the name, so no alt text either */}
       <img src="/favicon.svg" alt="" className="absolute left-8 top-7 w-9 h-9" />
 
-      <main className="home-stage">
+      <main className="home-stage relative">
         <section className="home-intro">
           <TypewriterTitle text={TITLE} />
           <p className="home-lead">{t("homePageDescription")}</p>
@@ -146,6 +154,19 @@ const HomePage: React.FC = () => {
         </section>
 
         <section className="home-card">{card}</section>
+
+        <nav className="absolute inset-x-0 bottom-3 flex justify-center gap-6 text-sm">
+          {ARTICLES.map(({ path, label }) => (
+            <a
+              key={path}
+              href={articlesInChinese ? `/zh${path}` : path}
+              hrefLang={articlesInChinese ? "zh-CN" : "en"}
+              className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            >
+              {t(label)}
+            </a>
+          ))}
+        </nav>
       </main>
     </div>
   );

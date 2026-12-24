@@ -5,6 +5,7 @@ import http from "node:http";
 import path from "node:path";
 import { promisify } from "node:util";
 import { gzip as gzipCallback } from "node:zlib";
+import { isArticle } from "./articles.mjs";
 import { findPage, needsCatalog, renderHtml, robotsTxt, sitemapXml } from "./pages.mjs";
 
 const gzip = promisify(gzipCallback);
@@ -116,7 +117,7 @@ export function createApp({ dist, site, store }) {
     }
 
     const pagePath = pathname === "/index.html" ? "/" : pathname;
-    const isPublic = pagePath === "/" || pagePath.startsWith("/dictation");
+    const isPublic = pagePath === "/" || pagePath.startsWith("/dictation") || isArticle(pagePath);
     const catalog = await store.get(isPublic ? FIRST_LOAD_WAIT_MS : 0);
     const page = findPage(site, pagePath, catalog);
     // Without the catalog a channel or video may well be public, so don't tell anyone to drop it

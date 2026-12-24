@@ -1,8 +1,22 @@
 // What each public address says to search engines and AI crawlers, most of which don't run JavaScript:
 // title, description, structured data and a plain HTML version of the page. Every visitor gets the same
 // HTML; the app replaces the plain version as soon as it starts.
-const NAME = "Dictation Studio";
-const LEVELS = 5;
+import { articleLinks, articlePage, ARTICLES } from "./articles.mjs";
+import {
+  breadcrumbs,
+  channelPath,
+  chineseName,
+  englishName,
+  escapeHtml,
+  joinNames,
+  languagesOf,
+  LEVELS,
+  link,
+  LIST_PATH,
+  NAME,
+  totalVideos,
+} from "./shared.mjs";
+
 // For the pages with no picture of their own; the file is in public/
 const SHARE_IMAGE = { path: "/og-image.png", width: 1200, height: 630, alt: `${NAME}: type what you hear` };
 
@@ -21,31 +35,6 @@ const TAG_NAMES = {
   travel_geography: "Travel & Places",
   arts_entertainment: "Arts & Entertainment",
 };
-
-// Names for any language code, so a channel in a new language needs no change here
-const languageNames = (locale, fallback) => {
-  const names = new Intl.DisplayNames([locale], { type: "language" });
-  return (code) => {
-    try {
-      const name = names.of(code);
-      return name === code ? fallback : name;
-    } catch {
-      return fallback;
-    }
-  };
-};
-const englishName = languageNames("en", "foreign language");
-const chineseName = languageNames("zh-CN", "其他语言");
-
-/** The languages there are public videos in, the one with the most videos first. */
-const languagesOf = (catalog) => {
-  const videos = new Map();
-  for (const { language, videos: own } of catalog ? catalog.channels : []) {
-    videos.set(language, (videos.get(language) || 0) + own.length);
-  }
-  return [...videos.keys()].sort((a, b) => videos.get(b) - videos.get(a));
-};
-const joinNames = (locale, names) => new Intl.ListFormat(locale).format([...new Set(names)]);
 
 // Keep in step with the product: FREE_DICTATION_LIMIT in the backend's payments/plans.py, the
 // dictation modes, and the minimum width in src/App.tsx
@@ -109,15 +98,9 @@ const faqZh = (languages) => [
   ["支持哪些设备？", "在电脑和平板的浏览器里使用，手机屏幕太窄，暂不支持。"],
 ];
 
-const escapeHtml = (text) =>
-  String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-const link = (href, text) => `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`;
 const count = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 const languageName = (channel) => englishName(channel.language);
 
-const LIST_PATH = "/dictation/video";
-const channelPath = (channel) => `${LIST_PATH}/${encodeURIComponent(channel.id)}`;
 const videoPath = (channel, video) => `${channelPath(channel)}/${encodeURIComponent(video.id)}`;
 const youtubeUrl = (video) => `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
 
@@ -134,16 +117,6 @@ const videoFacts = (video) =>
     video.wpm && `${video.wpm} words per minute`,
   ].filter(Boolean);
 
-const breadcrumbs = (site, trail) => ({
-  "@type": "BreadcrumbList",
-  itemListElement: trail.map(([name, path], index) => ({
-    "@type": "ListItem",
-    position: index + 1,
-    name,
-    item: site + path,
-  })),
-});
-
 const faqHtml = (questions) =>
   questions.map(([question, answer]) => `<h3>${escapeHtml(question)}</h3><p>${escapeHtml(answer)}</p>`).join("");
 
@@ -156,8 +129,6 @@ const channelListHtml = (catalog) =>
       }</li>`;
     })
     .join("")}</ul>`;
-
-const totalVideos = (catalog) => catalog.channels.reduce((sum, channel) => sum + channel.videos.length, 0);
 
 function homePage(site, catalog) {
   const languages = languagesOf(catalog);
@@ -192,6 +163,7 @@ function homePage(site, catalog) {
     body:
       `<h1>${NAME}</h1><p>${escapeHtml(description)}</p>` +
       `<p>${link(LIST_PATH, "Browse all channels and videos")}</p>` +
+      `<ul>${articleLinks().join("")}</ul>` +
       `<h2>Questions and answers</h2>${faqHtml(questions)}` +
       `<section lang="zh-CN"><h2>常见问题</h2>${faqHtml(questionsZh)}</section>${library}`,
   };
@@ -232,7 +204,7 @@ function listPage(site, catalog) {
         graded ? ` Where a level is shown, 1 is the easiest and ${LEVELS} the hardest.` : ""
       }</p>` +
       (catalog ? channelListHtml(catalog) : "") +
-      `<p>${link("/", `About ${NAME}`)}</p>`,
+      `<ul>${articleLinks("en").join("")}</ul>`,
   };
 }
 
@@ -341,9 +313,11 @@ function videoPage(site, channel, video) {
 }
 
 /** The page at a decoded path, or null when it isn't one for search engines (account, admin, unknown). */
-export function findPage(site, path, catalog) {
+export function findPage(site, path, catalog, now = Date.now()) {
   const parts = path.split("/").filter(Boolean);
   if (parts.length === 0) return homePage(site, catalog);
+  const article = articlePage(site, `/${parts.join("/")}`, catalog, now);
+  if (article) return article;
   if (parts[0] !== "dictation") return null;
   if (parts.length === 1 || (parts.length === 2 && parts[1] === "video")) return listPage(site, catalog);
   if (parts[1] !== "video" || parts.length > 4 || !catalog) return null;
@@ -357,6 +331,14 @@ export function findPage(site, path, catalog) {
 /** Whether the path is a channel or a video, which can't be told from an unknown one without the catalog. */
 export const needsCatalog = (path) => /^\/dictation\/video\/[^/]+/.test(path);
 
+// With JavaScript the app is about to draw the page, so the plain version would only flash by
+const PLAIN_PAGE_HEAD = [
+  `<style>.js .plain-page{display:none}.plain-page{max-width:46rem;margin:0 auto;padding:2rem 1rem;font-family:system-ui,sans-serif;line-height:1.6}</style>`,
+  `<script>document.documentElement.classList.add("js")</script>`,
+];
+// The app's own setting, see src/hooks/useThemeMode.ts
+const THEME_SCRIPT = `<script>try{var m=localStorage.getItem("themeMode");if(m==="dark"||(m!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script>`;
+
 function headHtml(site, page) {
   const url = escapeHtml(site + page.path);
   const title = escapeHtml(page.title);
@@ -366,7 +348,10 @@ function headHtml(site, page) {
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
     `<link rel="canonical" href="${url}" />`,
-    `<meta property="og:type" content="website" />`,
+    ...(page.alternates || []).map(
+      ([language, path]) => `<link rel="alternate" hreflang="${language}" href="${escapeHtml(site + path)}" />`
+    ),
+    `<meta property="og:type" content="${page.standalone ? "article" : "website"}" />`,
     `<meta property="og:site_name" content="${NAME}" />`,
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
@@ -383,9 +368,7 @@ function headHtml(site, page) {
     page.jsonLd.length
       ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`
       : "",
-    // With JavaScript the app is about to draw the page, so the plain version would only flash by
-    `<style>.js .plain-page{display:none}.plain-page{max-width:46rem;margin:0 auto;padding:2rem 1rem;font-family:system-ui,sans-serif;line-height:1.6}</style>`,
-    `<script>document.documentElement.classList.add("js")</script>`,
+    ...(page.standalone ? [THEME_SCRIPT] : PLAIN_PAGE_HEAD),
   ]
     .filter(Boolean)
     .join("\n    ");
@@ -393,11 +376,21 @@ function headHtml(site, page) {
 
 const DEFAULT_HEAD = /<!-- page-head -->[\s\S]*?<!-- \/page-head -->/;
 const EMPTY_ROOT = '<div id="root"></div>';
+const APP_CODE = /\s*<(?:script type="module"[^>]*><\/script>|link rel="modulepreload"[^>]*>)/g;
 
 /** index.html with the page filled in. `index: false` keeps an address out of search results. */
 export function renderHtml(template, site, page, { index = true } = {}) {
   if (!page) {
     return index ? template : template.replace("</head>", () => `  <meta name="robots" content="noindex" />\n  </head>`);
+  }
+  // Finished pages: the app's stylesheet without the app, which fixes the page to the window's height
+  if (page.standalone) {
+    return template
+      .replace(APP_CODE, "")
+      .replace(/<html[^>]*>/, `<html lang="${page.lang}" class="h-auto overflow-auto [&.dark]:bg-neutral-950">`)
+      .replace(DEFAULT_HEAD, () => headHtml(site, page))
+      .replace("<body>", '<body class="h-auto overflow-visible bg-white dark:bg-none dark:bg-neutral-950">')
+      .replace(EMPTY_ROOT, () => page.body);
   }
   // Replacer functions: a "$&" in a video title must stay as it is
   return template
@@ -410,7 +403,11 @@ export function sitemapXml(site, catalog) {
   const newest = (videos) => Math.max(0, ...videos.map((video) => video.updatedAt || 0));
   const entry = (path, updatedAt) =>
     `<url><loc>${escapeHtml(site + path)}</loc>${updatedAt ? `<lastmod>${day(updatedAt)}</lastmod>` : ""}</url>`;
-  const urls = [entry("/"), entry(LIST_PATH, newest(catalog.channels.flatMap((channel) => channel.videos)))];
+  const urls = [
+    entry("/"),
+    ...ARTICLES.map((article) => entry(article.path, Date.parse(article.updated))),
+    entry(LIST_PATH, newest(catalog.channels.flatMap((channel) => channel.videos))),
+  ];
   for (const channel of catalog.channels) {
     urls.push(entry(channelPath(channel), newest(channel.videos)));
     for (const video of channel.videos) urls.push(entry(videoPath(channel, video), video.updatedAt));

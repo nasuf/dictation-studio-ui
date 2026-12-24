@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 const palette = require("tailwindcss/colors");
 module.exports = {
-  content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}"],
+  content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}", "./server/{articles,pages}.mjs"],
   darkMode: "class",
   theme: {
     extend: {

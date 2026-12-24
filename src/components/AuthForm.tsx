@@ -7,6 +7,7 @@ import {
   MailOutlined,
   LockOutlined,
   ArrowRightOutlined,
+  ArrowLeftOutlined,
   GiftOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
@@ -383,12 +384,35 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
         >
-          <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {t(VIEW_TEXT[view].title)}
-          </h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-            {t(VIEW_TEXT[view].subtitle)}
-          </p>
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <div className="min-w-0">
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
+                {t(VIEW_TEXT[view].title)}
+              </h3>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                {t(VIEW_TEXT[view].subtitle)}
+              </p>
+            </div>
+            {/* The sign-up avatar sits beside the title; it keeps a random default and can be changed later */}
+            {isRegistering && (
+              <button
+                type="button"
+                onClick={handleAvatarEdit}
+                className="group relative flex-shrink-0 rounded-full glass-press"
+                title={t("chooseAvatar")}
+                aria-label={t("chooseAvatar")}
+              >
+                <Avatar
+                  src={avatar}
+                  size={56}
+                  className="border-2 border-white dark:border-gray-700 shadow transition-transform duration-300 group-hover:scale-105"
+                />
+                <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full flex items-center justify-center text-[11px] bg-indigo-500 text-white border-2 border-white dark:border-gray-800">
+                  <EditOutlined />
+                </span>
+              </button>
+            )}
+          </div>
 
           {view !== "forgot" && (
             <>
@@ -416,40 +440,21 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
               requiredMark={false}
               className="auth-form"
             >
-              {/* Only what an account needs; the avatar and the AI language keep a default and
-                  can be changed later in the profile */}
-              <div className="flex items-start gap-3">
-                <button
-                  type="button"
-                  onClick={handleAvatarEdit}
-                  className="group relative flex-shrink-0 rounded-full glass-press"
-                  title={t("chooseAvatar")}
-                  aria-label={t("chooseAvatar")}
-                >
-                  <Avatar
-                    src={avatar}
-                    size={48}
-                    className="border-2 border-white dark:border-gray-700 shadow transition-transform duration-300 group-hover:scale-105"
-                  />
-                  <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] bg-indigo-500 text-white border-2 border-white dark:border-gray-800">
-                    <EditOutlined />
-                  </span>
-                </button>
-                <Form.Item
-                  name="username"
-                  className="flex-1 min-w-0"
-                  rules={[
-                    { required: true, message: t("registerFormUsernamePrompt") },
-                  ]}
-                >
-                  <Input
-                    className={field}
-                    prefix={<UserOutlined />}
-                    placeholder={t("registerFormUsernamePrompt")}
-                    autoComplete="username"
-                  />
-                </Form.Item>
-              </div>
+              {/* Only what an account needs; the AI language keeps a default and can be changed
+                  later in the profile */}
+              <Form.Item
+                name="username"
+                rules={[
+                  { required: true, message: t("registerFormUsernamePrompt") },
+                ]}
+              >
+                <Input
+                  className={field}
+                  prefix={<UserOutlined />}
+                  placeholder={t("registerFormUsernamePrompt")}
+                  autoComplete="username"
+                />
+              </Form.Item>
               <Form.Item
                 name="email"
                 rules={[
@@ -608,11 +613,15 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
             </Form>
           )}
 
+          {/* Back to sign in points left, toward its tab */}
           <button
             type="button"
             onClick={isForgot ? () => setIsForgot(false) : toggleForm}
-            className="block mx-auto mt-6 text-sm text-indigo-600 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200 transition-colors"
+            className={`${
+              isRegistering ? "flex items-center gap-1.5" : "block mx-auto"
+            } mt-6 text-sm text-indigo-600 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200 transition-colors`}
           >
+            {isRegistering && <ArrowLeftOutlined className="text-xs" />}
             {t(isRegistering ? "haveAnAccount" : isForgot ? "backToSignIn" : "noAccount")}
           </button>
         </motion.div>

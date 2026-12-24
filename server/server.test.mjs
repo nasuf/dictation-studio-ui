@@ -6,6 +6,7 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { gunzipSync } from "node:zlib";
 import { createApp } from "./app.mjs";
+import { articlePage, ARTICLES } from "./articles.mjs";
 import { createCatalogStore, loadCatalog } from "./catalog.mjs";
 
 const SITE = "https://www.example.com";
@@ -102,6 +103,56 @@ test("every public page has a share picture, and the site's own files exist", as
   }
 });
 
+test("the articles are finished pages in both languages, without the app", async () => {
+  for (const { path: address, paths, lang } of ARTICLES) {
+    const { status, body } = await get(base, address);
+    assert.equal(status, 200, address);
+    assert.doesNotMatch(body, /main\.tsx|id="root"|noindex|undefined|NaN/, address);
+    assert.match(body, new RegExp(`<html lang="${lang === "zh" ? "zh-CN" : "en"}"`), address);
+    assert.ok(body.includes(`<link rel="canonical" href="${SITE}${address}" />`), address);
+    for (const other of Object.values(paths)) assert.ok(body.includes(`href="${SITE}${other}" />`), address);
+    assert.equal(body.match(/<h1>/g).length, 1, address);
+    assert.equal(jsonLd(body)["@graph"][0].url, SITE + address);
+    // Every link to another page of the site opens one
+    for (const [, target] of body.matchAll(/<a [^>]*?href="(\/[^"]*)"/g)) {
+      assert.doesNotMatch((await get(base, target)).body, /noindex/, `${address} -> ${target}`);
+    }
+    // The home page leads to it, and it still opens while the API is down
+    assert.ok((await get(base, "/")).body.includes(`href="${address}"`), address);
+    const offline = await get(downBase, `${address}/`);
+    assert.doesNotMatch(offline.body, /noindex|undefined|NaN|null/, address);
+  }
+});
+
+test("the articles take their numbers from the catalog, and the price from the date", () => {
+  const video = (level, wpm) => ({ id: `${level}-${wpm}`, title: "t", level, wpm, tags: [], updatedAt: null });
+  const levels = [1, 2, 3, 4, 5].flatMap((level) => [100, 110, 120].map((wpm) => video(level, wpm + level)));
+  const catalog = {
+    channels: [
+      { id: "mix", name: "Mix", language: "en", videos: levels },
+      { id: "easy", name: "A & B", language: "en", videos: Array.from({ length: 10 }, () => video(1, 100)) },
+      { id: "nhk", name: "NHK", language: "ja", videos: Array.from({ length: 10 }, () => video(null, null)) },
+    ],
+  };
+  const page = (address, now = 0, from = catalog) => articlePage(SITE, address, from, now);
+  const guide = page("/guide/dictation").body;
+  assert.match(guide, /how the 25 English videos/);
+  assert.match(guide, /<th scope="row">5<\/th><td>3<\/td><td>115<\/td>/);
+  assert.match(guide, /start with: <a href="\/dictation\/video\/easy">A &#38; B<\/a>\.</);
+  assert.doesNotMatch(page("/guide/dictation", 0, { channels: catalog.channels.slice(2) }).body, /in our library|start with:/);
+  assert.match(page("/about").body, /35 videos from 3 channels, in English and Japanese now/);
+  assert.match(page("/zh/about").body, /3 个频道的 35 个视频，语言是英语和日语/);
+
+  const lastOfferDay = Date.parse("2027-02-28T23:59:00+08:00");
+  const priceOf = (now) => page("/about", now).jsonLd[0].mainEntity.offers.at(-1).price;
+  assert.match(page("/about", lastOfferDay).body, /¥369 until 28 February 2027, then ¥499/);
+  assert.equal(priceOf(lastOfferDay), "369");
+  const later = page("/about", lastOfferDay + 60_000);
+  assert.match(later.body, /<td>¥499<\/td>/);
+  assert.doesNotMatch(later.body, /¥369/);
+  assert.equal(priceOf(lastOfferDay + 60_000), "499");
+});
+
 test("a channel lists its public videos, easiest first", async () => {
   const { body } = await get(base, "/dictation/video/ted");
   assert.match(body, /<title>TED: English dictation practice \| Dictation Studio<\/title>/);
@@ -141,7 +192,7 @@ test("robots.txt and the sitemap point to the public pages only", async () => {
   assert.match(sitemap.headers["content-type"], /^application\/xml/);
   assert.deepEqual(
     [...sitemap.body.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1].slice(SITE.length)),
-    ["/", "/dictation/video", "/dictation/video/ted", "/dictation/video/ted/v1", "/dictation/video/ted/v2"]
+    ["/", ...ARTICLES.map((article) => article.path), "/dictation/video", "/dictation/video/ted", "/dictation/video/ted/v1", "/dictation/video/ted/v2"]
   );
   assert.match(sitemap.body, /v1<\/loc><lastmod>2026-12-21<\/lastmod>/);
 });
