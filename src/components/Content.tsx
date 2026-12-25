@@ -5,7 +5,9 @@ import {
   CloudUploadOutlined,
   LoadingOutlined,
   ArrowLeftOutlined,
+  BarChartOutlined,
   BookOutlined,
+  FileTextOutlined,
   ReloadOutlined,
   ExclamationCircleOutlined,
   RedoOutlined,
@@ -33,7 +35,8 @@ import AdminPortal from "@/components/admin/AdminPortal";
 import { useTranslation } from "react-i18next";
 import UserManagement from "@/components/admin/UserManagement";
 import UserProgress from "@/components/profile/Progress";
-import ReportsGate from "@/components/profile/ReportsGate";
+import ListeningReports from "@/components/profile/ListeningReports";
+import AccountGate from "@/components/AccountGate";
 import { OpenReportsContext } from "@/hooks/useOpenReports";
 import { REPORTS_PATH } from "@/utils/reportBadge";
 import Information from "@/components/profile/Information";
@@ -160,6 +163,12 @@ const AppContent: React.FC<AppContentProps> = ({
   const cachedChannels = useSelector((state: RootState) => state.videoCache.channels);
   // Signed-out visitors may browse the video lists; opening a video asks them to sign in
   const isSignedOut = useSelector((state: RootState) => state.user.authStatus === "anonymous");
+  const signIn = () => dispatch(setIsLoginModalVisible(true));
+  const progressPage = (
+    <AccountGate icon={<BarChartOutlined />} title={t("progress")} description={t("progressGuest")} signIn={signIn}>
+      <UserProgress />
+    </AccountGate>
+  );
   const openRandomVideo = () =>
     isSignedOut ? dispatch(setIsLoginModalVisible(true)) : setIsRandomVideoModalVisible(true);
   // The settings modal reads these straight from the store: values read through the video's
@@ -495,8 +504,8 @@ const AppContent: React.FC<AppContentProps> = ({
               </div>
             )}
 
-            {/* 语言选择器和随机视频按钮 */}
-            {(isChannelListPage || isWordPage) && (
+            {/* 语言选择器和随机视频按钮; the word page filters the learner's own words */}
+            {(isChannelListPage || (isWordPage && !isSignedOut)) && (
               <div className="flex items-center gap-3 whitespace-nowrap">
                 <span className="text-gray-600 dark:text-gray-300 text-sm lg:text-base flex-shrink-0">
                   {t("dictationLanguage")}:
@@ -685,8 +694,15 @@ const AppContent: React.FC<AppContentProps> = ({
                   />
                 }
               />
-              <Route path="/dictation/progress" element={<UserProgress />} />
-              <Route path={REPORTS_PATH} element={<ReportsGate signIn={() => dispatch(setIsLoginModalVisible(true))} />} />
+              <Route path="/dictation/progress" element={progressPage} />
+              <Route
+                path={REPORTS_PATH}
+                element={
+                  <AccountGate icon={<FileTextOutlined />} title={t("listeningReports")} description={t("reportGuest")} signIn={signIn}>
+                    <ListeningReports />
+                  </AccountGate>
+                }
+              />
               <Route
                 path="/dictation/video/:channelId"
                 element={<VideoList progressFilter={progressFilter} />}
@@ -704,12 +720,14 @@ const AppContent: React.FC<AppContentProps> = ({
               <Route
                 path="/dictation/word"
                 element={
-                  <Word
-                    style={COMPONENT_STYLE}
-                    onEditingChange={setIsWordEditing}
-                    onWordsToDeleteChange={setWordsToDelete}
-                    shouldReset={shouldResetWords}
-                  />
+                  <AccountGate icon={<BookOutlined />} title={t("wordCollection")} description={t("wordCollectionGuest")} signIn={signIn}>
+                    <Word
+                      style={COMPONENT_STYLE}
+                      onEditingChange={setIsWordEditing}
+                      onWordsToDeleteChange={setWordsToDelete}
+                      shouldReset={shouldResetWords}
+                    />
+                  </AccountGate>
                 }
               />
               <Route path="/collection/video" element={<div>文章收藏</div>} />
@@ -730,7 +748,7 @@ const AppContent: React.FC<AppContentProps> = ({
               />
               <Route path="/profile" element={<Information />} />
               <Route path="/profile/information" element={<Information />} />
-              <Route path="/profile/progress" element={<UserProgress />} />
+              <Route path="/profile/progress" element={progressPage} />
               <Route path="/profile/upgrade-plan" element={<UpgradePlan />} />
               <Route
                 path="/profile/channel-recommendation"
