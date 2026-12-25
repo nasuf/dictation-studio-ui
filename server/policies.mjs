@@ -59,9 +59,23 @@ export function termsEn() {
 <li>Copying or downloading the videos, subtitles or practice text in bulk, or republishing them.</li>
 <li>Getting around the free allowance, the payment or the security of the service.</li>
 <li>Overloading the service, or using it through automated tools.</li>
-<li>Sending us content that is illegal or that you have no right to share, or using the AI features for sexual content about children, violence, hate or other harmful content. What you write is checked automatically, and AI doesn’t process what the check refuses.</li>
+<li>Sending us content that is illegal or that you have no right to share, or breaking the ${link("#ai-content", "content rules for the AI features")}.</li>
 </ul>
 <p>We may limit or close an account that does these things. Where we can, we will tell you why first.</p>
+
+<h2 id="ai-content">Content rules for the AI features</h2>
+<p>Don’t use the AI features to write, ask for or get any of these:</p>
+<ul>
+<li><strong>Pornography:</strong> sexually explicit or other adult content.</li>
+<li><strong>Violence:</strong> graphic violence or gore, or content that encourages violence, terrorism or self-harm.</li>
+<li><strong>Hate:</strong> attacks, threats or harassment against people for who they are, such as their race, religion, sex, disability or nationality.</li>
+<li><strong>Harm to children:</strong> sexual content about anyone under 18, or anything else that puts children in danger. We may report it to the authorities.</li>
+<li><strong>Deepfakes and impersonation:</strong> passing yourself off as a real person, or inventing things a real person said or did, to deceive others.</li>
+<li><strong>Infringement:</strong> content that infringes copyright, trademarks or other rights.</li>
+</ul>
+<p><strong>How content is checked.</strong> Prompt Sift, a content check run by Waffo, goes through what you write before it reaches the AI model, and through what the model writes before it is shown. What it refuses is not processed or shown.</p>
+<p><strong>How to report something.</strong> If AI content breaks these rules, write to ${mail} and tell us where you saw it. A person reads every report, and we remove what breaks the rules.</p>
+<p><strong>What happens then.</strong> Depending on how serious it is, we remove the content, or limit or close the account. If you think a decision or a refused text was a mistake, write to the same address and we will look at it again.</p>
 
 <h2>Your content</h2>
 <p>Your answers, recordings and feedback stay yours. You let us process them so that the service can work, as the ${link(PRIVACY.en, "Privacy Policy")} explains.</p>
@@ -125,9 +139,23 @@ export function termsZh() {
 <li>批量复制、下载或转载视频、字幕或练习文本。</li>
 <li>绕过免费额度、付款或安全措施。</li>
 <li>让服务超负荷，或用自动化工具使用服务。</li>
-<li>向我们发送违法内容，或你无权分享的内容；用 AI 功能处理涉及儿童的色情、暴力、仇恨或其他有害内容。你写的内容会自动检查，未通过的不会交给 AI。</li>
+<li>向我们发送违法内容，或你无权分享的内容；违反${link("#ai-content", "AI 功能的内容规则")}。</li>
 </ul>
 <p>有这些行为的账号，我们可能会限制或关闭。在可行的情况下，我们会先说明原因。</p>
+
+<h2 id="ai-content">AI 功能的内容规则</h2>
+<p>请不要用 AI 功能编写、索取或获得以下内容：</p>
+<ul>
+<li><strong>色情：</strong>露骨的性内容或其他成人内容。</li>
+<li><strong>暴力：</strong>血腥暴力的画面描写，或鼓动暴力、恐怖主义、自我伤害的内容。</li>
+<li><strong>仇恨：</strong>因种族、宗教、性别、残障、国籍等身份而攻击、威胁或骚扰他人。</li>
+<li><strong>伤害儿童：</strong>涉及未满 18 岁者的性内容，或其他危害儿童的内容。我们可能会向有关部门举报。</li>
+<li><strong>深度伪造与冒充：</strong>冒充真实的人，或编造真实的人说过、做过的事来欺骗他人。</li>
+<li><strong>侵权：</strong>侵犯版权、商标或其他权利的内容。</li>
+</ul>
+<p><strong>怎么检查。</strong>你写的内容在交给 AI 模型之前，以及模型写的内容在显示之前，都会经过 Waffo 的内容检查服务 Prompt Sift。没有通过的内容不会被处理或显示。</p>
+<p><strong>怎么举报。</strong>如果发现 AI 内容违反这些规则，请发邮件到 ${mail}，并说明在哪里看到的。每一份举报都由人工查看，违反规则的内容会被移除。</p>
+<p><strong>怎么处理。</strong>我们会按严重程度移除内容，或限制、关闭账号。如果你认为某个处理决定或未通过的内容判断有误，请发邮件到同一邮箱，我们会重新核实。</p>
 
 <h2>你的内容</h2>
 <p>你的答案、录音和反馈仍归你所有。为了提供服务，你允许我们处理这些内容，具体见${link(PRIVACY.zh, "隐私政策")}。</p>
@@ -179,7 +207,7 @@ export function privacyEn() {
 <li><strong>Google:</strong> if you choose to sign in with Google.</li>
 <li><strong>YouTube:</strong> plays the videos. YouTube receives your IP address and may use cookies, under the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
 <li><strong>DeepSeek:</strong> creates AI feedback from the practice text, your answers and your practice results, with the model <code>deepseek-flash</code>. We don’t add your name or email address.</li>
-<li><strong>Waffo:</strong> checks the text you write for AI features for unsafe content before it goes to DeepSeek, without keeping it. It also handles payments in US dollars, where we offer them.</li>
+<li><strong>Waffo:</strong> checks the text you write for AI features before it goes to DeepSeek, and the AI text that comes back, for unsafe content, without keeping them. It also handles payments in US dollars, where we offer them.</li>
 <li><strong>Alibaba Cloud:</strong> turns your speech into text when you use the microphone, with the model <code>qwen3-asr-flash-realtime</code>.</li>
 <li><strong>ZPAY, and Alipay or WeChat Pay:</strong> process your payment.</li>
 </ul>
@@ -238,7 +266,7 @@ export function privacyZh() {
 <li><strong>Google：</strong>在你选择用 Google 登录时。</li>
 <li><strong>YouTube：</strong>播放视频。YouTube 会收到你的 IP 地址，并可能使用 Cookie，适用 <a href="https://policies.google.com/privacy">Google 隐私政策</a>。</li>
 <li><strong>DeepSeek：</strong>用 <code>deepseek-flash</code> 模型，根据练习文本、你的答案和练习结果生成 AI 反馈。我们不会附上你的名字或邮箱。</li>
-<li><strong>Waffo：</strong>在你为 AI 功能写的文字发给 DeepSeek 之前，检查其中有没有不安全的内容，不会保留这些文字。在提供美元付款的地方，也由它处理付款。</li>
+<li><strong>Waffo：</strong>检查你为 AI 功能写的文字（在发给 DeepSeek 之前）和 AI 返回的文字中有没有不安全的内容，不会保留这些文字。在提供美元付款的地方，也由它处理付款。</li>
 <li><strong>阿里云：</strong>在你使用麦克风时，用 <code>qwen3-asr-flash-realtime</code> 模型把语音转成文字。</li>
 <li><strong>ZPAY，以及支付宝或微信支付：</strong>处理你的付款。</li>
 </ul>
