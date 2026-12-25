@@ -106,18 +106,24 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
 
   const locate = useCallback(() => {
     if (!buttonRef.current) return;
-    setPlace(popoverPlace(
+    const next = popoverPlace(
       buttonRef.current.getBoundingClientRect(),
       playerRef.current?.getBoundingClientRect() ?? null,
       { width: window.innerWidth, height: window.innerHeight },
       floating
-    ));
+    );
+    setPlace((previous) => (JSON.stringify(previous) === JSON.stringify(next) ? previous : next));
   }, [playerRef, floating]);
   useLayoutEffect(() => {
     if (!open) return;
-    locate();
-    window.addEventListener("resize", locate);
-    return () => window.removeEventListener("resize", locate);
+    // The player moves without a resize too: the sidebar folds, a floating player is dragged
+    let frame = 0;
+    const follow = () => {
+      locate();
+      frame = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => cancelAnimationFrame(frame);
   }, [open, locate]);
 
   // Clicking anywhere else or pressing Escape closes the popover

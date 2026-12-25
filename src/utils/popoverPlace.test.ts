@@ -12,8 +12,10 @@ test("docked, the popover opens beside the player, or below it when there is no 
   const beside = popoverPlace(box(580, 84, 90, 24), player, { width: 1280, height: 800 }, false);
   assert.deepEqual([beside.left, beside.top], [682, 84]);
   assert.ok(!covers(beside, player));
+  const narrower = popoverPlace(box(580, 84, 90, 24), player, { width: 1000, height: 800 }, false);
+  assert.deepEqual([narrower.left, narrower.top, narrower.width], [682, 84, 310]);
   const below = popoverPlace(box(580, 84, 90, 24), player, { width: 800, height: 1000 }, false);
-  assert.deepEqual([below.left, below.top], [100, 448]);
+  assert.deepEqual([below.left, below.top, below.width], [100, 448, 570]);
   assert.ok(!covers(below, player));
 });
 

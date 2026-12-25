@@ -15,12 +15,14 @@ export interface PopoverPlace {
 const GAP = 12;
 const EDGE = 8;
 const WIDTH = 380;
+// Beside the player it gets narrower, down to this, before it moves below
+const MIN_WIDTH = 300;
 const MAX_HEIGHT = 560;
 // Less than this and there is nothing to read
 const MIN_HEIGHT = 220;
 
 /** Where a popover opens so that it never covers the video player, which YouTube doesn't allow: beside the
- *  player if there is room, else below it. With a floating player it hangs from its button, clear of the player. */
+ *  player if there is room, else below it and as wide as it is. With a floating player it hangs from its button, clear of the player. */
 export function popoverPlace(button: Box, player: Box | null, view: { width: number; height: number }, floating: boolean): PopoverPlace {
   const width = Math.min(WIDTH, view.width - 2 * EDGE);
   const clampLeft = (left: number) => Math.min(Math.max(left, EDGE), view.width - EDGE - width);
@@ -29,9 +31,11 @@ export function popoverPlace(button: Box, player: Box | null, view: { width: num
   });
   if (!player) return at(button.right - width, button.bottom + EDGE);
   if (!floating) {
-    return player.right + GAP + width <= view.width - EDGE
-      ? at(player.right + GAP, Math.max(EDGE, button.top))
-      : at(player.left, player.bottom + EDGE);
+    const left = player.right + GAP;
+    const beside = Math.min(width, view.width - EDGE - left);
+    return beside >= MIN_WIDTH
+      ? { ...at(left, Math.max(EDGE, button.top)), left, width: beside }
+      : { ...at(player.left, player.bottom + EDGE), left: player.left, width: player.right - player.left };
   }
   const place = at(button.right - width, button.bottom + EDGE);
   const overlaps = (p: PopoverPlace) =>
