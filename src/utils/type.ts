@@ -584,6 +584,8 @@ export interface SemanticAnswer {
   result: SemanticResult | null;
   // Being scored right now
   scoring: boolean;
+  // Its safety check is still running: the answer moves to the session's `blocked` if it is refused
+  checking?: boolean;
 }
 
 export interface SemanticSummaryContent {
@@ -598,6 +600,8 @@ export interface SemanticSession {
   seen?: number[];
   transcriptVersion?: string;
   answers: SemanticAnswer[];
+  // Sentences whose retelling was refused by the safety check: not among the answers until rewritten
+  blocked?: number[];
   // scored: how many scored sentences it was written from
   summary: { status: "generating" | "ready" | "failed"; content: SemanticSummaryContent | null; scored: number } | null;
   // Per video: videoUnlocked once this video used its one use

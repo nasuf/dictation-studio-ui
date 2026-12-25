@@ -5,6 +5,12 @@ interface SessionFlags {
   total: number;
   answers: { index: number }[];
   seen?: number[];
+  blocked?: number[];
+}
+
+// The answers on screen that the server has refused since
+export function newlyBlocked(shown: SessionFlags | null, next: SessionFlags | null): number[] {
+  return (next?.blocked ?? []).filter((index) => shown?.answers.some((a) => a.index === index));
 }
 
 // Pick only unexposed clips with usable original audio boundaries. The server checks
@@ -13,7 +19,7 @@ export function jointCandidates(
   transcript: TranscriptItem[], version: string, revealed: number[], session: SessionFlags
 ): number[] {
   if (!version || session.transcriptVersion !== version || session.total !== transcript.length) return [];
-  const exposed = new Set([...revealed, ...(session.seen ?? []), ...session.answers.map((a) => a.index)]);
+  const exposed = new Set([...revealed, ...(session.seen ?? []), ...(session.blocked ?? []), ...session.answers.map((a) => a.index)]);
   const batch: number[] = [];
   for (let i = 0; i < transcript.length && batch.length < 5; i++) {
     const item = transcript[i];

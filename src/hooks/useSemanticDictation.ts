@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import { useExplanationLanguage } from "./useExplanationLanguage";
 import { REPORTS_CHANGED } from "@/utils/reportBadge";
+import { newlyBlocked } from "@/utils/jointPractice";
 import { SemanticSession } from "@/utils/type";
 
 // While a batch is being scored or the summary written (about ten seconds each), check again this often
@@ -11,12 +12,16 @@ const POLL_MS = 2000;
 
 // The user's semantic dictation of a video: their retellings with the AI scores, and the overall
 // summary. Retellings are stored as they are sent; the server scores them five at a time in the
-// background, so this polls while a batch or the summary is being worked on.
+// background, so this polls while a batch or the summary is being worked on, or a retelling is being
+// checked: one that is refused leaves the answers again, with a message.
 export function useSemanticDictation(channelId?: string, videoId?: string, enabled = true, transcriptVersion?: string) {
   const { t } = useTranslation();
   const [session, setSession] = useState<SemanticSession | null>(null);
   const [loading, setLoading] = useState(false);
   const keyRef = useRef("");
+  // This video's answers sent, and still being saved: a session read before the latest one was stored
+  // would hide it again
+  const savesRef = useRef({ sent: 0, saving: 0 });
   const explanationLanguage = useExplanationLanguage();
   const key = `${channelId}:${videoId}:${transcriptVersion ?? ""}:${explanationLanguage}`;
   const receive = useCallback((response: { data: SemanticSession }) => {
@@ -27,15 +32,20 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
 
   const load = useCallback(() => {
     if (!channelId || !videoId) return Promise.resolve();
+    const saves = savesRef.current;
+    const sent = saves.sent;
     return api
       .getSemanticSession(channelId, videoId)
-      .then(receive)
+      .then((response) => {
+        if (sent === saves.sent && !saves.saving) receive(response);
+      })
       .catch(() => undefined);
   }, [channelId, videoId, receive]);
 
   useEffect(() => {
     setSession(null);
     keyRef.current = enabled ? key : "";
+    savesRef.current = { sent: 0, saving: 0 };
     if (!channelId || !videoId || !enabled) return;
     setLoading(true);
     load().finally(() => { if (keyRef.current === key) setLoading(false); });
@@ -53,12 +63,20 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
     priorBatch.current = enabled && scoring ? key : undefined;
   }, [enabled, key, scoring, session]);
 
-  const busy = !!session && (session.answers.some((a) => a.scoring) || session.summary?.status === "generating");
+  const busy = !!session && (session.answers.some((a) => a.scoring || a.checking) || session.summary?.status === "generating");
   useEffect(() => {
     if (!busy || !enabled) return;
     const timer = setInterval(load, POLL_MS);
     return () => clearInterval(timer);
   }, [busy, enabled, load]);
+
+  const shown = useRef<SemanticSession | null>(null);
+  useEffect(() => {
+    newlyBlocked(shown.current, session).forEach((index) =>
+      message.warning(`${t("aiSentenceNumber", { number: index + 1 })} · ${t("aiContentBlocked")}`, 6));
+    shown.current = session;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
 
   const failed = (error: {
     response?: { status?: number; data?: { error?: string; quota?: SemanticSession["quota"] } };
@@ -90,6 +108,9 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
         : { index, retelling: retelling.trim(), attempts: (old?.attempts ?? 0) + 1, result: null, scoring: false };
       return { ...prev, answers: [...kept, answer].sort((a, b) => a.index - b.index) };
     });
+    const saves = savesRef.current;
+    saves.sent++;
+    saves.saving++;
     api
       .saveSemanticAnswer(channelId, videoId, index, retelling, transcriptVersion)
       .then(receive)
@@ -97,7 +118,9 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
         if (keyRef.current !== key) return;
         setSession(previous);
         failed(error);
-      });
+        if (!previous) load();
+      })
+      .finally(() => { saves.saving--; });
   };
 
   const requestSummary = () => {

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Modal, Spin } from "antd";
+import { Modal, Spin, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import { coachEvent } from "@/utils/coach";
-import { jointCandidates, jointFocus } from "@/utils/jointPractice";
+import { jointCandidates, jointFocus, newlyBlocked } from "@/utils/jointPractice";
 import type { SemanticSession, TranscriptItem } from "@/utils/type";
 import ClipPlayer from "./ClipPlayer";
 import { SemanticSentenceBody } from "./SemanticSentence";
@@ -122,6 +122,13 @@ function Session({ channelId, videoId, transcript, version, revealed, onClose, o
       if (id === request.current) setError(errorKey(e));
     }
   }, [channelId, videoId, accept]);
+
+  // Refused by a check that couldn't answer when the batch was submitted
+  const shown = useRef<SemanticSession | null>(null);
+  useEffect(() => {
+    if (newlyBlocked(shown.current, session).length) message.warning(t("aiContentBlocked"), 6);
+    shown.current = session;
+  }, [session, t]);
 
   const invalidate = useCallback(() => { request.current++; }, []);
   useEffect(() => {
