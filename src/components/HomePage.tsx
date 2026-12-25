@@ -7,6 +7,7 @@ import { ArrowRightOutlined, LoadingOutlined } from "@ant-design/icons";
 import { useReducedMotion } from "framer-motion";
 import { supabase } from "@/utils/supabaseClient";
 import { EMAIL_VERIFIED_KEY } from "@/utils/const";
+import { sitePage } from "@/utils/sitePages";
 import { RootState } from "@/redux/store";
 import AuthForm from "@/components/AuthForm";
 import ResetPasswordCard from "@/components/ResetPassword";
@@ -15,10 +16,11 @@ import DictationDemo from "@/components/DictationDemo";
 const TITLE = "Dictation Studio";
 const TYPE_MS = 150;
 
-// Pages the server writes itself (server/articles.mjs and policies.mjs), in English and Chinese, so plain links open them
+// Pages the server writes itself (server/articles.mjs), in English and Chinese, so plain links open them
 const ARTICLES = [
   { path: "/guide/dictation", label: "homeGuide" },
   { path: "/about", label: "homeAbout" },
+  { path: "/pricing", label: "homePricing" },
   { path: "/terms", label: "homeTerms" },
   { path: "/privacy", label: "homePrivacy" },
   { path: "/refunds", label: "homeRefunds" },
@@ -75,8 +77,6 @@ const HomePage: React.FC = () => {
       message.success(t("signupSuccess"));
     }
   }, [location, t]);
-
-  const articlesInChinese = i18n.language.startsWith("zh");
 
   // The reset email's link signs in as well, so this comes before the signed-in card
   const isResettingPassword = location.pathname === "/reset-password";
@@ -163,8 +163,8 @@ const HomePage: React.FC = () => {
             <React.Fragment key={path}>
               {index > 0 && <span className="h-3 w-px bg-slate-300 dark:bg-slate-600" aria-hidden />}
               <a
-                href={articlesInChinese ? `/zh${path}` : path}
-                hrefLang={articlesInChinese ? "zh-CN" : "en"}
+                href={sitePage(path, i18n.language)}
+                hrefLang={i18n.language.startsWith("zh") ? "zh-CN" : "en"}
                 className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
               >
                 {t(label)}

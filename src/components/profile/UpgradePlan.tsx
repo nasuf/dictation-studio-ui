@@ -36,6 +36,7 @@ import { discountParams } from "@/utils/invite";
 import { ApplyInviteCode } from "@/components/profile/InviteCard";
 import PackPreview from "./PackPreview";
 import { packLimits, type PackAccess } from "@/utils/pack";
+import { sitePage } from "@/utils/sitePages";
 
 // ZPAY order tracking: poll every 3s, give up after 15 minutes
 const ZPAY_POLL_INTERVAL_MS = 3000;
@@ -748,7 +749,7 @@ const PaymentOptions: React.FC<{
 export const UpgradePlan: React.FC = () => {
   const user = useSelector((state: RootState) => state.user.userInfo);
   const dispatch = useDispatch();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (user) return <MemberPlans key={user.email} />;
   return (
     <div className="h-full overflow-y-auto custom-scrollbar px-4">
@@ -776,6 +777,11 @@ export const UpgradePlan: React.FC = () => {
             onClick={() => dispatch(setIsLoginModalVisible(true))}>
             {t("packGuestSignIn")}
           </button>
+          <p className="text-sm">
+            <a href={sitePage("/pricing", i18n.language)} className="text-indigo-700 underline underline-offset-4 dark:text-indigo-300">
+              {t("seePricing")}
+            </a>
+          </p>
           <p className="text-xs leading-5 text-slate-600 dark:text-slate-400">{t("packAvailability")}</p>
         </div>
       </section>

@@ -23,6 +23,10 @@ export const EMAIL_VERIFIED_KEY = "emailVerified";
 // An invite code from an invite link (?ref=CODE), kept until a login applies it
 export const INVITE_CODE_KEY = "ds_invite_code";
 
+// The model behind every AI text and score, named wherever they show (components/AiNotice.tsx). Keep in step
+// with MODEL in the backend's insights/generator.py and MODELS in server/pricing.mjs.
+export const AI_MODEL = "deepseek-flash";
+
 // Identical AI benefits for both membership offers and the add-on for existing lifetime members.
 export const AI_PACK_FEATURES = [
   "planStageFull",

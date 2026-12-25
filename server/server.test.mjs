@@ -7,6 +7,8 @@ import { after, before, test } from "node:test";
 import { gunzipSync } from "node:zlib";
 import { createApp } from "./app.mjs";
 import { articlePage, ARTICLES } from "./articles.mjs";
+import { BUY_PATH } from "./pricing.mjs";
+import { AI_MODEL } from "../src/utils/const.ts";
 import { createCatalogStore, loadCatalog } from "./catalog.mjs";
 
 const SITE = "https://www.example.com";
@@ -115,6 +117,8 @@ test("the articles are finished pages in both languages, without the app", async
     assert.equal(jsonLd(body)["@graph"][0].url, SITE + address);
     // Every link to another page of the site opens one
     for (const [, target] of body.matchAll(/<a [^>]*?href="(\/[^"]*)"/g)) {
+      // Where the prices lead: opens for everyone, but is no page for search
+      if (target === BUY_PATH) continue;
       assert.doesNotMatch((await get(base, target)).body, /noindex/, `${address} -> ${target}`);
     }
     // The home page leads to it, and it still opens while the API is down
@@ -140,6 +144,28 @@ test("the policies link to each other, say how to reach us and match in both lan
     }
     assert.ok(page(`${prefix}/about`).body.includes(`href="${prefix}/refunds"`));
   }
+});
+
+test("the prices are open to everyone, name the AI models and match in both languages", () => {
+  const lastOfferDay = Date.parse("2027-02-28T23:59:00+08:00");
+  const cells = (body) => (body.match(/<t[hd][ >]/g) || []).length;
+  const [en, zh] = ["/pricing", "/zh/pricing"].map((address) => articlePage(SITE, address, null, lastOfferDay));
+  for (const [{ body, jsonLd: graph }, prefix] of [[en, ""], [zh, "/zh"]]) {
+    for (const price of ["¥0", "¥239", "¥369", "¥499", "¥79", "¥169", "¥229"]) assert.ok(body.includes(price), price);
+    for (const model of [AI_MODEL, "qwen3-asr-flash-realtime"]) {
+      for (const text of [body, ...["/terms", "/privacy"].map((path) => articlePage(SITE, prefix + path, null, 0).body)]) {
+        assert.ok(text.includes(`<code>${model}</code>`), model);
+      }
+    }
+    assert.match(body, /<h2 id="ai-models">/);
+    for (const path of ["/terms", "/privacy", "/refunds", "/about"]) assert.ok(body.includes(`href="${prefix}${path}"`), path);
+    assert.ok(body.includes(`href="${BUY_PATH}"`));
+    assert.deepEqual(graph[0].mainEntity.offers.map((offer) => offer.price), ["0", "239", "369"]);
+  }
+  assert.equal(cells(en.body), cells(zh.body));
+  const later = articlePage(SITE, "/pricing", null, lastOfferDay + 60_000);
+  assert.doesNotMatch(later.body, /¥369|¥169/);
+  assert.equal(later.jsonLd[0].mainEntity.offers.at(-1).price, "499");
 });
 
 test("the articles take their numbers from the catalog, and the price from the date", () => {

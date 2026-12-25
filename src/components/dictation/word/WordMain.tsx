@@ -12,6 +12,7 @@ import { WordGlossary } from "@/utils/type";
 import { ownEntries } from "@/utils/studyGuide";
 import { useNavigate } from "react-router-dom";
 import WordExamples from "./WordExamples";
+import AiNotice from "@/components/AiNotice";
 
 const { Content } = Layout;
 
@@ -160,6 +161,7 @@ export const Word: React.FC<WordProps> = ({
             </div>
           )}
 
+          {glossary && filteredWords.some((word) => glossary.entries[word]) && <AiNotice className="mb-3" />}
           {result?.request === request && !result.data && (
             <p role="alert" className="mb-3 text-sm text-amber-700 dark:text-amber-300">{t("guideGlossaryError")}</p>
           )}

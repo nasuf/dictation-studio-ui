@@ -11,6 +11,7 @@ import { GlossaryEntry } from "@/utils/type";
 import { collectVocabulary, ownEntries, VocabularyEntry } from "@/utils/studyGuide";
 import { VocabularyContext } from "./VideoMain";
 import { UpgradeLink } from "./InsightsPanel";
+import AiNotice from "@/components/AiNotice";
 
 type Filter = "all" | "key" | "missed";
 
@@ -269,6 +270,7 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
             {shown.length === 0 && <Empty description={t("vocabularyNoneInFilter")} />}
           </div>
 
+          {entries.some((entry) => entry.meaning) && <AiNotice className="mt-3" />}
           <div className="flex items-center justify-between gap-3 flex-wrap mt-4">
             <span className="text-xs text-gray-500 dark:text-gray-400">
               {locked ? (

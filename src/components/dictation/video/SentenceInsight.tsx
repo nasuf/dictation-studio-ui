@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { SentenceInsight, VideoInsights } from "@/utils/type";
 import { SentenceDiagnosis } from "@/utils/weakPoints";
 import { AI_CARD_CLASS, AiGlow, POPOVER_SPRING, QuotaDots, UpgradeLink } from "./InsightsPanel";
+import AiNotice from "@/components/AiNotice";
 
 const isLocked = (insights: VideoInsights, index: number) =>
   insights.access!.sentenceLimit !== -1 && index >= insights.access!.sentenceLimit;
@@ -309,6 +310,9 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({
                       💡 {sentence.note}
                     </motion.p>
                   )}
+                  <motion.div variants={item}>
+                    <AiNotice />
+                  </motion.div>
                   {!insights.access!.full && (
                     // Free users see that this analysis is one of the trial's
                     <motion.p

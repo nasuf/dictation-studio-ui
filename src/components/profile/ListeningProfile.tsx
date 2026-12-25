@@ -5,6 +5,7 @@ import { ChartBarIcon, ChevronDownIcon, PlayIcon } from "@heroicons/react/24/out
 import { api } from "@/api/api";
 import { LANGUAGES } from "@/utils/const";
 import { firstAttemptDifference, practiceSkills, type CoachProfile, type ListeningStats } from "@/utils/pack";
+import AiNotice from "@/components/AiNotice";
 
 interface Props {
   onPractice: (minutes: number, skill?: string, language?: string, level?: number) => void;
@@ -70,6 +71,7 @@ function ReportHistory({ profile, offset, onPage }: {
     <section className="mt-4 border-t border-slate-200/80 pt-3 dark:border-slate-700">
       <h4 className="text-sm font-semibold">{t("packReports")}</h4>
       <p className={muted}>{t(profile.full ? "packReportsNote" : "coachNoDebit")}</p>
+      {profile.reports.length > 0 && <AiNotice className="mt-1" />}
       {!profile.reports.length && <p className="mt-3 text-sm">{t("packNoReports")}</p>}
       <div className="mt-2 divide-y divide-slate-100 dark:divide-slate-700">
         {profile.reports.map((report) => (

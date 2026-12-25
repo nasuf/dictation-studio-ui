@@ -16,6 +16,7 @@ import type { TranscriptItem } from "@/utils/type";
 import { DictationAnalysis } from "@/utils/weakPoints";
 import { AI_CARD_CLASS, AiGlow, QuotaDots, UpgradeLink } from "./InsightsPanel";
 import { DifficultyMeter } from "./VideoCard";
+import AiNotice from "@/components/AiNotice";
 
 interface Props {
   open: boolean;
@@ -185,6 +186,9 @@ const DictationSummaryModal: React.FC<Props> = ({
               ✨ {summary.encouragement}
             </motion.p>
           )}
+          <motion.div variants={item}>
+            <AiNotice />
+          </motion.div>
           {!fullAccess && quota && (
             <motion.p
               variants={item}

@@ -1,4 +1,4 @@
-// The dictation guide, the channels by level, the product page and the policies (written in policies.mjs), in English and Chinese. Unlike the pages in pages.mjs, which
+// The dictation guide, the channels by level, the product page, the prices (pricing.mjs) and the policies (policies.mjs), in English and Chinese. Unlike the pages in pages.mjs, which
 // the app replaces when it starts, these are finished pages: everyone reads this HTML, phones included.
 // Counts, languages, speeds and channels come from the catalog; without it those sentences are left out.
 import {
@@ -13,19 +13,22 @@ import {
   link,
   LIST_PATH,
   NAME,
+  table,
   TAG_NAMES,
   TAG_NAMES_ZH,
   totalVideos,
   videoPath,
 } from "./shared.mjs";
 import { PRIVACY, privacyEn, privacyZh, REFUNDS, refundsEn, refundsZh, TERMS, termsEn, termsZh } from "./policies.mjs";
+import { application, plansEn, plansZh, PRICING, pricingEn, pricingZh } from "./pricing.mjs";
 
 const GUIDE = { en: "/guide/dictation", zh: "/zh/guide/dictation" };
 const CHANNELS = { en: "/guide/channels", zh: "/zh/guide/channels" };
 const ABOUT = { en: "/about", zh: "/zh/about" };
 const HTML_LANG = { en: "en", zh: "zh-CN" };
 
-// Set `updated` to the day the text changes; readers and the sitemap see it
+// Set `updated` to the day the text changes; readers and the sitemap see it. `plain` pages, the prices and the
+// policies, are no articles and don't end by sending the reader to the videos
 export const ARTICLES = [
   { path: GUIDE.en, lang: "en", paths: GUIDE, updated: "2026-12-24", label: "How to practise dictation", page: guideEn },
   { path: GUIDE.zh, lang: "zh", paths: GUIDE, updated: "2026-12-24", label: "听写练习怎么做", page: guideZh },
@@ -33,15 +36,17 @@ export const ARTICLES = [
   { path: CHANNELS.zh, lang: "zh", paths: CHANNELS, updated: "2026-12-24", label: "按难度选频道", page: channelsZh },
   { path: ABOUT.en, lang: "en", paths: ABOUT, updated: "2026-12-25", label: `About ${NAME}`, page: aboutEn },
   { path: ABOUT.zh, lang: "zh", paths: ABOUT, updated: "2026-12-25", label: `关于 ${NAME}`, page: aboutZh },
-  { path: TERMS.en, lang: "en", paths: TERMS, updated: "2026-12-25", policy: true, label: "Terms", page: termsEn },
-  { path: TERMS.zh, lang: "zh", paths: TERMS, updated: "2026-12-25", policy: true, label: "服务条款", page: termsZh },
-  { path: PRIVACY.en, lang: "en", paths: PRIVACY, updated: "2026-12-25", policy: true, label: "Privacy", page: privacyEn },
-  { path: PRIVACY.zh, lang: "zh", paths: PRIVACY, updated: "2026-12-25", policy: true, label: "隐私政策", page: privacyZh },
-  { path: REFUNDS.en, lang: "en", paths: REFUNDS, updated: "2026-12-25", policy: true, label: "Refunds", page: refundsEn },
-  { path: REFUNDS.zh, lang: "zh", paths: REFUNDS, updated: "2026-12-25", policy: true, label: "退款政策", page: refundsZh },
+  { path: PRICING.en, lang: "en", paths: PRICING, updated: "2026-12-25", plain: true, label: "Pricing", page: pricingEn },
+  { path: PRICING.zh, lang: "zh", paths: PRICING, updated: "2026-12-25", plain: true, label: "价格", page: pricingZh },
+  { path: TERMS.en, lang: "en", paths: TERMS, updated: "2026-12-25", plain: true, label: "Terms", page: termsEn },
+  { path: TERMS.zh, lang: "zh", paths: TERMS, updated: "2026-12-25", plain: true, label: "服务条款", page: termsZh },
+  { path: PRIVACY.en, lang: "en", paths: PRIVACY, updated: "2026-12-25", plain: true, label: "Privacy", page: privacyEn },
+  { path: PRIVACY.zh, lang: "zh", paths: PRIVACY, updated: "2026-12-25", plain: true, label: "隐私政策", page: privacyZh },
+  { path: REFUNDS.en, lang: "en", paths: REFUNDS, updated: "2026-12-25", plain: true, label: "Refunds", page: refundsEn },
+  { path: REFUNDS.zh, lang: "zh", paths: REFUNDS, updated: "2026-12-25", plain: true, label: "退款政策", page: refundsZh },
 ];
 const PUBLISHED = "2026-12-24";
-const POLICIES_PUBLISHED = "2026-12-25";
+const PLAIN_PUBLISHED = "2026-12-25";
 
 export const isArticle = (path) => ARTICLES.some((article) => article.path === path.replace(/\/+$/, ""));
 
@@ -56,16 +61,6 @@ export const articleLinks = (lang) =>
   );
 
 // --- Facts -----------------------------------------------------------------------------------------
-
-// Keep in step with MEMBERSHIP_PRODUCTS and LIFETIME_PROMO_ENDS_MS in the backend's payments/zpay_service.py.
-// The free and paid allowances in the tables are FREE_DICTATION_LIMIT (payments/plans.py) and
-// TRIAL_* and AI_LIMITS (payments/entitlements.py).
-const PRICES = { yearly: 239, lifetime: { offer: 369, regular: 499, offerEnds: Date.parse("2027-03-01T00:00:00+08:00") } };
-
-const lifetimePrice = (now) => {
-  const { offer, regular, offerEnds } = PRICES.lifetime;
-  return now < offerEnds ? { price: offer, after: regular } : { price: regular, after: null };
-};
 
 const median = (numbers) => [...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)];
 
@@ -155,17 +150,6 @@ const PROSE = [
   "[&_tr]:border-b [&_tr]:border-neutral-200 dark:[&_tr]:border-neutral-800",
 ].join(" ");
 
-const row = (tag, cells) => `<tr>${cells.map((cell, index) => {
-  const name = index === 0 ? "th" : tag;
-  return `<${name}${name === "th" ? ` scope="${tag === "th" ? "col" : "row"}"` : ""}>${cell}</${name}>`;
-}).join("")}</tr>`;
-
-/** Wide tables scroll sideways on a phone rather than squeeze. */
-const table = (head, rows, { wide = false } = {}) =>
-  `<div class="my-6 overflow-x-auto" tabindex="0"><table${wide ? ' class="min-w-[36rem]"' : ""}><thead>${row("th", head)}</thead><tbody>${rows
-    .map((cells) => row("td", cells))
-    .join("")}</tbody></table></div>`;
-
 const TEXT = {
   en: {
     other: "中文",
@@ -186,7 +170,7 @@ const TEXT = {
 const FOCUS = "rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500";
 
 function layout(article, html) {
-  const { lang, paths, updated, policy } = article;
+  const { lang, paths, updated, plain } = article;
   const text = TEXT[lang];
   const otherLang = lang === "en" ? "zh" : "en";
   const others = ARTICLES.filter((other) => other.lang === lang && other !== article);
@@ -206,7 +190,7 @@ function layout(article, html) {
 ${html}
 <p class="text-[15px]"><time datetime="${updated}">${text.updated} ${text.date(updated)}</time></p>
 </article>
-${policy ? "" : start}</main>
+${plain ? "" : start}</main>
 <footer class="mt-16 flex flex-wrap gap-x-6 gap-y-2 border-t border-neutral-200 pt-6 text-[15px] dark:border-neutral-800">
 <a href="/" class="${quiet}">${NAME}</a>
 ${others.map((other) => `<a href="${other.path}" class="${quiet}">${other.label}</a>`).join("\n")}
@@ -515,23 +499,7 @@ ${section("哪些频道最难？", `平均级别 ${HARD_FROM} 及以上。句子
 
 // --- The product page ------------------------------------------------------------------------------
 
-const offers = (now) => {
-  const yuan = (name, price) => ({ "@type": "Offer", name, price: String(price), priceCurrency: "CNY" });
-  return [yuan("Free", 0), yuan("Yearly membership", PRICES.yearly), yuan("Lifetime membership", lifetimePrice(now).price)];
-};
-
-const application = (site, now, description) => ({
-  "@type": "WebApplication",
-  name: NAME,
-  url: `${site}/`,
-  description,
-  applicationCategory: "EducationalApplication",
-  operatingSystem: "Any (web browser)",
-  offers: offers(now),
-});
-
 function aboutEn({ catalog, now }) {
-  const { price, after } = lifetimePrice(now);
   const languages = joinNames("en", languagesOf(catalog).map(englishName));
   return {
     title: `What is ${NAME}? Features, prices and who it is for`,
@@ -568,19 +536,8 @@ function aboutEn({ catalog, now }) {
 </ul>
 
 <h2>How much does it cost?</h2>
-${table(
-  ["", "Free", "Yearly", "Lifetime"],
-  [
-    ["Price", "¥0", `¥${PRICES.yearly} a year`, after ? `¥${price} until 28 February 2027, then ¥${after}` : `¥${price}`],
-    ["Word-by-word dictation", "8 videos every 30 days", "Unlimited", "Unlimited"],
-    ["Meaning dictation (AI)", "2 videos every 30 days", "100 every 30 days", "100 every 30 days"],
-    ["AI video overview", "3 videos every 30 days", "Every video", "Every video"],
-    ["AI sentence analysis", "First 3 sentences of each video", "Every sentence", "Every sentence"],
-    ["AI dictation summary", "3 every 30 days", "100 every 30 days", "100 every 30 days"],
-  ],
-  { wide: true }
-)}
-<p>You can browse every channel and video without signing in. Dictating needs a free account, with no card. Repeating a video you have already dictated doesn’t use up your allowance. Prices are in Chinese yuan, paid by Alipay or WeChat Pay. You pay once, and can get a refund under the ${link(REFUNDS.en, "refund policy")}.</p>
+${plansEn(now)}
+<p>You can browse every channel and video without signing in. Dictating needs a free account, with no card. Repeating a video you have already dictated doesn’t use up your allowance. Prices are in Chinese yuan, paid by Alipay or WeChat Pay. You pay once, and can get a refund under the ${link(REFUNDS.en, "refund policy")}. ${link(PRICING.en, "Pricing")} has the details, and names the AI models we use.</p>
 
 <h2>How is it different from other ways to practise?</h2>
 ${table(
@@ -601,7 +558,6 @@ ${table(
 }
 
 function aboutZh({ catalog, now }) {
-  const { price, after } = lifetimePrice(now);
   const languages = joinNames("zh-CN", languagesOf(catalog).map(chineseName));
   return {
     title: `${NAME} 是什么：功能、价格和适合的人`,
@@ -638,19 +594,8 @@ function aboutZh({ catalog, now }) {
 </ul>
 
 <h2>价格是多少？</h2>
-${table(
-  ["", "免费版", "年度会员", "永久会员"],
-  [
-    ["价格", "¥0", `¥${PRICES.yearly} / 年`, after ? `¥${price}（截至 2027 年 2 月 28 日，之后 ¥${after}）` : `¥${price}`],
-    ["逐词听写", "每 30 天 8 个视频", "不限", "不限"],
-    ["语义听写（AI）", "每 30 天 2 个视频", "每 30 天 100 个", "每 30 天 100 个"],
-    ["AI 视频概要", "每 30 天 3 个视频", "所有视频", "所有视频"],
-    ["AI 逐句解析", "每个视频前 3 句", "所有句子", "所有句子"],
-    ["AI 听写总结", "每 30 天 3 次", "每 30 天 100 次", "每 30 天 100 次"],
-  ],
-  { wide: true }
-)}
-<p>不登录就能浏览所有频道和视频，开始听写需要免费账号，不需要绑定银行卡。已经听写过的视频可以重复练，不再占用次数。会员用支付宝或微信支付，一次性付款，退款见${link(REFUNDS.zh, "退款政策")}。</p>
+${plansZh(now)}
+<p>不登录就能浏览所有频道和视频，开始听写需要免费账号，不需要绑定银行卡。已经听写过的视频可以重复练，不再占用次数。会员用支付宝或微信支付，一次性付款，退款见${link(REFUNDS.zh, "退款政策")}。更多说明和使用的 AI 模型见${link(PRICING.zh, "价格")}页。</p>
 
 <h2>和其他方法比，有什么区别？</h2>
 ${table(
@@ -689,16 +634,16 @@ export function articlePage(site, path, catalog, now) {
     ],
     jsonLd: [
       {
-        "@type": about ? "AboutPage" : article.policy ? "WebPage" : "Article",
-        [about || article.policy ? "name" : "headline"]: heading,
+        "@type": about ? "AboutPage" : article.plain ? "WebPage" : "Article",
+        [about || article.plain ? "name" : "headline"]: heading,
         description,
         url: site + path,
         inLanguage: HTML_LANG[article.lang],
-        datePublished: article.policy ? POLICIES_PUBLISHED : PUBLISHED,
+        datePublished: article.plain ? PLAIN_PUBLISHED : PUBLISHED,
         dateModified: article.updated,
         ...(about
           ? { mainEntity: about(site, now, description), publisher: organization }
-          : article.policy
+          : article.plain
           ? { publisher: organization }
           : { author: organization, publisher: organization, image: `${site}/og-image.png` }),
         ...(mainEntity ? { mainEntity: mainEntity(site) } : {}),

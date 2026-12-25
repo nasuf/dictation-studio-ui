@@ -12,6 +12,7 @@ import type {
 import {
   comparablePairs, percent, pointBreakdown, reportDate, reportMode, skillKey, statuses,
 } from "@/utils/reportMetrics";
+import AiNotice from "@/components/AiNotice";
 
 const panel = "min-w-0 rounded-2xl border border-slate-200/80 bg-white/80 p-4 lg:p-5 dark:border-white/10 dark:bg-white/[.04]";
 const muted = "text-xs leading-relaxed text-slate-600 dark:text-slate-400";
@@ -223,6 +224,7 @@ export function Preliminary({ content }: { content: StageContent }) {
         <p className={muted}>{t("reportPreliminaryRule")}</p>
         <p className="text-base font-medium">{content.summary}</p>
         <Sources content={content} />
+        <AiNotice />
         {focus && <div className="rounded-xl bg-white/70 p-3 dark:bg-white/5">
           <h3 className="font-semibold">{t(skillKey(focus.key, "semantic"))}</h3>
           <p className={muted}>{t("reportErrorRate", { errors: focus.errors, total: focus.total, videos: focus.videos })}</p>

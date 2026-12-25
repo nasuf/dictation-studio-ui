@@ -7,6 +7,7 @@ import { SemanticSession } from "@/utils/type";
 import { AI_CARD_CLASS, AiGlow } from "./InsightsPanel";
 import { CoachHistory } from "./CoachPractice";
 import { SEMANTIC_DIMENSIONS } from "./SemanticSentence";
+import AiNotice from "@/components/AiNotice";
 
 interface Props {
   open: boolean;
@@ -183,6 +184,7 @@ const SemanticSummaryModal: React.FC<Props> = ({ open, onClose, session, onReque
               {t("aiSummaryTitle")}
             </div>
             {aiSection()}
+            {(content || scored.length > 0) && <AiNotice />}
           </div>
         </div>
       </div>

@@ -15,6 +15,7 @@ import { completedPlan, evidenceExcerpt, percent, reportDate, reportLanguages, r
 import { REPORTS_CHANGED, REPORT_QUEUED } from "@/utils/reportBadge";
 import { AbilityChart, TrendChart } from "./ReportCharts";
 import { MeaningPanel, ModeSelector, PairedPanel, Preliminary, Recommendations, Sources, StageTimeline } from "./ReportModes";
+import AiNotice from "@/components/AiNotice";
 
 const panel = "min-w-0 rounded-2xl border border-slate-200/80 bg-white/80 p-4 lg:p-5 dark:border-white/10 dark:bg-white/[.04]";
 const muted = "text-xs leading-relaxed text-slate-600 dark:text-slate-400";
@@ -178,6 +179,8 @@ function Summary({ report, mode }: { report: StageReport; mode?: ReportMode }) {
         </dl>
       </div>
       <Sources content={c} />
+      {/* The meaning scores come from AI also when the text around them doesn't */}
+      {(c.ai || semantic) && <AiNotice className="mt-2" />}
       {view && !view.adequate && (
         <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
           {t(mode === "combined" ? "reportSparseCombined" : "reportSparse")}

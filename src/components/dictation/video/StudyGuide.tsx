@@ -3,6 +3,7 @@ import { PlayCircleOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { guideProgress, guideTime } from "@/utils/studyGuide";
 import type { GuideCheck, VideoOverview } from "@/utils/type";
+import AiNotice from "@/components/AiNotice";
 
 const caption = "text-xs text-gray-500 dark:text-gray-400";
 const tag = "rounded-md bg-purple-100/80 px-1.5 py-0.5 text-xs font-medium text-purple-800 dark:bg-purple-900/60 dark:text-purple-200";
@@ -132,6 +133,7 @@ export default function StudyGuide({
           ))}
         </div>
       )}
+      <AiNotice />
     </div>
   );
 }

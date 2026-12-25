@@ -10,6 +10,17 @@ export const link = (href, text) => `<a href="${escapeHtml(href)}">${escapeHtml(
 export const channelPath = (channel) => `${LIST_PATH}/${encodeURIComponent(channel.id)}`;
 export const videoPath = (channel, video) => `${channelPath(channel)}/${encodeURIComponent(video.id)}`;
 
+const row = (tag, cells) => `<tr>${cells.map((cell, index) => {
+  const name = index === 0 ? "th" : tag;
+  return `<${name}${name === "th" ? ` scope="${tag === "th" ? "col" : "row"}"` : ""}>${cell}</${name}>`;
+}).join("")}</tr>`;
+
+/** Wide tables scroll sideways on a phone rather than squeeze. */
+export const table = (head, rows, { wide = false } = {}) =>
+  `<div class="my-6 overflow-x-auto" tabindex="0"><table${wide ? ' class="min-w-[36rem]"' : ""}><thead>${row("th", head)}</thead><tbody>${rows
+    .map((cells) => row("td", cells))
+    .join("")}</tbody></table></div>`;
+
 // The backend's content/tags.py, named as tag_<key> in src/utils/i18n.ts
 export const TAG_NAMES = {
   science_tech: "Science & Tech",
