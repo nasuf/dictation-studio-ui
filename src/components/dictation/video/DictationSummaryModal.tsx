@@ -73,7 +73,7 @@ const DictationSummaryModal: React.FC<Props> = ({
 
   const [quota, setQuota] = useState<AiQuota | null>(null);
   const [summary, setSummary] = useState<DictationSummary | null>(null);
-  const [summaryState, setSummaryState] = useState<"idle" | "loading" | "failed">("idle");
+  const [summaryState, setSummaryState] = useState<"idle" | "loading" | "failed" | "blocked">("idle");
   const [recommendations, setRecommendations] = useState<VideoRecommendations | null>(null);
   const [loadingRecommendations, setLoadingRecommendations] = useState(false);
 
@@ -114,7 +114,7 @@ const DictationSummaryModal: React.FC<Props> = ({
       if (current !== requestSeq.current) return;
       const failure = (error as {response?:{status?:number;data?:{quota?:AiQuota}}}).response;
       if (failure?.status === 403 && failure.data?.quota) setQuota(failure.data.quota);
-      setSummaryState(failure?.status === 403 ? "idle" : "failed");
+      setSummaryState(failure?.status === 403 ? "idle" : failure?.status === 422 ? "blocked" : "failed");
     }
   }, [rows, channelId, videoId, analysis, transcriptVersion, attemptKey]);
 
@@ -212,6 +212,7 @@ const DictationSummaryModal: React.FC<Props> = ({
         </div>
       );
     }
+    if (summaryState === "blocked") return <p className="leading-relaxed">{t("aiContentBlocked")}</p>;
     if (analysis.answered === 0) {
       return <p className="text-gray-500 dark:text-gray-400">{t("summaryNothingAnswered")}</p>;
     }

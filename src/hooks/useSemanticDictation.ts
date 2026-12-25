@@ -69,6 +69,8 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
       message.warning(t("semanticQuotaUsed", { limit: data.quota.limit }));
     } else if (error?.response?.status === 400 && /too many times/.test(data?.error ?? "")) {
       message.warning(t("semanticTooManyAttempts", { max: session?.maxAttempts ?? 3 }));
+    } else if (error?.response?.status === 422) {
+      message.warning(t("aiContentBlocked"));
     } else {
       message.error(t("semanticSaveFailed"));
     }

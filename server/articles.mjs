@@ -537,7 +537,7 @@ function aboutEn({ catalog, now }) {
 
 <h2>How much does it cost?</h2>
 ${plansEn(now)}
-<p>You can browse every channel and video without signing in. Dictating needs a free account, with no card. Repeating a video you have already dictated doesn’t use up your allowance. Prices are in Chinese yuan, paid by Alipay or WeChat Pay. You pay once, and can get a refund under the ${link(REFUNDS.en, "refund policy")}. ${link(PRICING.en, "Pricing")} has the details, and names the AI models we use.</p>
+<p>You can browse every channel and video without signing in. Dictating needs a free account, with no card. Repeating a video you have already dictated doesn’t use up your allowance. Prices are in Chinese yuan, paid by Alipay. You pay once, and can get a refund under the ${link(REFUNDS.en, "refund policy")}. ${link(PRICING.en, "Pricing")} has the details, and names the AI models we use.</p>
 
 <h2>How is it different from other ways to practise?</h2>
 ${table(
@@ -595,7 +595,7 @@ function aboutZh({ catalog, now }) {
 
 <h2>价格是多少？</h2>
 ${plansZh(now)}
-<p>不登录就能浏览所有频道和视频，开始听写需要免费账号，不需要绑定银行卡。已经听写过的视频可以重复练，不再占用次数。会员用支付宝或微信支付，一次性付款，退款见${link(REFUNDS.zh, "退款政策")}。更多说明和使用的 AI 模型见${link(PRICING.zh, "价格")}页。</p>
+<p>不登录就能浏览所有频道和视频，开始听写需要免费账号，不需要绑定银行卡。已经听写过的视频可以重复练，不再占用次数。会员用支付宝支付，一次性付款，退款见${link(REFUNDS.zh, "退款政策")}。更多说明和使用的 AI 模型见${link(PRICING.zh, "价格")}页。</p>
 
 <h2>和其他方法比，有什么区别？</h2>
 ${table(

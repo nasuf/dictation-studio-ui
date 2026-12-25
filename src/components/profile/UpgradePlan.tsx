@@ -18,7 +18,7 @@ import { api } from "@/api/api";
 import { message } from "antd";
 import { useNavigate } from "react-router-dom";
 import { setIsLoginModalVisible, setUser } from "@/redux/userSlice";
-import { PlanProps, PaymentOption, ZPayOrderStatus, ZPayProduct } from "@/utils/type";
+import { PlanProps, PaymentOption, WaffoProducts, ZPayOrderStatus, ZPayProduct } from "@/utils/type";
 import { Modal, Button, Form, Input, Table } from "antd";
 import {
   ExclamationCircleOutlined,
@@ -434,10 +434,15 @@ const PaymentOptions: React.FC<{
   zpayPrice: number;
   isLoading?: boolean;
   selectedPayment?: string | null;
+  // In USD before tax; undefined when Waffo is off for this user
+  waffoPrice?: number;
+  waffoTest?: boolean;
 }> = ({
   onSelect,
   planPrice,
   zpayPrice,
+  waffoPrice,
+  waffoTest = false,
   isLoading = false,
   selectedPayment = null,
 }) => {
@@ -445,7 +450,7 @@ const PaymentOptions: React.FC<{
   const [selectedType, setSelectedType] = useState<"recurring" | "onetime">(
     "recurring"
   );
-  const [selectedProvider, setSelectedProvider] = useState<"stripe" | "zpay">(
+  const [selectedProvider, setSelectedProvider] = useState<PaymentOption["provider"]>(
     "zpay" // Default to ZPAY since Stripe is temporarily disabled
   );
   const [selectedZPayMethod, setSelectedZPayMethod] =
@@ -462,7 +467,7 @@ const PaymentOptions: React.FC<{
     },
     {
       type: "onetime",
-      price: selectedProvider === "stripe" ? planPrice * 1.2 : zpayPrice,
+      price: selectedProvider === "stripe" ? planPrice * 1.2 : selectedProvider === "waffo" ? waffoPrice! : zpayPrice,
       description: t("onetimeDescription"),
     },
   ];
@@ -484,11 +489,19 @@ const PaymentOptions: React.FC<{
       icon: <WechatOutlined className="text-green-500" />,
       disabled: true,
     },
+    ...(waffoPrice === undefined ? [] : [{
+      provider: "waffo" as const,
+      method: "waffo",
+      label: t("internationalPayment"),
+      hint: waffoTest ? t("paymentTestMode") : t("internationalPaymentHint"),
+      currency: "USD",
+      icon: <CreditCardOutlined className="text-indigo-500" />,
+    }]),
   ];
 
   // Filter subscription options based on provider
   const availableSubscriptionOptions =
-    selectedProvider === "zpay"
+    selectedProvider !== "stripe"
       ? subscriptionOptions.filter((option) => option.type === "onetime")
       : subscriptionOptions;
 
@@ -500,13 +513,13 @@ const PaymentOptions: React.FC<{
 
   // Auto-select onetime for ZPAY
   useEffect(() => {
-    if (selectedProvider === "zpay" && selectedType === "recurring") {
+    if (selectedProvider !== "stripe" && selectedType === "recurring") {
       setSelectedType("onetime");
     }
   }, [selectedProvider]);
 
   const handlePaymentProviderChange = (
-    provider: "stripe" | "zpay",
+    provider: PaymentOption["provider"],
     method?: string
   ) => {
     // Check if the provider is disabled
@@ -521,13 +534,14 @@ const PaymentOptions: React.FC<{
     }
 
     setSelectedProvider(provider);
-    if (provider === "zpay" && method) {
+    if (provider !== "stripe" && method) {
       setSelectedZPayMethod(method);
-      setSelectedType("onetime"); // ZPAY only supports one-time payments
+      setSelectedType("onetime"); // ZPAY and Waffo orders are paid once
     }
   };
 
   const getCurrentPrice = () => {
+    if (selectedProvider === "waffo") return `$${waffoPrice}`;
     const basePrice = selectedProvider === "stripe" ? planPrice : zpayPrice;
     const finalPrice =
       selectedType === "onetime" && selectedProvider === "stripe"
@@ -615,6 +629,9 @@ const PaymentOptions: React.FC<{
                         {t("temporarilyUnavailable")}
                       </span>
                     )}
+                    {provider.hint && (
+                      <span className="text-xs text-gray-500 dark:text-gray-400">{provider.hint}</span>
+                    )}
                   </div>
                 </div>
                 <span
@@ -674,12 +691,13 @@ const PaymentOptions: React.FC<{
                 </span>
               </div>
               <span className="font-bold dark:text-white">
-                {selectedProvider === "stripe" ? "$" : "¥"}
+                {selectedProvider === "zpay" ? "¥" : "$"}
                 {option.price}
               </span>
             </div>
             <p className="text-sm text-gray-500 dark:text-gray-400 ml-8">
               {option.description}
+              {selectedProvider === "waffo" && ` ${t("taxMayApply")}`}
             </p>
           </div>
         ))}
@@ -690,7 +708,7 @@ const PaymentOptions: React.FC<{
         onClick={async () => {
           try {
             const paymentMethod =
-              selectedProvider === "zpay" ? selectedZPayMethod : "stripe";
+              selectedProvider === "stripe" ? "stripe" : selectedZPayMethod;
             await onSelect(paymentMethod, selectedType, selectedProvider);
           } catch (error) {
             console.error("Error selecting payment method:", error);
@@ -790,7 +808,7 @@ export const UpgradePlan: React.FC = () => {
 };
 
 const MemberPlans: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<string | null>(null);
@@ -817,6 +835,7 @@ const MemberPlans: React.FC = () => {
   // Lifetime members are sold AI only; null until the products load
   const [isLifetime, setIsLifetime] = useState<boolean | null>(null);
   const [access, setAccess] = useState<PackAccess | null>(null);
+  const [waffo, setWaffo] = useState<WaffoProducts | null>(null);
   const [productsFailed, setProductsFailed] = useState(false);
   const aiPackExpireTime = access?.aiPackExpireTime;
   const limits = packLimits(access);
@@ -825,8 +844,13 @@ const MemberPlans: React.FC = () => {
   // Keep longer translated lists readable on shorter screens.
   const pageFit = useFitToHeight(0.9);
 
-  const loadProducts = () =>
+  const loadProducts = () => {
+    // Payment in USD is an extra: without it the plans show as usual
     api
+      .getWaffoProducts()
+      .then((response) => setWaffo(response.data.enabled ? response.data : null))
+      .catch(() => setWaffo(null));
+    return api
       .getZPayProducts()
       .then((response) => {
         setProductsFailed(false);
@@ -837,6 +861,7 @@ const MemberPlans: React.FC = () => {
         console.error("Error loading plans:", error);
         setProductsFailed(true);
       });
+  };
 
   useEffect(() => {
     loadProducts();
@@ -906,6 +931,8 @@ const MemberPlans: React.FC = () => {
     )
   );
   const selectedCard = planCards.find((card) => card.id === selectedPlan);
+  const waffoProduct = waffo?.products.find((product) => `${product.plan}:${product.duration}` === selectedPlan);
+  const waffoPrice = waffoProduct && Number(waffoProduct.price);
 
   const verifyPayment = async (sessionId: string) => {
     try {
@@ -978,10 +1005,10 @@ const MemberPlans: React.FC = () => {
     window.location.reload();
   };
 
-  // Poll a ZPAY order until it is paid or failed, the user cancels, or the
+  // Poll an order (getStatus asks its provider) until it is paid or failed, the user cancels, or the
   // time limit passes. Closing the payment window or returning to this tab
   // triggers an immediate check instead of ending the wait.
-  const trackZPayOrder = (orderId: string, paymentWindow: Window | null) => {
+  const trackZPayOrder = (orderId: string, paymentWindow: Window | null, getStatus = api.getZPayOrderStatus) => {
     const deadline = Date.now() + ZPAY_TRACKING_TIMEOUT_MS;
     let inFlight = false;
 
@@ -994,7 +1021,7 @@ const MemberPlans: React.FC = () => {
       if (zpayCheckRef.current !== check || inFlight) return;
       inFlight = true;
       try {
-        const response = await api.getZPayOrderStatus(orderId);
+        const response = await getStatus(orderId);
         const status: ZPayOrderStatus = response.data;
         if (zpayCheckRef.current !== check) return;
 
@@ -1051,11 +1078,13 @@ const MemberPlans: React.FC = () => {
     // Open the payment window while still inside the click handler, before
     // any await, so the browser does not treat it as an unsolicited popup
     const paymentWindow =
-      paymentProvider === "zpay"
+      paymentProvider === "zpay" || paymentProvider === "waffo"
         ? window.open(
             "",
             "zpay_payment",
-            "width=800,height=600,scrollbars=yes,resizable=yes"
+            paymentProvider === "waffo"
+              ? "width=1100,height=800,scrollbars=yes,resizable=yes"
+              : "width=800,height=600,scrollbars=yes,resizable=yes"
           )
         : null;
 
@@ -1065,13 +1094,12 @@ const MemberPlans: React.FC = () => {
       const [planName, durationText] = selectedPlan!.split(":");
       const duration = Number(durationText);
 
-      if (paymentProvider === "zpay") {
-        // ZPAY payment flow
-        const response = await api.createZPayOrder(
-          planName,
-          duration,
-          method
-        );
+      if (paymentProvider === "zpay" || paymentProvider === "waffo") {
+        // Both open the provider's page in the new window and wait for the order here
+        const isWaffo = paymentProvider === "waffo";
+        const response = isWaffo
+          ? await api.createWaffoOrder(planName, duration, i18n.language)
+          : await api.createZPayOrder(planName, duration, method);
         const { orderId, paymentUrl } = response.data;
         setCurrentOrderId(orderId);
         setZPayPaymentUrl(paymentUrl);
@@ -1084,7 +1112,7 @@ const MemberPlans: React.FC = () => {
           setPaymentPopupBlocked(true);
         }
 
-        trackZPayOrder(orderId, paymentWindow);
+        trackZPayOrder(orderId, paymentWindow, isWaffo ? api.getWaffoOrderStatus : undefined);
       } else {
         // Stripe payment flow
         const response = await api.createStripeSession(
@@ -1325,7 +1353,12 @@ const MemberPlans: React.FC = () => {
                       dataIndex: "planName",
                       key: "planName",
                     },
-                    { title: t("amount"), dataIndex: "amount", key: "amount" },
+                    {
+                      title: t("amount"),
+                      dataIndex: "amount",
+                      key: "amount",
+                      render: (amount, order) => (order.currency === "USD" ? `$${amount}` : `¥${amount}`),
+                    },
                     {
                       title: t("paymentType"),
                       dataIndex: "payType",
@@ -1441,6 +1474,8 @@ const MemberPlans: React.FC = () => {
                         onSelect={handleSelectPayment}
                         planPrice={selectedCard?.price || 0}
                         zpayPrice={selectedCard?.price || 0}
+                        waffoPrice={waffoPrice}
+                        waffoTest={waffo?.test}
                         isLoading={isLoading}
                         selectedPayment={selectedPayment}
                       />

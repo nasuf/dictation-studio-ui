@@ -250,6 +250,7 @@ export interface ZPayOrderStatus {
   status: "pending" | "paid" | "failed" | "expired";
   tradeNo?: string;
   amount: string;
+  currency?: "CNY" | "USD";
   planName: string;
   duration: number;
   createdAt: string;
@@ -258,10 +259,12 @@ export interface ZPayOrderStatus {
 }
 
 export interface PaymentOption {
-  provider: "stripe" | "zpay";
+  provider: "stripe" | "zpay" | "waffo";
   method: string;
   label: string;
   icon?: React.ReactNode;
+  // A line under the label
+  hint?: string;
   currency?: string;
   disabled?: boolean;
 }
@@ -353,6 +356,15 @@ export interface ZPayProduct {
   discount?: string;
 }
 
+// What the user can buy in USD, from GET /payment/waffo/products. Prices are before tax
+export interface WaffoProducts {
+  enabled: boolean;
+  // Test mode: no real payment, admins only
+  test: boolean;
+  currency: "USD";
+  products: ZPayProduct[];
+}
+
 // The result of an invite code sent with a login
 export interface InviteLoginResult {
   bound: boolean;
@@ -390,6 +402,7 @@ export type MembershipStatus = "lifetime_ai" | "lifetime" | "active" | "expired"
 export interface AdminBillingOverview {
   paid_orders: number;
   revenue: string;
+  revenue_usd: string;
   invite_codes: number;
   bindings: number;
   converted: number;
@@ -404,6 +417,7 @@ export interface AdminOrder {
   planName: string;
   duration: number;
   amount: string;
+  currency: "CNY" | "USD";
   payType: string;
   status: "pending" | "paid" | "failed" | "expired";
   createdAt: number;
@@ -425,6 +439,7 @@ export interface AdminMember {
   lastGrantedAt: number | null;
   paidOrders: number;
   paidTotal: string;
+  paidTotalUsd: string;
   inviteCode: string | null;
 }
 
@@ -456,6 +471,7 @@ export interface AdminInviter {
   membershipDays: number;
   aiDays: number;
   revenue: string;
+  revenueUsd: string;
 }
 
 export interface AdminReferralEvent {

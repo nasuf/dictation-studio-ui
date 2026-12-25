@@ -36,6 +36,7 @@ import { discountParams } from "@/utils/invite";
 // Clicking an email opens everything billing knows about that user.
 
 const PAGE_SIZE = 50;
+const bothTotals = (cny: string, usd: string) => (Number(usd) ? `¥${cny} + US$${usd}` : `¥${cny}`);
 const ORDER_STATUS_COLORS: Record<string, string> = {
   paid: "green",
   pending: "gold",
@@ -109,6 +110,7 @@ const BillingManagement: React.FC = () => {
   const stats = overview && [
     { title: t("billingPaidOrders"), value: overview.paid_orders },
     { title: t("billingRevenue"), value: overview.revenue, prefix: "¥" },
+    ...(Number(overview.revenue_usd) ? [{ title: t("billingRevenue"), value: overview.revenue_usd, prefix: "US$" }] : []),
     { title: t("billingInviteCodes"), value: overview.invite_codes },
     { title: t("billingBindings"), value: overview.bindings },
     { title: t("billingConverted"), value: overview.converted },
@@ -213,7 +215,7 @@ const OrdersTab: React.FC<SharedProps> = ({ t, emailLink, referralCell, reloadKe
     { title: t("billingOrderId"), dataIndex: "orderId", render: (id) => <span className="font-mono">{id}</span> },
     { title: t("billingUser"), dataIndex: "email", render: (e, r) => emailLink(e, r.username) },
     { title: t("billingProduct"), render: (_, r) => `${r.planName} · ${r.duration}${t("billingDays")}` },
-    { title: t("billingAmount"), dataIndex: "amount", render: (a) => `¥${a}` },
+    { title: t("billingAmount"), dataIndex: "amount", render: (a, r) => `${r.currency === "USD" ? "US$" : "¥"}${a}` },
     {
       title: t("status"),
       dataIndex: "status",
@@ -280,7 +282,7 @@ const MembersTab: React.FC<SharedProps> = ({ t, emailLink, membershipTag, expiry
     { title: t("expireTime"), render: (_, r) => expiry(r.plan?.expireTime ?? r.plan?.nextPaymentTime) },
     { title: t("billingAiUntil"), dataIndex: "aiExpireTime", render: expiry },
     { title: t("billingPaidOrders"), dataIndex: "paidOrders" },
-    { title: t("billingPaidTotal"), dataIndex: "paidTotal", render: (a) => `¥${a}` },
+    { title: t("billingPaidTotal"), dataIndex: "paidTotal", render: (a, r) => bothTotals(a, r.paidTotalUsd) },
     {
       title: t("billingLastSource"),
       dataIndex: "lastSource",
@@ -317,7 +319,7 @@ const InvitersTab: React.FC<SharedProps> = ({ t, emailLink, reloadKey }) => {
     { title: t("billingOwner"), dataIndex: "email", render: (e, r) => emailLink(e, r.username) },
     { title: t("billingBindings"), dataIndex: "invited" },
     { title: t("billingConverted"), dataIndex: "paid" },
-    { title: t("billingRevenue"), dataIndex: "revenue", render: (a) => `¥${a}` },
+    { title: t("billingRevenue"), dataIndex: "revenue", render: (a, r) => bothTotals(a, r.revenueUsd) },
     { title: t("billingMembershipDaysGiven"), dataIndex: "membershipDays" },
     { title: t("billingAiDaysGiven"), dataIndex: "aiDays" },
     { title: t("billingCreatedAt"), dataIndex: "createdAt", render: time },
@@ -422,7 +424,7 @@ const MemberDrawer: React.FC<SharedProps & { email: string | null; onClose: () =
   const orderColumns: ColumnsType<AdminMemberDetail["orders"][number]> = [
     { title: t("billingOrderId"), dataIndex: "orderId", render: (id) => <span className="font-mono">{id}</span> },
     { title: t("billingProduct"), render: (_, r) => `${r.planName} · ${r.duration}${t("billingDays")}` },
-    { title: t("billingAmount"), dataIndex: "amount", render: (a) => `¥${a}` },
+    { title: t("billingAmount"), dataIndex: "amount", render: (a, r) => `${r.currency === "USD" ? "US$" : "¥"}${a}` },
     {
       title: t("status"),
       dataIndex: "status",

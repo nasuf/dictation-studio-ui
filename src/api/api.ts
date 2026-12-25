@@ -3,7 +3,7 @@ import type { SemanticReviewReceipt } from "@/utils/semanticReview";
 import type { AttemptMode, Evidence, ListeningOverview, ReportMode, ReportRecommendation, StageReport, Trend } from "@/utils/listeningTypes";
 import type { JointInput, Measurement, Clip } from "@/utils/coach";
 import type { CoachProfile } from "@/utils/pack";
-import type { SemanticSession } from "@/utils/type";
+import type { SemanticSession, WaffoProducts } from "@/utils/type";
 import axios from "axios";
 import {
   NotebookContext,
@@ -381,6 +381,13 @@ export const api = {
     axiosInstance.get(`/payment/zpay/order-status/${orderId}`),
   getZPayUserOrders: () => axiosInstance.get("/payment/zpay/orders"),
   getZPayProducts: () => axiosInstance.get("/payment/zpay/products"),
+
+  // Waffo payment APIs: USD on Waffo's checkout page. Off (enabled: false) until it is set up
+  getWaffoProducts: () => axiosInstance.get<WaffoProducts>("/payment/waffo/products"),
+  createWaffoOrder: (plan: string, duration: number, language: string) =>
+    axiosInstance.post("/payment/waffo/create-order", { plan, duration, language }),
+  getWaffoOrderStatus: (orderId: string) =>
+    axiosInstance.get(`/payment/waffo/order-status/${orderId}`),
 
   // Invite codes
   getInvite: () => axiosInstance.get("/payment/invite"),

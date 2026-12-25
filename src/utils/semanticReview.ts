@@ -26,6 +26,8 @@ export function reviewError(error: unknown) {
     case 429:
       return response.data?.error === "account_limit" ? "reviewMonthlyLimit"
         : response.data?.error === "sentence_limit" ? "reviewSentenceLimit" : "reviewBusy";
+    case 422:
+      return "aiContentBlocked";
     default:
       return "reviewRequestFailed";
   }

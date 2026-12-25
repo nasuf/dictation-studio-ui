@@ -108,7 +108,7 @@ ${plansEn(now)}
 
 <h2>Payment and refunds</h2>
 <ul>
-<li>You pay with Alipay or WeChat Pay.</li>
+<li>You pay with Alipay.</li>
 <li>You pay once. Nothing renews by itself, and we don’t charge you again.</li>
 <li>You can get a full refund within ${REFUND_DAYS} days of paying, without giving a reason. See the ${link(REFUNDS.en, "Refund Policy")}.</li>
 <li>The ${link(TERMS.en, "Terms of Service")} apply. Questions? Write to ${mail}.</li>
@@ -146,7 +146,7 @@ ${plansZh(now)}
 
 <h2>付款与退款</h2>
 <ul>
-<li>支持支付宝和微信支付。</li>
+<li>支持支付宝。</li>
 <li>一次性付款，不会自动续费，我们也不会再次扣款。</li>
 <li>付款后 ${REFUND_DAYS} 天内可以全额退款，不需要说明理由。见${link(REFUNDS.zh, "退款政策")}。</li>
 <li>购买适用${link(TERMS.zh, "服务条款")}。有问题请发邮件到 ${mail}。</li>

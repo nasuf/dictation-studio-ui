@@ -164,7 +164,7 @@ function Session({ channelId, videoId, transcript, version, revealed, onClose, o
       // A response can be lost after the server has already accepted the batch.
       // Read back before allowing a retry. Do not spend another inference on the same answers.
       const key = errorKey(e);
-      if (drafts && key !== "jointDenied") {
+      if (drafts && key !== "jointDenied" && key !== "aiContentBlocked") {
         try {
           const { data }: { data: SemanticSession } = await api.getSemanticSession(channelId, videoId, true);
           if (id !== request.current || !accept(data)) return;
@@ -288,6 +288,7 @@ function errorKey(error: unknown) {
   if (status === 409) return "jointVersion";
   if (status === 403) return "jointDenied";
   if (status === 400) return "jointConflict";
+  if (status === 422) return "aiContentBlocked";
   if (status === 429) return "jointCooldown";
   return "jointError";
 }
