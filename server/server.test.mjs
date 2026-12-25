@@ -126,6 +126,22 @@ test("the articles are finished pages in both languages, without the app", async
   }
 });
 
+test("the policies link to each other, say how to reach us and match in both languages", () => {
+  const page = (address) => articlePage(SITE, address, null, 0);
+  for (const prefix of ["", "/zh"]) {
+    for (const address of ["/terms", "/privacy", "/refunds"]) {
+      const { body, jsonLd: graph } = page(prefix + address);
+      assert.match(body, /href="mailto:support@dictationstudio\.com"/, prefix + address);
+      for (const other of ["/terms", "/privacy", "/refunds"].filter((path) => path !== address)) {
+        assert.ok(body.includes(`href="${prefix}${other}"`), `${prefix}${address} -> ${other}`);
+      }
+      assert.equal(graph[0]["@type"], "WebPage");
+      assert.equal(body.match(/<h2>/g).length, page(address).body.match(/<h2>/g).length, address);
+    }
+    assert.ok(page(`${prefix}/about`).body.includes(`href="${prefix}/refunds"`));
+  }
+});
+
 test("the articles take their numbers from the catalog, and the price from the date", () => {
   const video = (level, wpm) => ({ id: `${level}-${wpm}`, title: "t", level, wpm, tags: [], updatedAt: null });
   const levels = [1, 2, 3, 4, 5].flatMap((level) => [100, 110, 120].map((wpm) => video(level, wpm + level)));

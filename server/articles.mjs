@@ -1,4 +1,4 @@
-// The dictation guide, the channels by level and the product page, in English and Chinese. Unlike the pages in pages.mjs, which
+// The dictation guide, the channels by level, the product page and the policies (written in policies.mjs), in English and Chinese. Unlike the pages in pages.mjs, which
 // the app replaces when it starts, these are finished pages: everyone reads this HTML, phones included.
 // Counts, languages, speeds and channels come from the catalog; without it those sentences are left out.
 import {
@@ -18,6 +18,7 @@ import {
   totalVideos,
   videoPath,
 } from "./shared.mjs";
+import { PRIVACY, privacyEn, privacyZh, REFUNDS, refundsEn, refundsZh, TERMS, termsEn, termsZh } from "./policies.mjs";
 
 const GUIDE = { en: "/guide/dictation", zh: "/zh/guide/dictation" };
 const CHANNELS = { en: "/guide/channels", zh: "/zh/guide/channels" };
@@ -30,10 +31,17 @@ export const ARTICLES = [
   { path: GUIDE.zh, lang: "zh", paths: GUIDE, updated: "2026-12-24", label: "听写练习怎么做", page: guideZh },
   { path: CHANNELS.en, lang: "en", paths: CHANNELS, updated: "2026-12-24", label: "YouTube channels by level", page: channelsEn },
   { path: CHANNELS.zh, lang: "zh", paths: CHANNELS, updated: "2026-12-24", label: "按难度选频道", page: channelsZh },
-  { path: ABOUT.en, lang: "en", paths: ABOUT, updated: "2026-12-24", label: `About ${NAME}`, page: aboutEn },
-  { path: ABOUT.zh, lang: "zh", paths: ABOUT, updated: "2026-12-24", label: `关于 ${NAME}`, page: aboutZh },
+  { path: ABOUT.en, lang: "en", paths: ABOUT, updated: "2026-12-25", label: `About ${NAME}`, page: aboutEn },
+  { path: ABOUT.zh, lang: "zh", paths: ABOUT, updated: "2026-12-25", label: `关于 ${NAME}`, page: aboutZh },
+  { path: TERMS.en, lang: "en", paths: TERMS, updated: "2026-12-25", policy: true, label: "Terms", page: termsEn },
+  { path: TERMS.zh, lang: "zh", paths: TERMS, updated: "2026-12-25", policy: true, label: "服务条款", page: termsZh },
+  { path: PRIVACY.en, lang: "en", paths: PRIVACY, updated: "2026-12-25", policy: true, label: "Privacy", page: privacyEn },
+  { path: PRIVACY.zh, lang: "zh", paths: PRIVACY, updated: "2026-12-25", policy: true, label: "隐私政策", page: privacyZh },
+  { path: REFUNDS.en, lang: "en", paths: REFUNDS, updated: "2026-12-25", policy: true, label: "Refunds", page: refundsEn },
+  { path: REFUNDS.zh, lang: "zh", paths: REFUNDS, updated: "2026-12-25", policy: true, label: "退款政策", page: refundsZh },
 ];
 const PUBLISHED = "2026-12-24";
+const POLICIES_PUBLISHED = "2026-12-25";
 
 export const isArticle = (path) => ARTICLES.some((article) => article.path === path.replace(/\/+$/, ""));
 
@@ -178,11 +186,16 @@ const TEXT = {
 const FOCUS = "rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500";
 
 function layout(article, html) {
-  const { lang, paths, updated } = article;
+  const { lang, paths, updated, policy } = article;
   const text = TEXT[lang];
   const otherLang = lang === "en" ? "zh" : "en";
   const others = ARTICLES.filter((other) => other.lang === lang && other !== article);
   const quiet = `text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white ${FOCUS}`;
+  const start = `<div class="mt-10">
+<a href="${LIST_PATH}" class="inline-block rounded-xl bg-[#5438dc] px-6 py-3 font-semibold text-white hover:bg-[#4529c4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500">${text.browse}</a>
+<p class="mt-3 text-[15px] text-neutral-600 dark:text-neutral-400 md:hidden">${text.phone}</p>
+</div>
+`;
   return `<div class="mx-auto max-w-[44rem] px-5 pb-20 font-sans antialiased md:px-8">
 <header class="flex items-center justify-between py-6 text-[15px]">
 <a href="/" class="flex items-center gap-3 font-semibold text-neutral-950 dark:text-white ${FOCUS}"><img src="/favicon.svg" alt="" width="32" height="32" class="h-8 w-8" />${NAME}</a>
@@ -193,11 +206,7 @@ function layout(article, html) {
 ${html}
 <p class="text-[15px]"><time datetime="${updated}">${text.updated} ${text.date(updated)}</time></p>
 </article>
-<div class="mt-10">
-<a href="${LIST_PATH}" class="inline-block rounded-xl bg-[#5438dc] px-6 py-3 font-semibold text-white hover:bg-[#4529c4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500">${text.browse}</a>
-<p class="mt-3 text-[15px] text-neutral-600 dark:text-neutral-400 md:hidden">${text.phone}</p>
-</div>
-</main>
+${policy ? "" : start}</main>
 <footer class="mt-16 flex flex-wrap gap-x-6 gap-y-2 border-t border-neutral-200 pt-6 text-[15px] dark:border-neutral-800">
 <a href="/" class="${quiet}">${NAME}</a>
 ${others.map((other) => `<a href="${other.path}" class="${quiet}">${other.label}</a>`).join("\n")}
@@ -571,7 +580,7 @@ ${table(
   ],
   { wide: true }
 )}
-<p>You can browse every channel and video without signing in. Dictating needs a free account, with no card. Repeating a video you have already dictated doesn’t use up your allowance. Prices are in Chinese yuan, paid by Alipay or WeChat Pay.</p>
+<p>You can browse every channel and video without signing in. Dictating needs a free account, with no card. Repeating a video you have already dictated doesn’t use up your allowance. Prices are in Chinese yuan, paid by Alipay or WeChat Pay. You pay once, and can get a refund under the ${link(REFUNDS.en, "refund policy")}.</p>
 
 <h2>How is it different from other ways to practise?</h2>
 ${table(
@@ -641,7 +650,7 @@ ${table(
   ],
   { wide: true }
 )}
-<p>不登录就能浏览所有频道和视频，开始听写需要免费账号，不需要绑定银行卡。已经听写过的视频可以重复练，不再占用次数。会员用支付宝或微信支付。</p>
+<p>不登录就能浏览所有频道和视频，开始听写需要免费账号，不需要绑定银行卡。已经听写过的视频可以重复练，不再占用次数。会员用支付宝或微信支付，一次性付款，退款见${link(REFUNDS.zh, "退款政策")}。</p>
 
 <h2>和其他方法比，有什么区别？</h2>
 ${table(
@@ -680,15 +689,17 @@ export function articlePage(site, path, catalog, now) {
     ],
     jsonLd: [
       {
-        "@type": about ? "AboutPage" : "Article",
-        [about ? "name" : "headline"]: heading,
+        "@type": about ? "AboutPage" : article.policy ? "WebPage" : "Article",
+        [about || article.policy ? "name" : "headline"]: heading,
         description,
         url: site + path,
         inLanguage: HTML_LANG[article.lang],
-        datePublished: PUBLISHED,
+        datePublished: article.policy ? POLICIES_PUBLISHED : PUBLISHED,
         dateModified: article.updated,
         ...(about
           ? { mainEntity: about(site, now, description), publisher: organization }
+          : article.policy
+          ? { publisher: organization }
           : { author: organization, publisher: organization, image: `${site}/og-image.png` }),
         ...(mainEntity ? { mainEntity: mainEntity(site) } : {}),
       },

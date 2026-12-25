@@ -15,10 +15,13 @@ import DictationDemo from "@/components/DictationDemo";
 const TITLE = "Dictation Studio";
 const TYPE_MS = 150;
 
-// Pages the server writes itself (server/articles.mjs), in English and Chinese, so plain links open them
+// Pages the server writes itself (server/articles.mjs and policies.mjs), in English and Chinese, so plain links open them
 const ARTICLES = [
   { path: "/guide/dictation", label: "homeGuide" },
   { path: "/about", label: "homeAbout" },
+  { path: "/terms", label: "homeTerms" },
+  { path: "/privacy", label: "homePrivacy" },
+  { path: "/refunds", label: "homeRefunds" },
 ];
 
 // Types the title one letter at a time, then leaves a blinking underscore, as in the logo. The full
@@ -155,7 +158,7 @@ const HomePage: React.FC = () => {
 
         <section className="home-card">{card}</section>
 
-        <nav className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-4 text-sm">
+        <nav className="absolute inset-x-0 bottom-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 text-sm">
           {ARTICLES.map(({ path, label }, index) => (
             <React.Fragment key={path}>
               {index > 0 && <span className="h-3 w-px bg-slate-300 dark:bg-slate-600" aria-hidden />}
