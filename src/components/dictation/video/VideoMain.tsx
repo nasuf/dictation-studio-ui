@@ -1770,7 +1770,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                   </div>
                 )}
 
-              {(videoTitle || insights) && (
+              {videoTitle && (
                 <div className="flex-shrink-0 w-full flex items-center gap-2.5 min-w-0">
                   {channel && <ChannelBadge channel={channel} />}
                   <h1 className="flex-1 min-w-0 text-left text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200">
@@ -1784,19 +1784,6 @@ const VideoMain: React.ForwardRefRenderFunction<
                       <DifficultyMeter level={videoDifficulty} />
                       {t("difficultyLevel", { level: videoDifficulty })}
                     </span>
-                  )}
-                  {channelId && videoId && !isLoadingTranscript && (
-                    <InsightsPanel
-                      channelId={channelId}
-                      videoId={videoId}
-                      insights={insights}
-                      onChange={setInsights}
-                      onGenerate={requestInsights}
-                      answered={semanticMode ? [...semanticAnswers.keys()] : revealedSentences}
-                      onPlaySentence={previewSentence}
-                      playerRef={floatingPlayer.frameRef}
-                      floating={floating}
-                    />
                   )}
                 </div>
               )}
@@ -1902,6 +1889,19 @@ const VideoMain: React.ForwardRefRenderFunction<
                   <SwitcherOutlined />
                   {t(floating ? "dockVideo" : "floatVideo")}
                 </button>
+                {channelId && videoId && !isLoadingTranscript && (
+                  <InsightsPanel
+                    channelId={channelId}
+                    videoId={videoId}
+                    insights={insights}
+                    onChange={setInsights}
+                    onGenerate={requestInsights}
+                    answered={semanticMode ? [...semanticAnswers.keys()] : revealedSentences}
+                    onPlaySentence={previewSentence}
+                    playerRef={floatingPlayer.frameRef}
+                    floating={floating}
+                  />
+                )}
                 {fullAI && transcriptVersion && (
                   <button type="button" className="glass-btn !px-3 !py-1.5 !text-xs text-indigo-700 dark:text-indigo-300"
                     onClick={() => {pauseForExercise(); setJointOpen(true);}}>

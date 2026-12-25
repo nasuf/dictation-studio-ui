@@ -80,7 +80,7 @@ export const QuotaDots: React.FC<{ used: number; limit: number }> = ({ used, lim
   );
 };
 
-// A button for the video overview, which opens beside or below the player.
+// A button for the row under the player. The video overview opens from it, beside or below the player.
 const InsightsPanel: React.FC<InsightsPanelProps> = ({
   channelId,
   videoId,
@@ -239,10 +239,10 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         whileTap={{ scale: 0.95 }}
-        className={`flex-shrink-0 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold border transition-colors ${
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-colors ${
           open
-            ? "text-white bg-purple-600 border-purple-600"
-            : "text-purple-700 bg-purple-50 border-purple-200 hover:bg-purple-100 hover:border-purple-300 dark:text-purple-200 dark:bg-purple-900/40 dark:border-purple-700 dark:hover:bg-purple-900/70"
+            ? "text-white bg-purple-600 shadow-sm"
+            : "glass text-purple-700 hover:text-purple-900 dark:text-purple-300 dark:hover:text-purple-100"
         }`}
       >
         <RobotOutlined />
@@ -264,7 +264,7 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.92, y: reduceMotion ? 0 : -6 }}
               transition={POPOVER_SPRING}
-              style={{ position: "fixed", ...place, transformOrigin: "top left" }}
+              style={{ position: "fixed", ...place, transformOrigin: place.top === undefined ? "bottom" : "top left" }}
               className={`z-[1000] flex flex-col ${AI_CARD_CLASS}`}
             >
               <AiGlow />

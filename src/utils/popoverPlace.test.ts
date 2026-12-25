@@ -1,32 +1,36 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { popoverPlace, type Box } from "./popoverPlace.ts";
+import { popoverPlace, type Box, type PopoverPlace } from "./popoverPlace.ts";
 
 const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, right: left + width, bottom: top + height });
-const covers = (place: ReturnType<typeof popoverPlace>, player: Box) =>
-  place.left < player.right && place.left + place.width > player.left &&
-  place.top < player.bottom && place.top + place.maxHeight > player.top;
+// The popover at its largest
+const extent = (place: PopoverPlace, viewHeight: number): Box => {
+  const top = place.top ?? viewHeight - place.bottom! - place.maxHeight;
+  return box(place.left, top, place.width, place.maxHeight);
+};
+const overlap = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
-test("docked, the popover opens beside the player, or below it when there is no room", () => {
+test("docked, the popover opens beside the player, narrower if need be, or below its button", () => {
   const player = box(100, 120, 570, 320);
-  const beside = popoverPlace(box(580, 84, 90, 24), player, { width: 1280, height: 800 }, false);
-  assert.deepEqual([beside.left, beside.top], [682, 84]);
-  assert.ok(!covers(beside, player));
-  const narrower = popoverPlace(box(580, 84, 90, 24), player, { width: 1000, height: 800 }, false);
-  assert.deepEqual([narrower.left, narrower.top, narrower.width], [682, 84, 310]);
-  const below = popoverPlace(box(580, 84, 90, 24), player, { width: 800, height: 1000 }, false);
-  assert.deepEqual([below.left, below.top, below.width], [100, 448, 570]);
-  assert.ok(!covers(below, player));
+  const button = box(480, 450, 90, 28);
+  const at = (width: number, height = 800) => popoverPlace(button, player, { width, height }, false);
+  assert.deepEqual(at(1280), { left: 682, width: 380, top: 120, maxHeight: 560 });
+  assert.deepEqual(at(1000), { left: 682, width: 310, top: 120, maxHeight: 560 });
+  assert.deepEqual(at(800, 1000), { left: 100, width: 570, top: 486, maxHeight: 506 });
+  for (const width of [800, 1000, 1280]) assert.ok(!overlap(extent(at(width), 800), player));
 });
 
 test("floating, it stays clear of the player wherever that was dragged, and on screen", () => {
   const view = { width: 1280, height: 800 };
-  const button = box(850, 80, 90, 24);
-  for (const [left, top] of [[900, 580], [600, 150], [560, 90], [12, 12], [700, 300], [940, 100]]) {
-    const player = box(left, top, 320, 180);
-    const place = popoverPlace(button, player, view, true);
-    assert.ok(!covers(place, player), `${left},${top}`);
-    assert.ok(place.left >= 8 && place.left + place.width <= 1272 && place.top + place.maxHeight <= 792);
-    assert.ok(place.maxHeight >= 220, `${left},${top}: ${place.maxHeight}`);
+  for (const button of [box(700, 540, 90, 28), box(700, 80, 90, 28)]) {
+    for (const [left, top] of [[900, 580], [600, 150], [560, 90], [12, 12], [700, 300], [940, 100], [480, 300]]) {
+      const player = box(left, top, 320, 180);
+      const place = extent(popoverPlace(button, player, view, true), view.height);
+      const name = `${button.top}: ${left},${top}`;
+      assert.ok(!overlap(place, player), name);
+      assert.ok(!overlap(place, button), name);
+      assert.ok(place.left >= 8 && place.right <= 1272 && place.top >= 8 && place.bottom <= 792, name);
+      assert.ok(place.bottom - place.top >= 200, name);
+    }
   }
 });
