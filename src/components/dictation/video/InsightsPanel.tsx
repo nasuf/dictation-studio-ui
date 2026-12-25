@@ -1,5 +1,6 @@
 import StudyGuide from "./StudyGuide";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button, Tag, message } from "antd";
 import { CloseOutlined, CrownOutlined, LoadingOutlined, LockOutlined, RobotOutlined } from "@ant-design/icons";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -8,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useExplanationLanguage, useSaveExplanationLanguage } from "@/hooks/useExplanationLanguage";
 import ExplanationLanguageDropdown from "@/components/ExplanationLanguageDropdown";
 import { api } from "@/api/api";
+import { popoverPlace, type PopoverPlace } from "@/utils/popoverPlace";
 import { VideoInsights } from "@/utils/type";
 
 interface InsightsPanelProps {
@@ -18,8 +20,9 @@ interface InsightsPanelProps {
   onGenerate?: () => void;
   onPlaySentence?: (index: number) => void;
   onChange: (insights: VideoInsights) => void;
-  // Where the button sits; by default over the video's top-left corner
-  className?: string;
+  // The video player, which the overview never covers (YouTube doesn't allow anything over it)
+  playerRef: React.RefObject<HTMLElement>;
+  floating?: boolean;
 }
 
 export const POPOVER_SPRING = { type: "spring", stiffness: 380, damping: 30, mass: 0.8 } as const;
@@ -77,8 +80,7 @@ export const QuotaDots: React.FC<{ used: number; limit: number }> = ({ used, lim
   );
 };
 
-// The video overview as a popover floating over the top-left corner of the video.
-// Place it inside a `relative` wrapper around the player.
+// A button for the video overview, which opens beside or below the player.
 const InsightsPanel: React.FC<InsightsPanelProps> = ({
   channelId,
   videoId,
@@ -87,7 +89,8 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
   answered = [],
   onGenerate,
   onPlaySentence,
-  className = "absolute top-2 left-2 z-40 max-w-[calc(100%-1rem)]",
+  playerRef,
+  floating = false,
 }) => {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
@@ -95,9 +98,27 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
   const saveExplanationLanguage = useSaveExplanationLanguage();
   const [unlocking, setUnlocking] = useState(false);
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<PopoverPlace | null>(null);
 
-  useEffect(() => setOpen(false), [channelId, videoId]);
+  useEffect(() => setOpen(false), [channelId, videoId, floating]);
+
+  const locate = useCallback(() => {
+    if (!buttonRef.current) return;
+    setPlace(popoverPlace(
+      buttonRef.current.getBoundingClientRect(),
+      playerRef.current?.getBoundingClientRect() ?? null,
+      { width: window.innerWidth, height: window.innerHeight },
+      floating
+    ));
+  }, [playerRef, floating]);
+  useLayoutEffect(() => {
+    if (!open) return;
+    locate();
+    window.addEventListener("resize", locate);
+    return () => window.removeEventListener("resize", locate);
+  }, [open, locate]);
 
   // Clicking anywhere else or pressing Escape closes the popover
   useEffect(() => {
@@ -106,7 +127,7 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
       const target = event.target as Element;
       // The language menu renders outside the popover, at the end of the page
       if (target.closest?.(".rail-dropdown")) return;
-      if (rootRef.current && !rootRef.current.contains(target)) setOpen(false);
+      if (!popoverRef.current?.contains(target) && !buttonRef.current?.contains(target)) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
     document.addEventListener("pointerdown", onPointerDown);
@@ -205,70 +226,81 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
   );
 
   return (
-    <div ref={rootRef} className={className}>
+    <>
       <motion.button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
-        whileHover={reduceMotion ? undefined : { scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
-        animate={{ opacity: open ? 0 : 1, scale: open ? 0.9 : 1 }}
-        transition={POPOVER_SPRING}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium text-purple-700 dark:text-purple-200 bg-white/85 dark:bg-gray-900/75 backdrop-blur-md border border-purple-200 dark:border-purple-700 shadow-lg shadow-purple-500/20"
-        style={{ pointerEvents: open ? "none" : "auto" }}
+        className={`flex-shrink-0 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold border transition-colors ${
+          open
+            ? "text-white bg-purple-600 border-purple-600"
+            : "text-purple-700 bg-purple-50 border-purple-200 hover:bg-purple-100 hover:border-purple-300 dark:text-purple-200 dark:bg-purple-900/40 dark:border-purple-700 dark:hover:bg-purple-900/70"
+        }`}
       >
         <RobotOutlined />
         {t("aiInsights")}
         {access && !access.full && (
-          <span className="text-[10px] px-1.5 rounded-full bg-purple-100 dark:bg-purple-800/70">{t("aiTrial")}</span>
+          <span className={`px-1.5 rounded-full text-[10px] ${open ? "bg-white/25" : "bg-purple-100 dark:bg-purple-800/70"}`}>
+            {t("aiTrial")}
+          </span>
         )}
       </motion.button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            key="overview"
-            initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.6, y: reduceMotion ? 0 : -6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.6, y: reduceMotion ? 0 : -6 }}
-            transition={POPOVER_SPRING}
-            style={{ transformOrigin: "top left" }}
-            className={`absolute top-0 left-0 w-[min(380px,calc(100vw-2rem))] ${AI_CARD_CLASS}`}
-          >
-            <AiGlow />
-            <div className="relative">
-              <div className="flex items-center justify-between px-3 pt-3">
-                <span className="font-semibold text-purple-700 dark:text-purple-300">
-                  <RobotOutlined className="mr-1" />
-                  {t("aiOverview")}
-                  {access && !access.full && (
-                    <Tag color="purple" className="ml-2">
-                      {t("aiTrial")}
-                    </Tag>
-                  )}
-                </span>
-                <button
-                  onClick={() => setOpen(false)}
-                  className="w-7 h-7 rounded-full flex items-center justify-center text-gray-500 hover:text-purple-700 hover:bg-purple-100 dark:text-gray-400 dark:hover:text-purple-200 dark:hover:bg-purple-900/60 transition-colors"
-                >
-                  <CloseOutlined />
-                </button>
+      {createPortal(
+        <AnimatePresence>
+          {open && place && (
+            <motion.div
+              key="overview"
+              ref={popoverRef}
+              initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.92, y: reduceMotion ? 0 : -6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.92, y: reduceMotion ? 0 : -6 }}
+              transition={POPOVER_SPRING}
+              style={{ position: "fixed", ...place, transformOrigin: "top left" }}
+              className={`z-[1000] flex flex-col ${AI_CARD_CLASS}`}
+            >
+              <AiGlow />
+              <div className="relative flex flex-col min-h-0">
+                <div className="flex-shrink-0 flex items-center justify-between px-3 pt-3">
+                  <span className="font-semibold text-purple-700 dark:text-purple-300">
+                    <RobotOutlined className="mr-1" />
+                    {t("aiOverview")}
+                    {access && !access.full && (
+                      <Tag color="purple" className="ml-2">
+                        {t("aiTrial")}
+                      </Tag>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={t("sentenceClose")}
+                    onClick={() => setOpen(false)}
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-gray-500 hover:text-purple-700 hover:bg-purple-100 dark:text-gray-400 dark:hover:text-purple-200 dark:hover:bg-purple-900/60 transition-colors"
+                  >
+                    <CloseOutlined />
+                  </button>
+                </div>
+                <div className="flex-1 min-h-0 px-3 py-3 overflow-y-auto custom-scrollbar">{body}</div>
+                {/* Saved on the account; the insights reload in the new language */}
+                <div className="flex-shrink-0 flex items-center justify-between gap-2 px-3 py-2 border-t border-purple-100 dark:border-purple-800/60 text-xs text-gray-500 dark:text-gray-400">
+                  {t("explanationLanguage")}
+                  <ExplanationLanguageDropdown
+                    value={explanationLanguage}
+                    onChange={(value) =>
+                      saveExplanationLanguage(value).catch(() => message.error(t("updateUserFailed")))
+                    }
+                    triggerClassName="glass-btn !h-7 !px-2.5 !py-0 !text-xs !rounded-lg gap-2"
+                  />
+                </div>
               </div>
-              <div className="px-3 py-3 max-h-[min(60vh,420px)] overflow-y-auto custom-scrollbar">{body}</div>
-              {/* Saved on the account; the insights reload in the new language */}
-              <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-purple-100 dark:border-purple-800/60 text-xs text-gray-500 dark:text-gray-400">
-                {t("explanationLanguage")}
-                <ExplanationLanguageDropdown
-                  value={explanationLanguage}
-                  onChange={(value) =>
-                    saveExplanationLanguage(value).catch(() => message.error(t("updateUserFailed")))
-                  }
-                  triggerClassName="glass-btn !h-7 !px-2.5 !py-0 !text-xs !rounded-lg gap-2"
-                />
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+    </>
   );
 };
 

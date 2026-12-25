@@ -1770,7 +1770,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                   </div>
                 )}
 
-              {videoTitle && (
+              {(videoTitle || insights) && (
                 <div className="flex-shrink-0 w-full flex items-center gap-2.5 min-w-0">
                   {channel && <ChannelBadge channel={channel} />}
                   <h1 className="flex-1 min-w-0 text-left text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200">
@@ -1785,23 +1785,23 @@ const VideoMain: React.ForwardRefRenderFunction<
                       {t("difficultyLevel", { level: videoDifficulty })}
                     </span>
                   )}
+                  {channelId && videoId && !isLoadingTranscript && (
+                    <InsightsPanel
+                      channelId={channelId}
+                      videoId={videoId}
+                      insights={insights}
+                      onChange={setInsights}
+                      onGenerate={requestInsights}
+                      answered={semanticMode ? [...semanticAnswers.keys()] : revealedSentences}
+                      onPlaySentence={previewSentence}
+                      playerRef={floatingPlayer.frameRef}
+                      floating={floating}
+                    />
+                  )}
                 </div>
               )}
 
               <div className="relative min-h-0">
-                {channelId && videoId && !isLoadingTranscript && (
-                  <InsightsPanel
-                    channelId={channelId}
-                    videoId={videoId}
-                    insights={insights}
-                    onChange={setInsights}
-                    onGenerate={requestInsights}
-                    answered={semanticMode ? [...semanticAnswers.keys()] : revealedSentences}
-                    onPlaySentence={previewSentence}
-                    // Over the video's corner when docked; above the subtitles when the video floats
-                    className={floating ? "relative z-40 w-fit" : undefined}
-                  />
-                )}
               {/* Docked, the player keeps its 16:9 shape but is capped by the viewport height, so the
                   answer box below it never needs scrolling. Floating, it is fixed to the viewport and
                   placed by useFloatingPlayer. */}
