@@ -1413,7 +1413,10 @@ const VideoMain: React.ForwardRefRenderFunction<
   const joinVoiceText = (base: string, text: string) =>
     base && text ? `${base} ${text}` : base || text;
   const voice = useVoiceInput({
-    language: semanticMode ? "auto" : detectLanguage(transcript[currentSentenceIndex]?.transcript || ""),
+    // The script alone cannot tell German, Spanish or French from English
+    language: semanticMode ? "auto"
+      : ["de", "es", "fr"].includes(channel?.language ?? "") ? channel!.language
+      : detectLanguage(transcript[currentSentenceIndex]?.transcript || ""),
     onText: (text, final) => {
       const submitted = voiceSubmitRef.current;
       if (!final) {

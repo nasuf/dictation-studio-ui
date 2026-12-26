@@ -12,7 +12,7 @@ export interface VoiceInputQuota {
 
 export type VoiceInputStatus = "idle" | "connecting" | "recording" | "finishing";
 
-const LANGUAGES = ["en", "ja", "zh", "ko"];
+const LANGUAGES = ["en", "ja", "zh", "ko", "de", "es", "fr"];
 const CONNECT_TIMEOUT_MS = 8000;
 // After this long without a connection the user is told the network is slow
 const SLOW_CONNECT_MS = 2000;

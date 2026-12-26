@@ -48,6 +48,9 @@ const RandomVideoModal: React.FC<RandomVideoModalProps> = ({
       japanese: "日本語",
       ko: "한국어",
       korean: "한국어",
+      de: "Deutsch",
+      es: "Español",
+      fr: "Français",
     };
     return (
       displayMap[language?.toLowerCase()] || language?.toUpperCase() || "EN"

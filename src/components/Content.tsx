@@ -419,6 +419,9 @@ const AppContent: React.FC<AppContentProps> = ({
     { label: "中文", value: LANGUAGES.Chinese },
     { label: "日本語", value: LANGUAGES.Japanese },
     { label: "한국어", value: LANGUAGES.Korean },
+    { label: "Deutsch", value: LANGUAGES.German },
+    { label: "Español", value: LANGUAGES.Spanish },
+    { label: "Français", value: LANGUAGES.French },
   ];
 
   // Same glass menu as the sidebar's interface-language dropdown

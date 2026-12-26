@@ -163,6 +163,9 @@ export const LANGUAGES = {
   Chinese: "zh",
   Japanese: "ja",
   Korean: "ko",
+  German: "de",
+  Spanish: "es",
+  French: "fr",
   All: "all",
 };
 

@@ -23,7 +23,13 @@ const LANGUAGE_MAPPING: Record<string, string> = {
   [LANGUAGES.Chinese]: "zh",
   [LANGUAGES.Japanese]: "ja",
   [LANGUAGES.Korean]: "ko",
+  [LANGUAGES.German]: "de",
+  [LANGUAGES.Spanish]: "es",
+  [LANGUAGES.French]: "fr",
 };
+
+// Lists whose words can look like another language's: read them with the voice of their own
+const SPEECH = [["ja", "ja-JP"], ["de", "de-DE"], ["es", "es-ES"], ["fr", "fr-FR"]] as const;
 
 interface WordProps {
   style: React.CSSProperties;
@@ -100,14 +106,14 @@ export const Word: React.FC<WordProps> = ({
     return [];
   }, [allWords, missedWords, selectedLanguage]);
 
-  const speakWord = useCallback((word: string, japanese: boolean) => {
+  const speakWord = useCallback((word: string, language?: string) => {
     if ("speechSynthesis" in window) {
       const utterance = new SpeechSynthesisUtterance(word);
 
       // Determine language for speech synthesis
       const charCode = word.charCodeAt(0);
-      if (japanese) {
-        utterance.lang = "ja-JP";
+      if (language) {
+        utterance.lang = language;
       } else if (charCode >= 0x4e00 && charCode <= 0x9fff) {
         utterance.lang = "zh-CN"; // Chinese
       } else if (
@@ -171,7 +177,7 @@ export const Word: React.FC<WordProps> = ({
                 <div
                   key={word}
                   className="group relative bg-white dark:bg-gray-800 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 p-4 cursor-pointer"
-                  onClick={() => speakWord(word, !!missedWords?.ja?.includes(word))}
+                  onClick={() => speakWord(word, SPEECH.find(([code]) => missedWords?.[code]?.includes(word))?.[1])}
                 >
                   <div className="flex items-center justify-between">
                     <span

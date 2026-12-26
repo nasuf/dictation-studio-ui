@@ -107,6 +107,9 @@ const AddChannelForm: React.FC<{
                         <Option value="zh">Chinese</Option>
                         <Option value="ja">Japanese</Option>
                         <Option value="ko">Korean</Option>
+                        <Option value="de">German</Option>
+                        <Option value="es">Spanish</Option>
+                        <Option value="fr">French</Option>
                       </Select>
                     </Form.Item>
                     <Form.Item
@@ -181,6 +184,9 @@ const AddChannelForm: React.FC<{
                         <Option value="zh">Chinese</Option>
                         <Option value="ja">Japanese</Option>
                         <Option value="ko">Korean</Option>
+                        <Option value="de">German</Option>
+                        <Option value="es">Spanish</Option>
+                        <Option value="fr">French</Option>
                       </Select>
                     </Form.Item>
                     <Form.Item
