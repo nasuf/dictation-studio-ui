@@ -986,7 +986,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       // Only final recognition text is a measurement. Never block a normal save on analytics.
       const item = transcript[index];
       if (item && channelId && videoId && transcriptVersion) {
-        const observation = coachEvent(index, { ...item, userInput: text }, review);
+        const observation = coachEvent(index, { ...item, language: channel?.language, userInput: text }, review);
         void api.recordPractice(channelId, videoId, transcriptVersion, [observation]).catch(() => {
           if (!syncWarning.current && fullAI) message.warning(t("coachUnsaved"));
           syncWarning.current = true;
@@ -1030,7 +1030,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   };
 
   const compareInputWithTranscript = (input: string, transcript: string) =>
-    gradeAnswer(input, transcript);
+    gradeAnswer(input, transcript, channel?.language);
 
   const populateMissedWords = () => {
     const missedWords = transcript.flatMap((item, index) =>
@@ -1052,7 +1052,8 @@ const VideoMain: React.ForwardRefRenderFunction<
       if (semanticSummaryAvailable) setIsSemanticSummaryOpen(true);
       return;
     }
-    const rows = transcript.map((item, index) => revealedSentences.includes(index) ? item : { ...item, userInput: "" });
+    const rows = transcript.map((item, index) => revealedSentences.includes(index) 
+      ? { ...item, language: channel?.language } : { ...item, language: channel?.language, userInput: "" });
     setSummaryRows(rows);
     setSummaryAnalysis(analyzeDictation(rows));
     setIsSummaryOpen(true);
@@ -1063,7 +1064,7 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // Completion and accuracy weigh each sentence by its words (CJK: characters), as grading does
   const updateOverallProgress = useCallback(() => {
-    const { completion, accuracy } = dictationProgress(transcript);
+    const { completion, accuracy } = dictationProgress(transcript, channel?.language);
     setOverallCompletion(completion);
     setOverallAccuracy(accuracy);
 
@@ -1075,7 +1076,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       openSummaryRef.current();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transcript, revealedSentences, isCompleted, isFirstEnterAfterRestore, onComplete]);
+  }, [transcript, channel?.language, revealedSentences, isCompleted, isFirstEnterAfterRestore, onComplete]);
 
   useEffect(() => {
     updateOverallProgress();
@@ -1104,7 +1105,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         }
         return api.saveProgress({
           channelId: edition.channelId, videoId: edition.videoId, transcriptVersion: edition.version, userInput,
-          currentTime, overallCompletion: dictationProgress(transcript).completion, duration,
+          currentTime, overallCompletion: dictationProgress(transcript, channel?.language).completion, duration,
         });
       });
       if (!silent) message.success(t("progressSaved"));
@@ -1113,7 +1114,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     } finally {
       if (!writer.saving()) dispatch(setIsSavingProgress(false));
     }
-  }, [edition, transcript, totalTime, revision, writer, t, dispatch]);
+  }, [edition, transcript, channel?.language, totalTime, revision, writer, t, dispatch]);
 
   useLayoutEffect(() => {
     autoSaveProgressRef.current = () => saveProgress(true, true);
@@ -1179,7 +1180,7 @@ const VideoMain: React.ForwardRefRenderFunction<
           transcript: item.transcript,
           answered,
           typed: answered ? item.userInput : undefined,
-          missed: answered ? missedWordsOf(gradeAnswer(item.userInput!, item.transcript)) : [],
+          missed: answered ? missedWordsOf(gradeAnswer(item.userInput!, item.transcript, channel?.language)) : [],
         };
       }),
       playSentence: (index: number) => jumpToSentenceRef.current(index),
@@ -1610,7 +1611,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     if (!channelId || !videoId || !transcriptVersion) return;
     pauseForExercise();
     const clips: Clip[] = indexes.filter(index => !!transcript[index]).map(index => ({
-      ...transcript[index], index, title: videoTitle, channelId, videoId, transcriptVersion,
+      ...transcript[index], language: channel?.language, index, title: videoTitle, channelId, videoId, transcriptVersion,
     }));
     // On a single-sentence retry, offer transfer to another unrevealed example in the
     // same edition. It is tracked separately and never overwrites a normal answer.
@@ -1619,9 +1620,9 @@ const VideoMain: React.ForwardRefRenderFunction<
       const errors = sentenceSkills(source).errors;
       const next = errors.length ? transcript.findIndex((item, index) =>
         !item.userInput && !revealedSentences.includes(index) && item.end > item.start &&
-        item.transcript !== source.transcript && sentenceSkills(item).keys.some(k => errors.includes(k))
+        item.transcript !== source.transcript && sentenceSkills({ ...item, language: channel?.language }).keys.some(k => errors.includes(k))
       ) : -1;
-      if (next !== -1) clips.push({...transcript[next], index: next, title: videoTitle,
+      if (next !== -1) clips.push({...transcript[next], language: channel?.language, index: next, title: videoTitle,
         channelId, videoId, transcriptVersion, fresh: true});
     }
     if (clips.length) setPractice({clips});
@@ -1656,7 +1657,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   return (
     <>
       {jointOpen && channelId && videoId && transcriptVersion && (
-        <JointPractice channelId={channelId} videoId={videoId} transcript={transcript} version={transcriptVersion}
+        <JointPractice channelId={channelId} videoId={videoId} transcript={transcript} language={channel?.language} version={transcriptVersion}
           revealed={revealedSentences} onClose={() => setJointOpen(false)}
           onSaved={() => { if (semanticMode) void semantic.reload(); }} />
       )}
@@ -2163,12 +2164,13 @@ const VideoMain: React.ForwardRefRenderFunction<
       <SentenceInsightPopover
         insights={insights}
         target={sentenceInsight}
+        language={channel?.language}
         originals={transcript.map((item) => item.transcript)}
         diagnosis={
           // The word-by-word check compares the answer with the subtitle word by word: meaningless for a
           // retelling in the learner's own words
           !semanticMode && sentenceInsight && revealedSentences.includes(sentenceInsight.index) && transcript[sentenceInsight.index]
-            ? diagnoseSentence(transcript[sentenceInsight.index])
+            ? diagnoseSentence({ ...transcript[sentenceInsight.index], language: channel?.language })
             : null
         }
         onClose={closeSentenceInsight}

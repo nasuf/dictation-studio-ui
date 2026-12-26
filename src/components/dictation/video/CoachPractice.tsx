@@ -12,7 +12,7 @@ import type { ReportMode } from "@/utils/listeningTypes";
 import { isRetelling } from "@/utils/semanticReview";
 import SemanticReview from "./SemanticReview";
 import { gradeAnswer } from "@/utils/grading";
-import { diagnoseSentence } from "@/utils/weakPoints";
+import { diagnoseSentence, tipKey } from "@/utils/weakPoints";
 import ListeningProfile from "@/components/profile/ListeningProfile";
 import ClipPlayer from "./ClipPlayer";
 
@@ -110,13 +110,13 @@ export function CoachPractice({ plan, onClose, onComplete }: {
           <div className="flex items-center justify-between"><span>{t("sentenceOriginal")}</span>
             <strong>{diagnosis.score}%</strong></div>
           <div className="flex gap-x-1.5 flex-wrap text-base">
-            {gradeAnswer(text,clip.transcript).transcriptResult.map((w,i) =>
+            {gradeAnswer(text,clip.transcript,clip.language).transcriptResult.map((w,i) =>
               <span key={i} className={w.isCorrect ? "" : "font-semibold underline decoration-amber-500 decoration-2"}>{w.word}</span>)}
           </div>
           <p className="break-words">{t("summaryYouTyped")} · {text}</p>
           {diagnosis.words.some(w => w.impact) && <p className="font-medium text-amber-700 dark:text-amber-300">{t("coachPriority")}</p>}
           {diagnosis.words.find(w => w.key) &&
-            <p>{t("sentenceTip_" + diagnosis.words.find(w => w.key)?.key)}</p>}
+            <p>{t(tipKey(diagnosis.words.find(w => w.key)!.key!, clip.language))}</p>}
         </div> : <textarea autoFocus key={index} className="w-full p-3 text-base rounded-xl border dark:border-slate-600 dark:bg-slate-800"
           rows={2} maxLength={1000} value={text} disabled={syncing} onChange={e => {eventRef.current = undefined; setText(e.target.value);}} placeholder={t("inputPlaceHolder")}
           onKeyDown={e => {

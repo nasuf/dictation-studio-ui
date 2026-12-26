@@ -72,6 +72,17 @@ const labels: Record<string, [string, string, string, string, string]> = {
     "先还原缩写，再听助动词和否定部分。", "先還原縮寫，再聽助動詞和否定部分。",
     "短縮形を元に戻して、助動詞や否定の部分を聞きましょう。", "축약형을 풀어 쓰고 조동사와 부정 표현을 들어 보세요.",
   ],
+  // For videos in German, Spanish and French, whose endings and short forms are not the English ones
+  sentenceTip_wordEndings_general: [
+    "Listen to how the word ends, and check it against the person, number, gender or case it has here.",
+    "留意词尾，再对照这里的人称、单复数、阴阳性或变格来判断。", "留意詞尾，再對照這裡的人稱、單複數、陰陽性或變格來判斷。",
+    "語尾に注意し、人称、単数・複数、性、格と照らし合わせて確かめましょう。", "어미에 주의하고 인칭, 단수·복수, 성, 격에 맞는지 확인해 보세요.",
+  ],
+  sentenceTip_contractions_general: [
+    "Two words are run together here. Listen for the short one in front of the apostrophe.",
+    "这里两个词连在一起读。复听时留意撇号前面的短词。", "這裡兩個詞連在一起讀。重聽時留意撇號前面的短詞。",
+    "二つの語がつながって発音されています。アポストロフィの前の短い語に注意しましょう。", "두 단어가 이어져 발음됩니다. 아포스트로피 앞의 짧은 단어에 주의해 보세요.",
+  ],
   sentenceTip_numbers: [
     "Write just the value as digits on the first replay. Listen for the unit on the next.",
     "第一遍只用数字记下数值，第二遍再核对单位。", "第一遍只用數字記下數值，第二遍再核對單位。",

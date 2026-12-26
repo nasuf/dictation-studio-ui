@@ -12,6 +12,7 @@ interface Props {
   channelId: string;
   videoId: string;
   transcript: TranscriptItem[];
+  language?: string;
   version: string;
   revealed: number[];
   onClose: () => void;
@@ -88,7 +89,7 @@ function BlindBatch({ indexes, busy, onSubmit, transcript, videoId }: {
   );
 }
 
-function Session({ channelId, videoId, transcript, version, revealed, onClose, onSaved }: Props) {
+function Session({ channelId, videoId, transcript, language, version, revealed, onClose, onSaved }: Props) {
   const { t } = useTranslation();
   const [session, setSession] = useState<SemanticSession | null>(null);
   const [batch, setBatch] = useState<number[]>([]);
@@ -153,7 +154,7 @@ function Session({ channelId, videoId, transcript, version, revealed, onClose, o
     try {
       const response = drafts
         ? await api.submitJoint(channelId, videoId, version, drafts.map(({ index, retelling, typed }) => ({
-          index, retelling, measurement: coachEvent(index, { ...transcript[index], userInput: typed }, false),
+          index, retelling, measurement: coachEvent(index, { ...transcript[index], language, userInput: typed }, false),
         })))
         : await api.retryJoint(channelId, videoId, version);
       if (id !== request.current || !accept(response.data)) return;

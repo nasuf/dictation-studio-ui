@@ -112,7 +112,7 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
   };
 
   const difficulty = context?.insights?.overview?.difficulty;
-  const level = difficulty?.cefr || difficulty?.jlpt;
+  const level = difficulty?.cefr || difficulty?.jlpt || difficulty?.topik;
 
   return (
     <Modal

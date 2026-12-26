@@ -43,7 +43,7 @@ function wordContrasts(grade: Grade) {
 }
 
 export const coachEvent = (index: number, sentence: SentenceAttempt, review: boolean) => {
-  const grade = gradeAnswer(sentence.userInput ?? "", sentence.transcript);
+  const grade = gradeAnswer(sentence.userInput ?? "", sentence.transcript, sentence.language);
   return {
     id: measurementId(),
     index,

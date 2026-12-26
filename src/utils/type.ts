@@ -319,7 +319,7 @@ export interface VideoOverview {
   summary: string;
   topics?: string[];
   key_vocabulary?: (Partial<GuideSource> & { word: string; meaning: string })[];
-  difficulty?: { cefr?: string; jlpt?: string; reason?: string };
+  difficulty?: { cefr?: string; jlpt?: string; topik?: string; reason?: string };
   listening_tips?: string[];
 }
 

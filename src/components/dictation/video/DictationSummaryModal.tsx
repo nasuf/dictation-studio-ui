@@ -13,7 +13,7 @@ import { AiQuota, DictationSummary, RecommendedVideo, VideoRecommendations } fro
 import { CoachHistory } from "./CoachPractice";
 import { answerId, focusRows, priorities, reportData } from "@/utils/coach";
 import type { TranscriptItem } from "@/utils/type";
-import { DictationAnalysis } from "@/utils/weakPoints";
+import { type DictationAnalysis, tipKey } from "@/utils/weakPoints";
 import { AI_CARD_CLASS, AiGlow, QuotaDots, UpgradeLink } from "./InsightsPanel";
 import { DifficultyMeter } from "./VideoCard";
 import AiNotice from "@/components/AiNotice";
@@ -353,7 +353,7 @@ const DictationSummaryModal: React.FC<Props> = ({
                         .join(" · ")}
                     </p>
                   )}
-                  <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">{t(`sentenceTip_${point.key}`)}</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">{t(tipKey(point.key, language))}</p>
                   {fullAccess && <button type="button" onClick={() => onDrill(point.key)}
                     className="text-xs text-indigo-700 dark:text-indigo-300 hover:underline mt-1.5">
                     {t("coachFocus", {skill:t("weakPoint_"+point.key)})} →

@@ -4,6 +4,9 @@
 // Chinese and Japanese are compared character by character, Korean by syllable.
 
 import { changesMeaning, normalizeSpokenNumbers, numericKeys, numericWord, smallNumberKeys } from "./englishNumbers.ts";
+import {
+  EUROPEAN, europeanKeys, groupedFigures, isEuropean, isNumberWord, sameNumber, type EuropeanLanguage,
+} from "./europeanLanguages.ts";
 
 export type GradeStatus = "correct" | "near" | "missing" | "extra";
 
@@ -112,7 +115,8 @@ function resolveAuxiliaries(units: Unit[], tokens: string[]) {
 const alternative = (key: string, other: string) =>
   (key === "@is/has" && (other === "is" || other === "has")) ||
   (key === "@had/would" && (other === "had" || other === "would"));
-const sameUnit = (a: string, b: string) => a === b || alternative(a, b) || alternative(b, a);
+const sameUnit = (a: string, b: string, european?: EuropeanLanguage) =>
+  a === b || (european ? sameNumber(a, b, european) : alternative(a, b) || alternative(b, a));
 
 // The comparable units of one token: lower-cased words without punctuation, contractions and
 // numbers spelled out, hyphenated words split; CJK and Hangul one character each
@@ -152,7 +156,7 @@ const unitKeys = (token: string, english: boolean): string[] => {
 
 // Display tokens split on spaces; Chinese and Japanese (written without spaces) one character
 // each, with runs of Latin letters or digits kept whole
-const tokenize = (text: string) => {
+const tokenize = (text: string, european?: EuropeanLanguage) => {
   const english = !SYLLABIC.test(text);
   const tokens: string[] = [];
   const units: Unit[] = [];
@@ -161,6 +165,15 @@ const tokenize = (text: string) => {
     for (const key of unitKeys(token, english)) units.push({ key, token: index });
   };
   const prepared = text.normalize("NFKC").replace(/[’‘`´ʼ]/g, "'");
+  // English contractions, auxiliaries and number words do not apply to German, Spanish or French
+  if (european) {
+    const words = prepared.split(/\s+/).filter(Boolean);
+    const grouped = groupedFigures(words, european);
+    words.forEach((word, token) => {
+      for (const key of europeanKeys(grouped.get(token) ?? word, european)) units.push({ key, token });
+    });
+    return { tokens: words, units };
+  }
   for (const chunk of prepared.split(/\s+/).filter(Boolean)) {
     if (CJK.test(chunk)) chunk.match(/[\p{Script=Latin}\p{N}'-]+|./gsu)!.forEach(add);
     else add(chunk);
@@ -190,8 +203,9 @@ const CALENDAR = new Set((
 
 // A similar written form: "pajama"/"pajamas", "their"/"there", "walk"/"walked". Short words only
 // when one starts with the other ("car"/"cars"); single CJK characters never.
-export const isNear = (a: string, b: string): boolean => {
-  if (a === b || (numericWord(a) && numericWord(b)) || (CALENDAR.has(a) && CALENDAR.has(b))) return false;
+export const isNear = (a: string, b: string, european?: EuropeanLanguage): boolean => {
+  const number = (word: string) => european ? isNumberWord(word, european) : numericWord(word);
+  if (a === b || (number(a) && number(b)) || (CALENDAR.has(a) && CALENDAR.has(b))) return false;
   if ((a.startsWith("increas") && b.startsWith("decreas")) || (a.startsWith("decreas") && b.startsWith("increas"))) return false;
   if (SYLLABIC.test(a) || SYLLABIC.test(b)) return false;
   const x = Array.from(a);
@@ -209,7 +223,7 @@ const NEAR_COST = 0.5;
 type Side = ReturnType<typeof tokenize>;
 type AlignedPair = { expected?: number; actual?: number; kind: GradeEdit["kind"] | "correct" };
 
-const align = (expected: string[], actual: string[]) => {
+const align = (expected: string[], actual: string[], european?: EuropeanLanguage) => {
   const n = expected.length;
   const m = actual.length;
   const cost = Array.from({ length: n + 1 }, (_, i) => {
@@ -219,7 +233,7 @@ const align = (expected: string[], actual: string[]) => {
   });
   for (let j = 0; j <= m; j++) cost[0][j] = j;
   const substitution = (i: number, j: number) =>
-    sameUnit(expected[i], actual[j]) ? 0 : isNear(expected[i], actual[j]) ? NEAR_COST : 1;
+    sameUnit(expected[i], actual[j], european) ? 0 : isNear(expected[i], actual[j], european) ? NEAR_COST : 1;
   for (let i = 1; i <= n; i++) {
     for (let j = 1; j <= m; j++) {
       cost[i][j] = Math.min(
@@ -258,7 +272,7 @@ const align = (expected: string[], actual: string[]) => {
 // Collapse aligned units belonging to a single display token before labelling differences.
 // E.g. "can" vs "can't" shares a matched unit and an inserted "not". Treat it as one
 // substitution. Never mark the adjacent matched word as missing to charge for an insertion.
-function collectEdits(expected: Side, actual: Side, pairs: AlignedPair[]) {
+function collectEdits(expected: Side, actual: Side, pairs: AlignedPair[], european?: EuropeanLanguage) {
   const edits: GradeEdit[] = [];
   const actualKeys = actual.units.map((unit) => unit.key);
   let insertions = 0;
@@ -278,7 +292,10 @@ function collectEdits(expected: Side, actual: Side, pairs: AlignedPair[]) {
       const repeated = actualKeys[i] === actualKeys[i - 1] || actualKeys[i] === actualKeys[i + 1];
       // A harmless immediate repetition can keep full credit. A repeated digit in
       // a decimal, for example, may change the value.
-      if (repeated && !changesMeaning(actualKeys, i)) continue;
+      const matters = european
+        ? isNumberWord(actualKeys[i], european) || EUROPEAN[european].negation.has(actualKeys[i])
+        : changesMeaning(actualKeys, i);
+      if (repeated && !matters) continue;
       insertions++;
     }
     if (!group || ((a === undefined || !group.expected.includes(a)) && (b === undefined || !group.actual.includes(b)))) {
@@ -312,14 +329,18 @@ const tokenResults = (tokens: string[], units: Unit[], statuses: GradeStatus[], 
   });
 };
 
-export const gradeAnswer = (input: string, transcript: string): Grade => {
-  const expected = tokenize(transcript);
-  const actual = tokenize(input);
+// `language`: the video's, when known. German, Spanish and French are scored by their own rules, any other
+// by what the script shows.
+export const gradeAnswer = (input: string, transcript: string, language?: string): Grade => {
+  const european = isEuropean(language) ? language : undefined;
+  const expected = tokenize(transcript, european);
+  const actual = tokenize(input, european);
   const { expectedStatus, actualStatus, pairs } = align(
     expected.units.map((u) => u.key),
-    actual.units.map((u) => u.key)
+    actual.units.map((u) => u.key),
+    european
   );
-  const { edits, insertions } = collectEdits(expected, actual, pairs);
+  const { edits, insertions } = collectEdits(expected, actual, pairs, european);
   const credit = expectedStatus.reduce((sum, s) => sum + (s === "correct" ? 1 : s === "near" ? 0.5 : 0), 0);
   return {
     edits,
@@ -347,16 +368,18 @@ export interface DictationProgress {
 
 // Progress over a whole dictation. Each sentence weighs its units, so a long sentence counts for
 // more than a short one in every language (CJK text has no spaces to count words by).
-export const dictationProgress = (sentences: { transcript: string; userInput?: string }[]): DictationProgress => {
+export const dictationProgress = (
+  sentences: { transcript: string; userInput?: string }[], language?: string
+): DictationProgress => {
   let total = 0;
   let answered = 0;
   let credit = 0;
   let unanswered = 0;
   for (const sentence of sentences) {
     const typed = sentence.userInput?.trim();
-    const grade = typed ? gradeAnswer(typed, sentence.transcript) : null;
+    const grade = typed ? gradeAnswer(typed, sentence.transcript, language) : null;
     // Punctuation-only lines still have to be answered
-    const weight = Math.max(grade ? grade.units : tokenize(sentence.transcript).units.length, 1);
+    const weight = Math.max(grade ? grade.units : tokenize(sentence.transcript, isEuropean(language) ? language : undefined).units.length, 1);
     total += weight;
     if (!grade) {
       unanswered++;

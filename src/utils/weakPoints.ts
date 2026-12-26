@@ -2,6 +2,9 @@
 // the same difference, so no category claims to know the learner's cause.
 import { gradeAnswer, type Grade, type GradeEdit, type GradedToken } from "./grading.ts";
 import { numericWord } from "./englishNumbers.ts";
+import {
+  EUROPEAN, fold, isElided, isEuropean, isInflected, isNumberWord, sameEuropeanStem, type EuropeanLanguage,
+} from "./europeanLanguages.ts";
 
 export type WeakPointKey =
   | "functionWords" | "wordEndings" | "contractions" | "numbers" | "nearMisses" | "longWords" | "fastSentences"
@@ -12,6 +15,8 @@ export interface SentenceAttempt {
   userInput?: string;
   start: number;
   end: number;
+  // The video's language, when known: see gradeAnswer
+  language?: string;
 }
 
 export interface WrongSentence {
@@ -48,6 +53,11 @@ export interface SentenceDiagnosis {
   fast: boolean;
 }
 
+// The listening advice for a skill. Two of them explain English forms, so other languages with endings and
+// short forms have their own.
+export const tipKey = (key: string, language?: string) =>
+  `sentenceTip_${key}${isEuropean(language) && (key === "wordEndings" || key === "contractions") ? "_general" : ""}`;
+
 const FUNCTION_WORDS = new Set((
   "a an the to of in on at for from with by as into onto about than and or but so if " +
   "is am are was were be been being do does did have has had will would can could shall should may might must " +
@@ -58,6 +68,8 @@ const CONTRACTION = /(?:n't|'re|'ve|'ll|'m|'d|'s)$/;
 const ROLE_WORDS = new Set("i me my we us our they them their you your he him his she her it its".split(" "));
 const MODALS = new Set("may might must could should would can will shall".split(" "));
 const FAST_WPM = 180;
+// German writes compounds as one word, so long ones are ordinary there
+const LONG: Record<EuropeanLanguage, number> = { de: 11, es: 9, fr: 9 };
 const MAX_EXAMPLES = 3;
 
 const clean = (word: string) => word.normalize("NFKC").toLowerCase().replace(/[’‘`´ʼ]/g, "'")
@@ -98,7 +110,24 @@ const EAST_ASIAN_CUES: [WeakPointKey, RegExp][] = [
   ["relations", /但是|因为|因為|所以|如果|除非|然而|之前|之后|之後|しかし|だから|けれど|ながら|하지만|그래서|때문/gu],
 ];
 
-function meaningCues(tokens: GradedToken[]) {
+const EUROPEAN_CUES = ["negation", "time", "direction", "degree", "relations"] as const;
+
+function europeanCues(tokens: GradedToken[], language: EuropeanLanguage) {
+  const tags = new Map<number, WeakPointKey>();
+  tokens.forEach(({ word }, i) => {
+    const form = fold(clean(word));
+    if (/[%$£€¥°]/.test(form) || form.split("-").some((part) => isNumberWord(part, language))) return tags.set(i, "numbers");
+    const cue = EUROPEAN_CUES.find((key) => EUROPEAN[language][key].has(form));
+    if (cue) tags.set(i, cue);
+    // Every German noun has a capital, so it says nothing about names there
+    else if (language !== "de" && i > 0 && !/[.!?…]$/.test(tokens[i - 1].word) && /^\p{Lu}\p{L}+$/u.test(word.replace(/[.,!?]+$/, "")) &&
+      !EUROPEAN[language].functionWords.has(form)) tags.set(i, "entities");
+  });
+  return tags;
+}
+
+function meaningCues(tokens: GradedToken[], language?: string) {
+  if (isEuropean(language)) return europeanCues(tokens, language);
   const tags = new Map<number, WeakPointKey>();
   tokens.forEach(({ word }, i) => {
     const form = clean(word);
@@ -141,7 +170,17 @@ function sameStem(a: string, b: string): boolean {
   );
 }
 
-function category(word: string, typed: string | undefined, kind: GradeEdit["kind"]): WeakPointKey | null {
+function europeanCategory(word: string, typed: string | undefined, kind: GradeEdit["kind"], language: EuropeanLanguage): WeakPointKey | null {
+  const form = fold(word);
+  if (isElided(word, language)) return "contractions";
+  if (EUROPEAN[language].functionWords.has(form)) return "functionWords";
+  if (typed && sameEuropeanStem(form, fold(typed), language)) return "wordEndings";
+  if (kind === "near") return "nearMisses";
+  return !form.includes(" ") && form.replace(/['-]/g, "").length >= LONG[language] ? "longWords" : null;
+}
+
+function category(word: string, typed: string | undefined, kind: GradeEdit["kind"], language?: string): WeakPointKey | null {
+  if (isEuropean(language)) return europeanCategory(word, typed, kind, language);
   if (!latin(word)) return null;
   if (CONTRACTION.test(word)) return "contractions";
   if (FUNCTION_WORDS.has(word)) return "functionWords";
@@ -152,16 +191,34 @@ function category(word: string, typed: string | undefined, kind: GradeEdit["kind
 
 function fastSpeech(sentence: SentenceAttempt) {
   const seconds = sentence.end - sentence.start;
-  const size = sentence.transcript.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)?.length ?? 0;
+  const size = (isEuropean(sentence.language)
+    ? sentence.transcript.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)
+    : sentence.transcript.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g))?.length ?? 0;
   return seconds >= 0.5 && size >= 4 && (size / seconds) * 60 >= FAST_WPM;
 }
 
 function inspect(sentence: SentenceAttempt, grade: Grade, answered: boolean) {
-  const reference = meaningCues(grade.transcriptResult);
-  const response = meaningCues(grade.originalInputResult);
+  const european = isEuropean(sentence.language) ? sentence.language : undefined;
+  const roles = european ? EUROPEAN[european].roles : ROLE_WORDS;
+  const modals = european ? EUROPEAN[european].modals : MODALS;
+  const listed = (words: Set<string>, form: string) => words.has(european ? fold(form) : form);
+  const reference = meaningCues(grade.transcriptResult, european);
+  const response = meaningCues(grade.originalInputResult, european);
   const opportunities = new Set<WeakPointKey>(reference.values());
   grade.transcriptResult.forEach(({ word }) => {
     const form = clean(word);
+    if (european) {
+      const bare = fold(form);
+      if (!/^\p{Script=Latin}/u.test(bare) || isNumberWord(bare, european)) return;
+      if (EUROPEAN[european].functionWords.has(bare)) opportunities.add("functionWords");
+      if (roles.has(bare)) opportunities.add("relations");
+      if (modals.has(bare)) opportunities.add("degree");
+      if (isElided(form, european)) opportunities.add("contractions");
+      if (bare.length >= 4) opportunities.add("nearMisses");
+      if (bare.length >= LONG[european]) opportunities.add("longWords");
+      if (isInflected(bare, european)) opportunities.add("wordEndings");
+      return;
+    }
     if (!latin(form)) return;
     if (FUNCTION_WORDS.has(form)) opportunities.add("functionWords");
     if (ROLE_WORDS.has(form)) opportunities.add("relations");
@@ -187,10 +244,10 @@ function inspect(sentence: SentenceAttempt, grade: Grade, answered: boolean) {
         ...edit.expected.map((index) => reference.get(index)),
         ...edit.actual.map((index) => response.get(index)),
       ];
-      const contrast = typed && expected !== typed && ROLE_WORDS.has(expected) && ROLE_WORDS.has(typed) ? "relations"
-        : typed && expected !== typed && MODALS.has(expected) && MODALS.has(typed) ? "degree" : null;
+      const contrast = typed && expected !== typed && listed(roles, expected) && listed(roles, typed) ? "relations"
+        : typed && expected !== typed && listed(modals, expected) && listed(modals, typed) ? "degree" : null;
       const cue = cues.find((key) => key === "negation") ?? cues.find(Boolean) ?? contrast;
-      const key = cue ?? category(word, typed, edit.kind);
+      const key = cue ?? category(word, typed, edit.kind, european);
       // A number or time replaced by another can look similar on the page.
       const kind = cue && edit.kind === "near" ? "replacement" : edit.kind;
       words.push({ word, typed, key, kind, missed: kind === "missing", impact: !!cue });
@@ -211,13 +268,13 @@ function inspect(sentence: SentenceAttempt, grade: Grade, answered: boolean) {
 // An unanswered sentence still describes potential practice material, but has no observed errors.
 export const sentenceSkills = (sentence: SentenceAttempt) => {
   const typed = sentence.userInput?.trim();
-  return inspect(sentence, gradeAnswer(typed || "", sentence.transcript), !!typed).skills;
+  return inspect(sentence, gradeAnswer(typed || "", sentence.transcript, sentence.language), !!typed).skills;
 };
 
 export const diagnoseSentence = (sentence: SentenceAttempt): SentenceDiagnosis | null => {
   const typed = sentence.userInput?.trim();
   if (!typed) return null;
-  return inspect(sentence, gradeAnswer(typed, sentence.transcript), true).diagnosis;
+  return inspect(sentence, gradeAnswer(typed, sentence.transcript, sentence.language), true).diagnosis;
 };
 
 export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysis => {
@@ -242,7 +299,7 @@ export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysi
     const typed = sentence.userInput?.trim();
     if (!typed) return;
     answered++;
-    const grade = gradeAnswer(typed, sentence.transcript);
+    const grade = gradeAnswer(typed, sentence.transcript, sentence.language);
     const weight = Math.max(grade.units, 1);
     words += weight;
     credit += (weight * grade.completionPercentage) / 100;

@@ -4,7 +4,7 @@ import { CloseOutlined, LockOutlined, RobotOutlined, SoundOutlined } from "@ant-
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { SentenceInsight, VideoInsights } from "@/utils/type";
-import { SentenceDiagnosis } from "@/utils/weakPoints";
+import { type SentenceDiagnosis, tipKey } from "@/utils/weakPoints";
 import { AI_CARD_CLASS, AiGlow, POPOVER_SPRING, QuotaDots, UpgradeLink } from "./InsightsPanel";
 import AiNotice from "@/components/AiNotice";
 
@@ -62,6 +62,8 @@ interface PopoverProps {
   originals: string[];
   // How the user's answer to the open sentence went, if they answered it
   diagnosis?: SentenceDiagnosis | null;
+  // The video's language
+  language?: string;
   onReplay?: (slow: boolean) => void;
   onPractice?: () => void;
   onClose: () => void;
@@ -73,7 +75,7 @@ const MARGIN = 8;
 // The analysis card, floating beside the button that opened it. Rendered in a portal so the
 // scrolling subtitle list doesn't clip it; it follows the button when the list scrolls.
 export const SentenceInsightPopover: React.FC<PopoverProps> = ({
-  insights, target, originals, diagnosis, onReplay, onPractice, onClose,
+  insights, target, originals, diagnosis, language, onReplay, onPractice, onClose,
 }) => {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
@@ -234,7 +236,7 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({
               )}
               {diagnosis && (
                 <div className="mb-3">
-                  <DiagnosisBlock diagnosis={diagnosis} sentence={sentence} />
+                  <DiagnosisBlock diagnosis={diagnosis} sentence={sentence} language={language} />
                 </div>
               )}
               {locked ? (
@@ -340,9 +342,10 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({
 const bareWord = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu, "");
 
 // Compare the actual text first. The strongest contrast determines the listening task.
-const DiagnosisBlock: React.FC<{ diagnosis: SentenceDiagnosis; sentence: SentenceInsight | null }> = ({
+const DiagnosisBlock: React.FC<{ diagnosis: SentenceDiagnosis; sentence: SentenceInsight | null; language?: string }> = ({
   diagnosis,
   sentence,
+  language,
 }) => {
   const { t } = useTranslation();
   const meaningOf = (word: string) =>
@@ -350,7 +353,7 @@ const DiagnosisBlock: React.FC<{ diagnosis: SentenceDiagnosis; sentence: Sentenc
   const { words } = diagnosis;
   const priority = words.find((w) => w.impact) ?? words.find((w) => w.key) ?? words[0];
   const teenOrTy = priority?.key === "numbers" && [priority.word, priority.typed].some((value) => /(?:teen|ty)$/.test(value ?? ""));
-  const tip = teenOrTy ? "sentenceTip_teenTy" : priority?.key ? `sentenceTip_${priority.key}` : "sentenceTip_compare";
+  const tip = teenOrTy ? "sentenceTip_teenTy" : priority?.key ? tipKey(priority.key, language) : "sentenceTip_compare";
   return (
     <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-900/40 px-2.5 py-2 text-sm">
       <div className="flex items-center justify-between gap-2">

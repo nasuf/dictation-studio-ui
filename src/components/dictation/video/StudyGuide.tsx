@@ -62,7 +62,7 @@ export default function StudyGuide({
   const [spoilers, setSpoilers] = useState(false);
   const showAll = complete || spoilers;
   const { metrics, difficulty } = overview;
-  const level = difficulty?.cefr || difficulty?.jlpt;
+  const level = difficulty?.cefr || difficulty?.jlpt || difficulty?.topik;
   const visibleChecks = showAll ? overview.checks ?? [] : checks;
   const visibleTerms = showAll ? overview.key_vocabulary ?? [] : terms;
   const focuses = [...new Set(overview.checks?.map((c) => c.focus) ?? [])];

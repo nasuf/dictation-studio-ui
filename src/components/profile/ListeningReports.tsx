@@ -15,6 +15,7 @@ import { completedPlan, evidenceExcerpt, percent, reportDate, reportLanguages, r
 import { REPORTS_CHANGED, REPORT_QUEUED } from "@/utils/reportBadge";
 import { AbilityChart, TrendChart } from "./ReportCharts";
 import { MeaningPanel, ModeSelector, PairedPanel, Preliminary, Recommendations, Sources, StageTimeline } from "./ReportModes";
+import { tipKey } from "@/utils/weakPoints";
 import AiNotice from "@/components/AiNotice";
 
 const panel = "min-w-0 rounded-2xl border border-slate-200/80 bg-white/80 p-4 lg:p-5 dark:border-white/10 dark:bg-white/[.04]";
@@ -23,7 +24,9 @@ const accent = "text-indigo-700 dark:text-indigo-300";
 const chip = "inline-flex items-center gap-1.5 rounded-lg bg-indigo-500/10 px-2.5 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-200 disabled:opacity-50";
 const select = "max-w-full truncate rounded-xl border border-slate-200 bg-white/90 px-3 py-2 text-sm font-medium dark:border-white/10 dark:bg-neutral-800";
 const icon = "h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-300";
-const languages: Record<string, string> = { en: "english", ja: "japanese", ko: "korean", zh: "chinese" };
+const languages: Record<string, string> = {
+  en: "english", ja: "japanese", ko: "korean", zh: "chinese", de: "german", es: "spanish", fr: "french",
+};
 
 function Failure({ retry }: { retry: () => void }) {
   const { t } = useTranslation();
@@ -304,7 +307,7 @@ function Activities({ report, mode, onSync, pin, onComplete }: {
                     <span className={muted}>{t("reportErrorRate", { total: item.total, errors: item.errors, videos: item.videos })}</span>
                   </div>
                   <p className="break-words text-sm leading-relaxed">{item.note ||
-                    (item.mode === "semantic" ? t("reportMeaningTip", { skill: t(skillKey(item.key, item.mode)) }) : t("sentenceTip_" + item.key))}</p>
+                    (item.mode === "semantic" ? t("reportMeaningTip", { skill: t(skillKey(item.key, item.mode)) }) : t(tipKey(item.key, report.language)))}</p>
                   {item.mode === "semantic" && item.evidence[0]?.point && (
                     <p className={`break-words ${muted}`}>
                       {item.evidence[0].status && <strong>{t("reportStatus_" + item.evidence[0].status)} · </strong>}
