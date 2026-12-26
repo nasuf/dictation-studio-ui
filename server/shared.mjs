@@ -2,6 +2,10 @@
 export const NAME = "Dictation Studio";
 export const LEVELS = 5;
 export const LIST_PATH = "/dictation/video";
+// The articles that link to each other, by the language they are written in
+export const GUIDE = { en: "/guide/dictation", zh: "/zh/guide/dictation" };
+export const CHANNELS = { en: "/guide/channels", zh: "/zh/guide/channels" };
+export const ABOUT = { en: "/about", zh: "/zh/about" };
 
 export const escapeHtml = (text) =>
   String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

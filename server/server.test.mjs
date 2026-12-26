@@ -11,6 +11,7 @@ import { findPage } from "./pages.mjs";
 import { BUY_PATH } from "./pricing.mjs";
 import { READING_LANGUAGES } from "./shared.mjs";
 import { AI_MODEL } from "../src/utils/const.ts";
+import { gradeAnswer } from "../src/utils/grading.ts";
 import { createCatalogStore, loadCatalog } from "./catalog.mjs";
 
 const SITE = "https://www.example.com";
@@ -127,8 +128,8 @@ test("the articles are finished pages in both languages, without the app", async
     assert.ok((await get(base, "/")).body.includes(`href="${address}"`), address);
     const offline = await get(downBase, `${address}/`);
     assert.doesNotMatch(offline.body, /noindex|undefined|NaN|null/, address);
-    // Without its list, the page of channels tells crawlers to come back
-    assert.equal(offline.status, address.endsWith("/channels") ? 503 : 200, address);
+    // Without their list, the pages of channels tell crawlers to come back
+    assert.equal(offline.status, address.includes("/channels") ? 503 : 200, address);
   }
 });
 
@@ -232,10 +233,10 @@ test("the channels are ranked by their videos' average level, in three groups", 
   assert.match(body, /href="\/dictation\/video\/easy\/easy3">&#60;easy3&#62;<\/a>/);
   assert.match(body, /<td>1\.6<\/td><td>148<\/td><td>5<\/td>/);
   assert.doesNotMatch(body, /tiny|gone|undefined|NaN/);
-  // Other languages have no levels: listed by size after the ranking, never in it
+  // Other languages have pages of their own: listed by size after the ranking, never in it
   const [ranking, others] = body.split('<h2 id="other-languages">');
   assert.doesNotMatch(ranking, /nhk|Japanese/);
-  assert.match(others, /<th scope="row">Japanese<\/th><td>5<\/td><td>1<\/td><td><a href="\/dictation\/video\/nhk">nhk<\/a><\/td>/);
+  assert.match(others, /<th scope="row"><a href="\/guide\/channels\/japanese">Japanese<\/a><\/th><td>5<\/td><td>1<\/td><td><a href="\/dictation\/video\/nhk">nhk<\/a><\/td>/);
   assert.match(articlePage(SITE, "/zh/guide/channels", catalog, 0).body, /美食/);
   // 2.47 is shown as 2.5, so it isn't listed as below 2.5
   const edge = { channels: [channel("edge", [...Array(16).fill(2), ...Array(14).fill(3)])] };
@@ -271,6 +272,53 @@ test("account pages and unknown or hidden ones open the app but stay out of sear
     assert.match(body, /<div id="root"><\/div>/, address);
   }
   assert.doesNotMatch((await get(base, "/dictation/video/ted/v1")).body, /noindex/);
+});
+
+test("each other language has its channels from easy to hard, by estimated levels", () => {
+  const channel = (id, levels, language = "ja") => ({
+    id,
+    name: id,
+    language,
+    videos: levels.map((level, index) => ({ id: `${id}${index}`, title: `${id}${index}`, level, levelEstimated: true, wpm: null, tags: ["food"], updatedAt: null })),
+  });
+  const catalog = {
+    channels: [
+      channel("hard", Array(10).fill(4)),
+      channel("easy", [2, 1, ...Array(8).fill(1)]),
+      channel("middle", Array(10).fill(3)),
+      channel("tiny", [1, 5]),
+      channel("ted", Array(10).fill(1), "en"),
+      channel("arte", Array(10).fill(1), "fr"),
+    ],
+  };
+  const { body, title, jsonLd: graph } = articlePage(SITE, "/guide/channels/japanese", catalog, 0);
+  assert.match(title, /^3 YouTube channels for Japanese listening practice, easiest first/);
+  assert.deepEqual(graph[0].mainEntity.itemListElement.map((item) => item.name), ["easy", "middle", "hard"]);
+  assert.equal(graph[1].itemListElement[1].item, `${SITE}/guide/channels`);
+  assert.match(body, /starting out in Japanese, try <a [^>]*>easy<\/a>\. .*try <a [^>]*>middle<\/a>\. .*try <a [^>]*>hard<\/a>\./);
+  // The easiest video is one of the lowest level; there is no speed to show
+  assert.match(body, /<span lang="ja"><a href="\/dictation\/video\/easy\/easy1">.*<td>1\.1<\/td><td>10<\/td>/);
+  // Every video counts in the table of levels, those of small channels too
+  assert.match(body, /<th scope="row">1<\/th><td>JLPT N5<\/td><td>10<\/td>/);
+  assert.match(body, /<th scope="row">5<\/th><td>JLPT N1<\/td><td>1<\/td>/);
+  assert.match(body, /has 1 more in Japanese with fewer than 5 videos/);
+  assert.doesNotMatch(body, /WPM|tiny|\/ted|\/arte|undefined|NaN|null/);
+  assert.match(articlePage(SITE, "/zh/guide/channels/japanese", catalog, 0).body, /日语刚入门，可以先听 <a [^>]*>easy<\/a>。[\s\S]*美食/);
+  // Nothing is ranked in a language without channels, and the page still reads well
+  assert.doesNotMatch(articlePage(SITE, "/guide/channels/korean", catalog, 0).body, /undefined|NaN|null|channels are/);
+});
+
+test("the pages of the languages say what the grading does", () => {
+  const score = (answer, subtitle, language) => gradeAnswer(answer, subtitle, language).completionPercentage;
+  const same = [
+    ["食べ物 が 好き", "食べ物が好き。", "ja"], ["오늘은날씨가", "오늘은 날씨가", "ko"], ["no se", "No sé.", "es"], ["ano", "¡Año!", "es"],
+    ["veinticinco", "25", "es"], ["schon", "Schön", "de"], ["strasse", "Straße", "de"], ["ecole", "École", "fr"], ["quatre-vingts", "80", "fr"],
+  ];
+  const less = [
+    ["たべもの", "食べ物", "ja"], ["가요", "갑니다", "ko"], ["schoen", "schön", "de"], ["Haus aufgaben", "Hausaufgaben", "de"], ["il parlent", "ils parlent", "fr"],
+  ];
+  for (const [answer, subtitle, language] of same) assert.equal(score(answer, subtitle, language), 100, subtitle);
+  for (const [answer, subtitle, language] of less) assert.ok(score(answer, subtitle, language) < 100, subtitle);
 });
 
 test("robots.txt and the sitemap point to the public pages only", async () => {
@@ -357,10 +405,10 @@ test("with many languages the pages say what there is in each", async () => {
     "German: 5 videos from 2 channels", "Spanish: 3 videos from 1 channel", "French: 2 videos from 1 channel", "Portuguese: 1 video from 1 channel",
   ]);
   const about = findPage(SITE, "/about", catalog).body;
-  assert.match(about, /<th scope="row">German<\/th><td>5<\/td><td>2<\/td><td>Yes<\/td>/);
+  assert.match(about, /<th scope="row"><a href="\/guide\/channels\/german">German<\/a><\/th><td>5<\/td><td>2<\/td><td>Yes<\/td>/);
   assert.match(about, /<th scope="row">Portuguese<\/th><td>1<\/td><td>1<\/td><td>Not yet<\/td>/);
-  assert.match(findPage(SITE, "/zh/about", catalog).body, /可以练哪些语言？[\s\S]*<th scope="row">德语<\/th>/);
-  assert.match(findPage(SITE, "/guide/dictation", catalog).body, /also has videos in German, Spanish, French, and Portuguese\./);
+  assert.match(findPage(SITE, "/zh/about", catalog).body, /可以练哪些语言？[\s\S]*<th scope="row"><a href="\/zh\/guide\/channels\/german">德语<\/a><\/th>/);
+  assert.match(findPage(SITE, "/guide/dictation", catalog).body, /also has videos in <a href="\/guide\/channels\/german">German<\/a>, <a [^>]*>Spanish<\/a>, <a [^>]*>French<\/a>, and Portuguese\./);
   // Without the catalog the page still says what can be read, with no empty table
   assert.match(findPage(SITE, "/about", null).body, /Which languages can you practise\?<\/h2>\s*<p>AI explanations are/);
 });

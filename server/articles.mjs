@@ -3,12 +3,14 @@
 // Counts, languages, speeds and channels come from the catalog; without it those sentences are left out.
 import {
   AI_LANGUAGES,
+  ABOUT,
   breadcrumbs,
   byLanguage,
-  channelPath,
+  CHANNELS,
   chineseName,
   englishName,
   escapeHtml,
+  GUIDE,
   joinNames,
   languagesOf,
   LEVELS,
@@ -20,23 +22,23 @@ import {
   TAG_NAMES,
   TAG_NAMES_ZH,
   totalVideos,
-  videoPath,
 } from "./shared.mjs";
+import { languageArticles, languagePath } from "./languageChannels.mjs";
 import { PRIVACY, privacyEn, privacyZh, REFUNDS, refundsEn, refundsZh, TERMS, termsEn, termsZh } from "./policies.mjs";
+import { channelLinks, channelList, channelTable, EASY_BELOW, median, rankedChannels } from "./ranking.mjs";
 import { application, plansEn, plansZh, PRICING, pricingEn, pricingZh } from "./pricing.mjs";
 
-const GUIDE = { en: "/guide/dictation", zh: "/zh/guide/dictation" };
-const CHANNELS = { en: "/guide/channels", zh: "/zh/guide/channels" };
-const ABOUT = { en: "/about", zh: "/zh/about" };
 const HTML_LANG = { en: "en", zh: "zh-CN" };
 
 // Set `updated` to the day the text changes; readers and the sitemap see it. `plain` pages, the prices and the
-// policies, are no articles and don't end by sending the reader to the videos
+// policies, are no articles and don't end by sending the reader to the videos. `parent` pages are linked from that
+// page instead of from every footer
 export const ARTICLES = [
   { path: GUIDE.en, lang: "en", paths: GUIDE, updated: "2026-12-26", label: "How to practise dictation", page: guideEn },
   { path: GUIDE.zh, lang: "zh", paths: GUIDE, updated: "2026-12-26", label: "听写练习怎么做", page: guideZh },
   { path: CHANNELS.en, lang: "en", paths: CHANNELS, updated: "2026-12-26", label: "YouTube channels by level", page: channelsEn },
   { path: CHANNELS.zh, lang: "zh", paths: CHANNELS, updated: "2026-12-26", label: "按难度选频道", page: channelsZh },
+  ...languageArticles,
   { path: ABOUT.en, lang: "en", paths: ABOUT, updated: "2026-12-26", label: `About ${NAME}`, page: aboutEn },
   { path: ABOUT.zh, lang: "zh", paths: ABOUT, updated: "2026-12-26", label: `关于 ${NAME}`, page: aboutZh },
   { path: PRICING.en, lang: "en", paths: PRICING, updated: "2026-12-26", plain: true, label: "Pricing", page: pricingEn },
@@ -54,7 +56,10 @@ const PLAIN_PUBLISHED = "2026-12-25";
 export const isArticle = (path) => ARTICLES.some((article) => article.path === path.replace(/\/+$/, ""));
 
 /** Whether the page is little without the catalog: the list of channels is what it's for. */
-export const isCatalogArticle = (path) => Object.values(CHANNELS).includes(path.replace(/\/+$/, ""));
+export const isCatalogArticle = (path) => {
+  const bare = path.replace(/\/+$/, "");
+  return ARTICLES.some((article) => article.path === bare && (article.paths === CHANNELS || article.parent === CHANNELS));
+};
 
 /** List items linking to the articles, all of them or those in one language. */
 export const articleLinks = (lang) =>
@@ -64,8 +69,6 @@ export const articleLinks = (lang) =>
   );
 
 // --- Facts -----------------------------------------------------------------------------------------
-
-const median = (numbers) => [...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)];
 
 /** [{ level, videos, wpm }] for the graded English videos, or null when a level has none. */
 const levelTable = (catalog) => {
@@ -80,51 +83,6 @@ const levelTable = (catalog) => {
   return rows.every((row) => row.videos > 0) ? rows : null;
 };
 
-// Channels that teach English, as opposed to ones for everyone. New ones have to be added by hand
-const LEARNER_CHANNELS = new Set([
-  "bbc_learning_english",
-  "bob_the_canadian",
-  "english_with_lucy",
-  "speak_english_with_vanessa",
-]);
-// With fewer videos than this, an average says little
-const MIN_VIDEOS = 5;
-const MAX_TOPICS = 3;
-const TOPIC_SHARE = 0.3;
-
-/** Topics on a fair share of the videos, most common first; none while most videos have no tags yet. */
-const topicsOf = (videos) => {
-  if (videos.filter((video) => video.tags.length).length < videos.length / 2) return [];
-  const counts = new Map();
-  for (const tag of videos.flatMap((video) => video.tags)) counts.set(tag, (counts.get(tag) || 0) + 1);
-  return [...counts]
-    .filter(([tag, count]) => TAG_NAMES[tag] && count >= videos.length * TOPIC_SHARE)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, MAX_TOPICS)
-    .map(([tag]) => tag);
-};
-
-/** The English channels from the easiest to the hardest, by the average level of their videos. */
-const rankedChannels = (catalog) =>
-  (catalog ? catalog.channels : [])
-    .filter((channel) => channel.language === "en")
-    .map((channel) => {
-      const videos = channel.videos.filter((video) => video.level && video.wpm);
-      return {
-        channel,
-        videos: videos.length,
-        // Rounded as it is shown, so no channel seems to be in the wrong group
-        level: Math.round((videos.reduce((sum, video) => sum + video.level, 0) / videos.length) * 10) / 10,
-        wpm: median(videos.map((video) => video.wpm)),
-        topics: topicsOf(videos),
-        easiest: [...videos].sort((a, b) => a.level - b.level || a.wpm - b.wpm)[0],
-        forLearners: LEARNER_CHANNELS.has(channel.id),
-      };
-    })
-    .filter(({ videos }) => videos >= MIN_VIDEOS)
-    .sort((a, b) => a.level - b.level || a.wpm - b.wpm);
-
-const EASY_BELOW = 2.5;
 const HARD_FROM = 4;
 const STARTER_CHANNELS = 5;
 const STARTER_MIN_VIDEOS = 10;
@@ -139,8 +97,6 @@ const starterChannels = (catalog) =>
 /** The languages besides English, which has levels and its own list. */
 const otherLanguages = (catalog) => byLanguage(catalog).filter(({ language }) => language !== "en");
 const LARGEST_CHANNELS = 4;
-
-const channelLinks = (channels) => channels.map((channel) => link(channelPath(channel), channel.name.trim()));
 
 // --- Markup ----------------------------------------------------------------------------------------
 
@@ -180,7 +136,7 @@ function layout(article, html) {
   const { lang, paths, updated, plain } = article;
   const text = TEXT[lang];
   const otherLang = lang === "en" ? "zh" : "en";
-  const others = ARTICLES.filter((other) => other.lang === lang && other !== article);
+  const others = ARTICLES.filter((other) => other.lang === lang && other !== article && !other.parent);
   const quiet = `text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white ${FOCUS}`;
   const start = `<div class="mt-10">
 <a href="${LIST_PATH}" class="inline-block rounded-xl bg-[#5438dc] px-6 py-3 font-semibold text-white hover:bg-[#4529c4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500">${text.browse}</a>
@@ -258,7 +214,7 @@ ${table(["Level", "Videos", "Median speed (words per minute)"], levels.map((leve
     : ""
 }
 ${starters.length ? `<p>Good channels to start with: ${joinNames("en", channelLinks(starters))}. See ${link(CHANNELS.en, "all channels by level")}.</p>` : ""}
-${others.length ? `<p>The same method works for any language. The library also has videos in ${joinNames("en", others.map(({ language }) => escapeHtml(englishName(language))))}. Their levels are estimated by AI rather than measured, and many titles name one too, such as A2, JLPT N5 or TOPIK 1. ${link(`${CHANNELS.en}#other-languages`, "See the channels by language")}.</p>` : ""}
+${others.length ? `<p>The same method works for any language. The library also has videos in ${joinNames("en", others.map(({ language }) => languageLink("en", language, englishName(language))))}. Their levels are estimated by AI rather than measured, and many titles name one too, such as A2, JLPT N5 or TOPIK 1.</p>` : ""}
 
 <h2>Should you write every word, or just the meaning?</h2>
 <p>They train different things. <strong>Word-by-word dictation</strong> trains you to hear each word. It helps if you know the words but lose them in connected speech. <strong>Meaning dictation</strong> means listening to a sentence and saying what it means in your own words. It helps if you hear the words but don’t take in the message.</p>
@@ -325,7 +281,7 @@ ${table(["级别", "视频数", "语速中位数（词/分钟）"], levels.map((
     : ""
 }
 ${starters.length ? `<p>适合入门的频道：${channelLinks(starters).join("、")}。也可以看${link(CHANNELS.zh, "全部频道的难度排序")}。</p>` : ""}
-${others.length ? `<p>这套方法适用于任何语言。视频库里还有${joinNames("zh-CN", others.map(({ language }) => escapeHtml(chineseName(language))))}视频。它们的级别由 AI 估算，不是实测；很多标题也写明了水平，比如 A2、JLPT N5 或 TOPIK 1。${link(`${CHANNELS.zh}#other-languages`, "按语言看频道")}。</p>` : ""}
+${others.length ? `<p>这套方法适用于任何语言。视频库里还有${joinNames("zh-CN", others.map(({ language }) => languageLink("zh", language, chineseName(language))))}视频。它们的级别由 AI 估算，不是实测；很多标题也写明了水平，比如 A2、JLPT N5 或 TOPIK 1。</p>` : ""}
 
 <h2>要逐词写，还是听懂大意就行？</h2>
 <p>两种练的不一样。<strong>逐词听写</strong>练的是听清每个词，适合“单词都认识，连起来就听不懂”的人。<strong>语义听写</strong>是听完一句，用自己的话说出意思，适合“每个词都听到了，却没明白在说什么”的人。</p>
@@ -364,42 +320,20 @@ const channelFacts = (catalog) => {
   };
 };
 
-const channelList = (ranked) => (site) => ({
-  "@type": "ItemList",
-  itemListOrder: "https://schema.org/ItemListOrderAscending",
-  itemListElement: ranked.map(({ channel }, index) => ({
-    "@type": "ListItem",
-    position: index + 1,
-    name: channel.name.trim(),
-    url: site + channelPath(channel),
-  })),
-});
+/** A language's name, linking to the page of its channels when it has one. */
+const languageLink = (lang, language, name) => {
+  const path = languagePath(lang, language);
+  return path ? link(path, name) : escapeHtml(name);
+};
 
-const channelTable = (head, words, ranked) =>
-  table(
-    head,
-    ranked.map(({ channel, videos, level, wpm, topics, easiest, forLearners }) => {
-      const notes = [forLearners && words.forLearners, ...topics.map((tag) => words.topics[tag])].filter(Boolean);
-      const small = 'class="mt-1 block text-sm font-normal text-neutral-600 dark:text-neutral-400"';
-      return [
-        `${link(channelPath(channel), channel.name.trim())}${
-          notes.length ? `<span ${small}>${escapeHtml(notes.join(words.comma))}</span>` : ""
-        }<span ${small}>${words.easiest} <span lang="en">${link(videoPath(channel, easiest), easiest.title)}</span></span>`,
-        level.toFixed(1),
-        wpm,
-        videos,
-      ];
-    })
-  );
-
-const otherChannels = (catalog, intro, head, nameOf, comma) => {
+const otherChannels = (catalog, lang, intro, head, nameOf, comma) => {
   const others = otherLanguages(catalog);
   if (!others.length) return "";
   return `${intro}
 ${table(
   head,
   others.map(({ language, channels, videos }) => [
-    escapeHtml(nameOf(language)),
+    languageLink(lang, language, nameOf(language)),
     videos,
     channels.length,
     channelLinks(channels.slice(0, LARGEST_CHANNELS)).join(comma),
@@ -462,8 +396,9 @@ ${section("Which channels are hardest?", `Average level ${HARD_FROM} or more. Ex
 
 ${otherChannels(
       catalog,
+      "en",
       `<h2 id="other-languages">Which channels are there for other languages?</h2>
-<p>These have the most videos in each language. They are not ranked by difficulty, because levels in other languages are estimated by AI, not measured. Each video shows its level, and many titles name one, such as A2, JLPT N5 or TOPIK 1.</p>`,
+<p>These have the most videos in each language. Follow the name of a language for its channels from easy to hard. Those levels are estimated by AI from the title and subtitles, not measured as they are for English.</p>`,
       ["Language", "Videos", "Channels", "Channels with the most videos"],
       englishName,
       ", "
@@ -529,8 +464,9 @@ ${section("哪些频道最难？", `平均级别 ${HARD_FROM} 及以上。句子
 
 ${otherChannels(
       catalog,
+      "zh",
       `<h2 id="other-languages">其他语言有哪些频道？</h2>
-<p>下面是每种语言视频最多的频道。其他语言的级别由 AI 估算，不是实测，所以这里没有按难度排序。每个视频都标了级别，很多标题也写明了水平，比如 A2、JLPT N5 或 TOPIK 1。</p>`,
+<p>下面是每种语言视频最多的频道。点语言名称，可以看这种语言的频道从易到难的排列。这些级别由 AI 根据标题和字幕估算，不像英语那样实测。</p>`,
       ["语言", "视频", "频道", "视频最多的频道"],
       chineseName,
       "、"
@@ -551,7 +487,7 @@ ${
     ? table(
         head,
         byLanguage(catalog).map(({ language, channels, videos }) => [
-          escapeHtml(nameOf(language)),
+          nameOf(language),
           videos,
           channels.length,
           AI_LANGUAGES.includes(language) ? yes : no,
@@ -581,7 +517,7 @@ function aboutEn({ catalog, now }) {
 <li>People who want to practise with real talks, science videos and interviews, not only textbook recordings.</li>
 <li>People who want to know exactly what they missed.</li>
 </ul>
-<p><strong>It is less suitable</strong> if you are a complete beginner, in which case learn some basic vocabulary first; if you mainly want to practise conversation; or if you only study on a phone, because the site needs the width of a tablet or computer screen for now.</p>
+<p><strong>It is less suitable</strong> if you don’t know any words of the language yet. Learn some basic vocabulary first, and then start with ${link(CHANNELS.en, "the easiest channels")}. It also suits you less if you mainly want to practise conversation; or if you only study on a phone, because the site needs the width of a tablet or computer screen for now.</p>
 
 <h2>How does it work?</h2>
 <ol>
@@ -595,7 +531,7 @@ ${languageSection(
       catalog,
       "Which languages can you practise?",
       ["Language", "Videos", "Channels", "AI explanations"],
-      englishName,
+      (language) => languageLink("en", language, englishName(language)),
       ["Yes", "Not yet"],
       `<p>AI explanations are a summary of the video, and for each sentence a translation, the useful words and what to listen for. You can read them, and the site itself, in ${joinNames("en", READING_LANGUAGES.map(englishName))}. This is separate from the language you practise: you can practise German with explanations in Korean, for example.</p>`
     )}
@@ -648,7 +584,7 @@ function aboutZh({ catalog, now }) {
 <li>想用真实的演讲、科普和访谈来练，而不是只听教材录音的人。</li>
 <li>想知道自己具体漏听了什么的人。</li>
 </ul>
-<p><strong>不太适合：</strong>完全零基础的人，建议先学一些基础词汇；主要想练口语对话的人；只用手机学习的人，因为网站目前需要平板或电脑的屏幕宽度。</p>
+<p><strong>不太适合：</strong>一个词都还不认识的人，建议先学一些基础词汇，再从${link(CHANNELS.zh, "最容易的频道")}开始；主要想练口语对话的人；只用手机学习的人，因为网站目前需要平板或电脑的屏幕宽度。</p>
 
 <h2>怎么用？</h2>
 <ol>
@@ -662,7 +598,7 @@ ${languageSection(
       catalog,
       "可以练哪些语言？",
       ["语言", "视频", "频道", "AI 讲解"],
-      chineseName,
+      (language) => languageLink("zh", language, chineseName(language)),
       ["有", "暂无"],
       `<p>AI 讲解包括视频概要，以及每句话的翻译、重点词和听力提示。讲解和网站界面都支持${joinNames("zh-CN", READING_LANGUAGES.map(chineseName))}，和练习的语言分开选，比如可以练德语，用中文看讲解。</p>`
     )}
@@ -719,7 +655,7 @@ export function articlePage(site, path, catalog, now) {
         description,
         url: site + path,
         inLanguage: HTML_LANG[article.lang],
-        datePublished: article.plain ? PLAIN_PUBLISHED : PUBLISHED,
+        datePublished: article.published || (article.plain ? PLAIN_PUBLISHED : PUBLISHED),
         dateModified: article.updated,
         ...(about
           ? { mainEntity: about(site, now, description), publisher: organization }
@@ -730,6 +666,9 @@ export function articlePage(site, path, catalog, now) {
       },
       breadcrumbs(site, [
         [NAME, "/"],
+        ...(article.parent
+          ? [[ARTICLES.find((other) => other.path === article.parent[article.lang]).label, article.parent[article.lang]]]
+          : []),
         [article.label, path],
       ]),
     ],
