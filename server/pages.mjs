@@ -4,6 +4,7 @@
 import { articleLinks, articlePage, ARTICLES } from "./articles.mjs";
 import {
   breadcrumbs,
+  byLanguage,
   channelPath,
   chineseName,
   englishName,
@@ -14,6 +15,7 @@ import {
   link,
   LIST_PATH,
   NAME,
+  READING_LANGUAGES,
   TAG_NAMES,
   totalVideos,
   videoPath,
@@ -36,6 +38,10 @@ const faq = (languages) => [
     }Dictation Studio is not limited to one language, and more are planned.`,
   ],
   [
+    "Can I read the site and its AI explanations in my own language?",
+    `Yes, in ${joinNames("en", READING_LANGUAGES.map(englishName))}. You choose the language of the interface and of the explanations separately from the language you practise, so you can, for example, practise German with explanations in Korean.`,
+  ],
+  [
     "Is Dictation Studio free?",
     "Yes, to start with: a free account can dictate up to 8 videos every 30 days, with no card needed. Paid yearly and lifetime plans remove the limit.",
   ],
@@ -45,7 +51,7 @@ const faq = (languages) => [
   ],
   [
     "How do I choose a video at my level?",
-    "English videos are graded from level 1 (easiest) to level 5 (hardest), estimated from speaking speed, sentence length and how many rare words are used.",
+    "English videos are graded from level 1 (easiest) to level 5 (hardest), estimated from speaking speed, sentence length and how many rare words are used. Videos in other languages have no level yet, but many say in the title who they are for, such as A2, JLPT N5 or TOPIK 1.",
   ],
   [
     "What kinds of dictation are there?",
@@ -69,13 +75,17 @@ const faqZh = (languages) => [
     }Dictation Studio 不限于一种语言，后续会开放更多语言。`,
   ],
   [
+    "界面和 AI 讲解可以用我的母语吗？",
+    `可以，支持${joinNames("zh-CN", READING_LANGUAGES.map(chineseName))}。界面语言和讲解语言都与练习的语言分开选，比如可以练德语，用中文看讲解。`,
+  ],
+  [
     "Dictation Studio 免费吗？",
     "可以免费开始：免费账号每 30 天可以听写 8 个视频，不需要绑定银行卡。付费的年度会员和终身会员不限次数。",
   ],
   ["需要注册吗？", "浏览频道和视频不需要注册，开始听写需要一个免费账号。"],
   [
     "怎么选适合自己的视频？",
-    "英语视频分为 1 级（最简单）到 5 级（最难），根据语速、句子长度和生僻词比例估算。",
+    "英语视频分为 1 级（最简单）到 5 级（最难），根据语速、句子长度和生僻词比例估算。其他语言的视频暂时没有分级，不过很多标题写明了适合的水平，比如 A2、JLPT N5 或 TOPIK 1。",
   ],
   [
     "有哪些听写方式？",
@@ -105,8 +115,8 @@ const videoFacts = (video) =>
 const faqHtml = (questions) =>
   questions.map(([question, answer]) => `<h3>${escapeHtml(question)}</h3><p>${escapeHtml(answer)}</p>`).join("");
 
-const channelListHtml = (catalog) =>
-  `<ul>${catalog.channels
+const channelsHtml = (channels) =>
+  `<ul>${channels
     .map((channel) => {
       const levels = levelRange(channel.videos);
       return `<li>${link(channelPath(channel), channel.name)}: ${languageName(channel)}, ${count(channel.videos.length, "video")}${
@@ -114,6 +124,18 @@ const channelListHtml = (catalog) =>
       }</li>`;
     })
     .join("")}</ul>`;
+
+/** Every channel, under a heading for its language once there are several. */
+const channelListHtml = (catalog, heading) => {
+  const groups = byLanguage(catalog);
+  if (groups.length < 2) return channelsHtml(catalog.channels);
+  return groups
+    .map(
+      ({ language, channels, videos }) =>
+        `<${heading}>${escapeHtml(englishName(language))}: ${count(videos, "video")} from ${count(channels.length, "channel")}</${heading}>${channelsHtml(channels)}`
+    )
+    .join("");
+};
 
 function homePage(site, catalog) {
   const languages = languagesOf(catalog);
@@ -126,7 +148,7 @@ function homePage(site, catalog) {
     ? `<h2>Channels to practise with</h2><p>${count(totalVideos(catalog), "video")} from ${count(
         catalog.channels.length,
         "YouTube channel"
-      )}.</p>${channelListHtml(catalog)}`
+      )}.</p>${channelListHtml(catalog, "h3")}`
     : "";
   return {
     path: "/",
@@ -141,7 +163,7 @@ function homePage(site, catalog) {
         description,
         applicationCategory: "EducationalApplication",
         operatingSystem: "Any (web browser)",
-        inLanguage: ["en", "zh-CN", "zh-TW", "ja", "ko"],
+        inLanguage: READING_LANGUAGES,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "8 videos every 30 days" },
       },
     ],
@@ -158,10 +180,13 @@ const MAX_LANGUAGES_IN_TITLE = 3;
 
 function listPage(site, catalog) {
   const languages = languagesOf(catalog).map(englishName);
+  const few = languages.length <= MAX_LANGUAGES_IN_TITLE;
   const practice =
-    languages.length > 0 && languages.length <= MAX_LANGUAGES_IN_TITLE
+    languages.length === 0
+      ? "foreign language dictation practice"
+      : few
       ? `${joinNames("en", languages)} dictation practice`
-      : "foreign language dictation practice";
+      : `dictation practice in ${languages.length} languages`;
   const heading = `YouTube channels for ${practice}`;
   const graded = Boolean(catalog && levelRange(catalog.channels.flatMap((channel) => channel.videos)));
   return {
@@ -188,7 +213,7 @@ function listPage(site, catalog) {
       `<p>Pick a channel, then a video.${
         graded ? ` Where a level is shown, 1 is the easiest and ${LEVELS} the hardest.` : ""
       }</p>` +
-      (catalog ? channelListHtml(catalog) : "") +
+      (catalog ? channelListHtml(catalog, "h2") : "") +
       `<ul>${articleLinks("en").join("")}</ul>`,
   };
 }

@@ -2,7 +2,9 @@
 // the app replaces when it starts, these are finished pages: everyone reads this HTML, phones included.
 // Counts, languages, speeds and channels come from the catalog; without it those sentences are left out.
 import {
+  AI_LANGUAGES,
   breadcrumbs,
+  byLanguage,
   channelPath,
   chineseName,
   englishName,
@@ -13,6 +15,7 @@ import {
   link,
   LIST_PATH,
   NAME,
+  READING_LANGUAGES,
   table,
   TAG_NAMES,
   TAG_NAMES_ZH,
@@ -30,14 +33,14 @@ const HTML_LANG = { en: "en", zh: "zh-CN" };
 // Set `updated` to the day the text changes; readers and the sitemap see it. `plain` pages, the prices and the
 // policies, are no articles and don't end by sending the reader to the videos
 export const ARTICLES = [
-  { path: GUIDE.en, lang: "en", paths: GUIDE, updated: "2026-12-24", label: "How to practise dictation", page: guideEn },
-  { path: GUIDE.zh, lang: "zh", paths: GUIDE, updated: "2026-12-24", label: "听写练习怎么做", page: guideZh },
-  { path: CHANNELS.en, lang: "en", paths: CHANNELS, updated: "2026-12-24", label: "YouTube channels by level", page: channelsEn },
-  { path: CHANNELS.zh, lang: "zh", paths: CHANNELS, updated: "2026-12-24", label: "按难度选频道", page: channelsZh },
-  { path: ABOUT.en, lang: "en", paths: ABOUT, updated: "2026-12-25", label: `About ${NAME}`, page: aboutEn },
-  { path: ABOUT.zh, lang: "zh", paths: ABOUT, updated: "2026-12-25", label: `关于 ${NAME}`, page: aboutZh },
-  { path: PRICING.en, lang: "en", paths: PRICING, updated: "2026-12-25", plain: true, label: "Pricing", page: pricingEn },
-  { path: PRICING.zh, lang: "zh", paths: PRICING, updated: "2026-12-25", plain: true, label: "价格", page: pricingZh },
+  { path: GUIDE.en, lang: "en", paths: GUIDE, updated: "2026-12-26", label: "How to practise dictation", page: guideEn },
+  { path: GUIDE.zh, lang: "zh", paths: GUIDE, updated: "2026-12-26", label: "听写练习怎么做", page: guideZh },
+  { path: CHANNELS.en, lang: "en", paths: CHANNELS, updated: "2026-12-26", label: "YouTube channels by level", page: channelsEn },
+  { path: CHANNELS.zh, lang: "zh", paths: CHANNELS, updated: "2026-12-26", label: "按难度选频道", page: channelsZh },
+  { path: ABOUT.en, lang: "en", paths: ABOUT, updated: "2026-12-26", label: `About ${NAME}`, page: aboutEn },
+  { path: ABOUT.zh, lang: "zh", paths: ABOUT, updated: "2026-12-26", label: `关于 ${NAME}`, page: aboutZh },
+  { path: PRICING.en, lang: "en", paths: PRICING, updated: "2026-12-26", plain: true, label: "Pricing", page: pricingEn },
+  { path: PRICING.zh, lang: "zh", paths: PRICING, updated: "2026-12-26", plain: true, label: "价格", page: pricingZh },
   { path: TERMS.en, lang: "en", paths: TERMS, updated: "2026-12-25", plain: true, label: "Terms", page: termsEn },
   { path: TERMS.zh, lang: "zh", paths: TERMS, updated: "2026-12-25", plain: true, label: "服务条款", page: termsZh },
   { path: PRIVACY.en, lang: "en", paths: PRIVACY, updated: "2026-12-25", plain: true, label: "Privacy", page: privacyEn },
@@ -133,6 +136,10 @@ const starterChannels = (catalog) =>
     .slice(0, STARTER_CHANNELS)
     .map(({ channel }) => channel);
 
+/** The languages besides English, which has levels and its own list. */
+const otherLanguages = (catalog) => byLanguage(catalog).filter(({ language }) => language !== "en");
+const LARGEST_CHANNELS = 4;
+
 const channelLinks = (channels) => channels.map((channel) => link(channelPath(channel), channel.name.trim()));
 
 // --- Markup ----------------------------------------------------------------------------------------
@@ -209,6 +216,7 @@ const ref = (number) => `<a href="#ref-${number}">[${number}]</a>`;
 function guideEn({ catalog }) {
   const levels = levelTable(catalog);
   const starters = starterChannels(catalog);
+  const others = otherLanguages(catalog);
   return {
     title: "How to practise dictation: method, frequency and how long it takes",
     description:
@@ -250,6 +258,7 @@ ${table(["Level", "Videos", "Median speed (words per minute)"], levels.map((leve
     : ""
 }
 ${starters.length ? `<p>Good channels to start with: ${joinNames("en", channelLinks(starters))}. See ${link(CHANNELS.en, "all channels by level")}.</p>` : ""}
+${others.length ? `<p>The same method works for any language. The library also has videos in ${joinNames("en", others.map(({ language }) => escapeHtml(englishName(language))))}. They have no level yet, so go by the title, which often names one, such as A2, JLPT N5 or TOPIK 1. ${link(`${CHANNELS.en}#other-languages`, "See the channels by language")}.</p>` : ""}
 
 <h2>Should you write every word, or just the meaning?</h2>
 <p>They train different things. <strong>Word-by-word dictation</strong> trains you to hear each word. It helps if you know the words but lose them in connected speech. <strong>Meaning dictation</strong> means listening to a sentence and saying what it means in your own words. It helps if you hear the words but don’t take in the message.</p>
@@ -274,6 +283,7 @@ ${REFERENCES}`,
 function guideZh({ catalog }) {
   const levels = levelTable(catalog);
   const starters = starterChannels(catalog);
+  const others = otherLanguages(catalog);
   return {
     title: "听写练习怎么做：方法、频率和见效时间",
     description:
@@ -315,6 +325,7 @@ ${table(["级别", "视频数", "语速中位数（词/分钟）"], levels.map((
     : ""
 }
 ${starters.length ? `<p>适合入门的频道：${channelLinks(starters).join("、")}。也可以看${link(CHANNELS.zh, "全部频道的难度排序")}。</p>` : ""}
+${others.length ? `<p>这套方法适用于任何语言。视频库里还有${joinNames("zh-CN", others.map(({ language }) => escapeHtml(chineseName(language))))}视频。它们暂时没有分级，可以看标题，很多写明了水平，比如 A2、JLPT N5 或 TOPIK 1。${link(`${CHANNELS.zh}#other-languages`, "按语言看频道")}。</p>` : ""}
 
 <h2>要逐词写，还是听懂大意就行？</h2>
 <p>两种练的不一样。<strong>逐词听写</strong>练的是听清每个词，适合“单词都认识，连起来就听不懂”的人。<strong>语义听写</strong>是听完一句，用自己的话说出意思，适合“每个词都听到了，却没明白在说什么”的人。</p>
@@ -381,6 +392,22 @@ const channelTable = (head, words, ranked) =>
     })
   );
 
+const otherChannels = (catalog, intro, head, nameOf, comma) => {
+  const others = otherLanguages(catalog);
+  if (!others.length) return "";
+  return `${intro}
+${table(
+  head,
+  others.map(({ language, channels, videos }) => [
+    escapeHtml(nameOf(language)),
+    videos,
+    channels.length,
+    channelLinks(channels.slice(0, LARGEST_CHANNELS)).join(comma),
+  ]),
+  { wide: true }
+)}`;
+};
+
 function channelsEn({ catalog }) {
   const { ranked, groups, videos, learner, general, easiestWpm } = channelFacts(catalog);
   const words = { topics: TAG_NAMES, comma: ", ", forLearners: "Made for learners", easiest: "Easiest video:" };
@@ -432,6 +459,15 @@ ${section("Which channels are hardest?", `Average level ${HARD_FROM} or more. Ex
 
 <h2>Are channels made for learners better?</h2>
 <p>They are a good first step, because they explain words and usually choose everyday ones. But most English you will hear is not made for learners, so move on to ordinary channels as soon as you can follow the easy ones. Being made for learners doesn’t always mean slow, either.</p>
+
+${otherChannels(
+      catalog,
+      `<h2 id="other-languages">Which channels are there for other languages?</h2>
+<p>These have the most videos in each language. They are not ranked by difficulty, because only English videos have a level so far. Many titles name one, such as A2, JLPT N5 or TOPIK 1.</p>`,
+      ["Language", "Videos", "Channels", "Channels with the most videos"],
+      englishName,
+      ", "
+    )}
 
 <h2>How do you practise with these channels?</h2>
 <p>Listen to a sentence, write what you hear, and check it against the transcript. Read ${link(GUIDE.en, "how to practise dictation")} for the steps. Every channel here can be dictated sentence by sentence on ${link(ABOUT.en, NAME)}.</p>
@@ -491,6 +527,15 @@ ${section("哪些频道最难？", `平均级别 ${HARD_FROM} 及以上。句子
 <h2>为学习者制作的频道更好吗？</h2>
 <p>适合作为第一步，因为它们会解释词语，也多用日常词汇。但你以后听到的英语大多不是为学习者准备的，所以能听懂容易的内容后，就尽早换到普通频道。另外，为学习者制作也不一定就慢。</p>
 
+${otherChannels(
+      catalog,
+      `<h2 id="other-languages">其他语言有哪些频道？</h2>
+<p>下面是每种语言视频最多的频道。目前只有英语视频有分级，所以这里没有按难度排序。很多视频的标题写明了水平，比如 A2、JLPT N5 或 TOPIK 1。</p>`,
+      ["语言", "视频", "频道", "视频最多的频道"],
+      chineseName,
+      "、"
+    )}
+
 <h2>怎么用这些频道练？</h2>
 <p>听一句，写下听到的内容，再对照原文。具体步骤见${link(GUIDE.zh, "听写练习怎么做")}。这里的每个频道都可以在 ${link(ABOUT.zh, NAME)} 上逐句听写。</p>
 <p>频道和视频的版权属于各个创作者，${NAME} 与它们没有隶属关系。</p>`,
@@ -499,11 +544,28 @@ ${section("哪些频道最难？", `平均级别 ${HARD_FROM} 及以上。句子
 
 // --- The product page ------------------------------------------------------------------------------
 
+const languageSection = (catalog, heading, head, nameOf, [yes, no], reading) =>
+  `<h2 id="languages">${heading}</h2>
+${
+  catalog
+    ? table(
+        head,
+        byLanguage(catalog).map(({ language, channels, videos }) => [
+          escapeHtml(nameOf(language)),
+          videos,
+          channels.length,
+          AI_LANGUAGES.includes(language) ? yes : no,
+        ])
+      )
+    : ""
+}
+${reading}`;
+
 function aboutEn({ catalog, now }) {
   const languages = joinNames("en", languagesOf(catalog).map(englishName));
   return {
     title: `What is ${NAME}? Features, prices and who it is for`,
-    description: `${NAME} is a website for practising foreign language listening by dictation with YouTube videos. How it works, languages, free and paid plans, prices, and when another tool suits you better.`,
+    description: `${NAME} is a website for practising foreign language listening by dictation with YouTube videos${catalog ? ` in ${languages}` : ""}. How it works, AI explanations, free and paid plans, prices, and when another tool suits you better.`,
     heading: `What is ${NAME}?`,
     about: application,
     html: `<h1>What is ${NAME}?</h1>
@@ -523,11 +585,20 @@ function aboutEn({ catalog, now }) {
 
 <h2>How does it work?</h2>
 <ol>
-<li>${link(LIST_PATH, "Choose a channel and a video")}. English videos are graded from level 1 to ${LEVELS}, estimated from sentence length, speaking speed, rare words and how clear the audio is.</li>
+<li>${link(LIST_PATH, "Choose a channel and a video")}. English videos are graded from level 1 to ${LEVELS}, estimated from sentence length, speaking speed, rare words and how clear the audio is. Other languages have no level yet, but many titles name one.</li>
 <li>Play one sentence at a time and type what you hear. You can repeat it, and set the speed from 0.5x to 2x.</li>
-<li>Submit, and see at once which words were right, missing or wrong. Capital letters and punctuation don’t count against you, and <code>it’s</code> and <code>it is</code> are treated as the same.</li>
+<li>Submit, and see at once which words were right, missing or wrong. Capital letters, punctuation and accents don’t count against you. Different ways to write the same thing are treated as the same, such as <code>it’s</code> and <code>it is</code>, or <code>25</code> and <code>vingt-cinq</code>.</li>
 <li>Save the words you missed to a notebook and review them later.</li>
 </ol>
+
+${languageSection(
+      catalog,
+      "Which languages can you practise?",
+      ["Language", "Videos", "Channels", "AI explanations"],
+      englishName,
+      ["Yes", "Not yet"],
+      `<p>AI explanations are a summary of the video, and for each sentence a translation, the useful words and what to listen for. You can read them, and the site itself, in ${joinNames("en", READING_LANGUAGES.map(englishName))}. This is separate from the language you practise: you can practise German with explanations in Korean, for example.</p>`
+    )}
 
 <h2>Two kinds of dictation</h2>
 <ul>
@@ -561,7 +632,7 @@ function aboutZh({ catalog, now }) {
   const languages = joinNames("zh-CN", languagesOf(catalog).map(chineseName));
   return {
     title: `${NAME} 是什么：功能、价格和适合的人`,
-    description: `${NAME} 是用 YouTube 视频练外语听写的网站。这里说明怎么用、支持哪些语言、免费版和会员的区别、价格，以及什么情况下更适合用别的工具。`,
+    description: `${NAME} 是用 YouTube 视频练外语听写的网站${catalog ? `，现有${languages}视频` : ""}。这里说明怎么用、AI 讲解、免费版和会员的区别、价格，以及什么情况下更适合用别的工具。`,
     heading: `${NAME} 是什么？`,
     about: application,
     html: `<h1>${NAME} 是什么？</h1>
@@ -581,11 +652,20 @@ function aboutZh({ catalog, now }) {
 
 <h2>怎么用？</h2>
 <ol>
-<li>${link(LIST_PATH, "选一个频道和视频")}。英语视频分 1 到 ${LEVELS} 级，根据句子长度、语速、生僻词比例和声音清晰度自动估算。</li>
+<li>${link(LIST_PATH, "选一个频道和视频")}。英语视频分 1 到 ${LEVELS} 级，根据句子长度、语速、生僻词比例和声音清晰度自动估算。其他语言暂时没有分级，不过很多标题写明了水平。</li>
 <li>逐句播放，写下听到的内容。可以重复播放，速度可调到 0.5 至 2 倍。</li>
-<li>提交后马上看到哪些词对了、漏了或写错了。大小写和标点不扣分，<code>it’s</code> 和 <code>it is</code> 这样的写法视为相同。</li>
+<li>提交后马上看到哪些词对了、漏了或写错了。大小写、标点和重音符号不扣分。同一个意思的不同写法视为相同，比如 <code>it’s</code> 和 <code>it is</code>，<code>25</code> 和 <code>vingt-cinq</code>。</li>
 <li>漏掉的词可以存进单词本，以后复习。</li>
 </ol>
+
+${languageSection(
+      catalog,
+      "可以练哪些语言？",
+      ["语言", "视频", "频道", "AI 讲解"],
+      chineseName,
+      ["有", "暂无"],
+      `<p>AI 讲解包括视频概要，以及每句话的翻译、重点词和听力提示。讲解和网站界面都支持${joinNames("zh-CN", READING_LANGUAGES.map(chineseName))}，和练习的语言分开选，比如可以练德语，用中文看讲解。</p>`
+    )}
 
 <h2>两种听写方式</h2>
 <ul>

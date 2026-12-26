@@ -74,6 +74,20 @@ export const languagesOf = (catalog) => {
   }
   return [...videos.keys()].sort((a, b) => videos.get(b) - videos.get(a));
 };
+/** The catalog by language, the one with the most videos first: [{ language, channels, videos }], channels with
+ * the most videos first. */
+export const byLanguage = (catalog) =>
+  languagesOf(catalog).map((language) => {
+    const channels = catalog.channels
+      .filter((channel) => channel.language === language)
+      .sort((a, b) => b.videos.length - a.videos.length);
+    return { language, channels, videos: channels.reduce((sum, channel) => sum + channel.videos.length, 0) };
+  });
+// The interface and the AI explanations, chosen separately: UI_LANGUAGES in src/hooks/useLanguageToggle.ts and
+// EXPLANATION_LANGUAGES in src/hooks/useExplanationLanguage.ts
+export const READING_LANGUAGES = ["en", "zh-Hans", "zh-Hant", "ja", "ko", "es", "fr", "de"];
+// Videos with AI overviews and sentence analysis: SUPPORTED_LANGUAGES in the backend's insights/generator.py
+export const AI_LANGUAGES = ["en", "ja", "ko", "de", "es", "fr"];
 export const joinNames = (locale, names) => new Intl.ListFormat(locale).format([...new Set(names)]);
 
 export const totalVideos = (catalog) => catalog.channels.reduce((sum, channel) => sum + channel.videos.length, 0);

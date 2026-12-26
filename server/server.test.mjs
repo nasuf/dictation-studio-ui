@@ -7,7 +7,9 @@ import { after, before, test } from "node:test";
 import { gunzipSync } from "node:zlib";
 import { createApp } from "./app.mjs";
 import { articlePage, ARTICLES } from "./articles.mjs";
+import { findPage } from "./pages.mjs";
 import { BUY_PATH } from "./pricing.mjs";
+import { READING_LANGUAGES } from "./shared.mjs";
 import { AI_MODEL } from "../src/utils/const.ts";
 import { createCatalogStore, loadCatalog } from "./catalog.mjs";
 
@@ -229,7 +231,11 @@ test("the channels are ranked by their videos' average level, in three groups", 
   // The easiest video is the slowest one of the lowest level
   assert.match(body, /href="\/dictation\/video\/easy\/easy3">&#60;easy3&#62;<\/a>/);
   assert.match(body, /<td>1\.6<\/td><td>148<\/td><td>5<\/td>/);
-  assert.doesNotMatch(body, /tiny|nhk|gone|undefined|NaN/);
+  assert.doesNotMatch(body, /tiny|gone|undefined|NaN/);
+  // Other languages have no levels: listed by size after the ranking, never in it
+  const [ranking, others] = body.split('<h2 id="other-languages">');
+  assert.doesNotMatch(ranking, /nhk|Japanese/);
+  assert.match(others, /<th scope="row">Japanese<\/th><td>5<\/td><td>1<\/td><td><a href="\/dictation\/video\/nhk">nhk<\/a><\/td>/);
   assert.match(articlePage(SITE, "/zh/guide/channels", catalog, 0).body, /美食/);
   // 2.47 is shown as 2.5, so it isn't listed as below 2.5
   const edge = { channels: [channel("edge", [...Array(16).fill(2), ...Array(14).fill(3)])] };
@@ -338,6 +344,31 @@ test("new languages, channels and videos appear after a refresh, with no change 
   } finally {
     server.close();
   }
+});
+
+test("with many languages the pages say what there is in each", async () => {
+  const video = (id) => ({ id, title: id, level: null, wpm: null, tags: [], updatedAt: null });
+  const channel = (id, language, size) => ({ id, name: id, language, videos: Array.from({ length: size }, (_, i) => video(id + i)) });
+  const catalog = { channels: [channel("a", "de", 1), channel("b", "es", 3), channel("c", "de", 4), channel("d", "fr", 2), channel("e", "pt", 1)] };
+  const list = findPage(SITE, "/dictation/video", catalog);
+  assert.equal(list.title, `YouTube channels for dictation practice in 4 languages | Dictation Studio`);
+  assert.match(list.description, /in German, Spanish, French, and Portuguese\./);
+  assert.deepEqual([...list.body.matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => m[1]), [
+    "German: 5 videos from 2 channels", "Spanish: 3 videos from 1 channel", "French: 2 videos from 1 channel", "Portuguese: 1 video from 1 channel",
+  ]);
+  const about = findPage(SITE, "/about", catalog).body;
+  assert.match(about, /<th scope="row">German<\/th><td>5<\/td><td>2<\/td><td>Yes<\/td>/);
+  assert.match(about, /<th scope="row">Portuguese<\/th><td>1<\/td><td>1<\/td><td>Not yet<\/td>/);
+  assert.match(findPage(SITE, "/zh/about", catalog).body, /可以练哪些语言？[\s\S]*<th scope="row">德语<\/th>/);
+  assert.match(findPage(SITE, "/guide/dictation", catalog).body, /also has videos in German, Spanish, French, and Portuguese\./);
+  // Without the catalog the page still says what can be read, with no empty table
+  assert.match(findPage(SITE, "/about", null).body, /Which languages can you practise\?<\/h2>\s*<p>AI explanations are/);
+});
+
+test("the reading languages are the ones the app offers", () => {
+  const source = readFileSync(new URL("../src/hooks/useLanguageToggle.ts", import.meta.url), "utf8");
+  const offered = JSON.parse(/UI_LANGUAGES = (\[[^\]]*\])/.exec(source)[1]);
+  assert.deepEqual(READING_LANGUAGES, offered.map((code) => ({ zh: "zh-Hans", zhTraditional: "zh-Hant" })[code] ?? code));
 });
 
 test("the catalog refreshes hourly and keeps the last good copy", async () => {
