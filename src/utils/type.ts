@@ -105,11 +105,13 @@ export interface LibraryVideo extends Video {
   locked?: boolean;
 }
 
+// Measured for English videos; the others only have a level, estimated by AI
 export interface VideoDifficulty {
   level: number;
-  wpm: number;
-  words_per_sentence: number;
-  rare_ratio: number;
+  estimated?: boolean;
+  wpm?: number;
+  words_per_sentence?: number;
+  rare_ratio?: number;
 }
 
 export interface ProgressData {

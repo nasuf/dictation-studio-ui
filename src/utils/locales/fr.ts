@@ -81,7 +81,7 @@ const fr: Record<string, string> = {
   difficulty: "Difficulté",
   difficultyLevel: "Niveau {{level}}",
   difficultyUngraded: "Pas encore de niveau",
-  difficultyHint: "Estimé d’après le débit, la longueur des phrases et les mots rares",
+  difficultyHint: "Anglais : selon le débit, la longueur des phrases et les mots rares. Autres langues : estimé par l’IA à partir des sous-titres",
   speakingSpeed: "{{rate}} mots/min",
   yearlyMembership: "Abonnement annuel",
   aiPackYearly: "Pack IA · annuel",

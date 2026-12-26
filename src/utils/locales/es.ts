@@ -81,7 +81,7 @@ const es: Record<string, string> = {
   difficulty: "Dificultad",
   difficultyLevel: "Nivel {{level}}",
   difficultyUngraded: "Sin nivel aún",
-  difficultyHint: "Se estima según la velocidad del habla, la longitud de las frases y las palabras poco comunes",
+  difficultyHint: "Inglés: según la velocidad, la longitud de las frases y las palabras poco comunes. Otros idiomas: estimado por IA a partir de los subtítulos",
   speakingSpeed: "{{rate}} palabras/min",
   yearlyMembership: "Suscripción anual",
   aiPackYearly: "Paquete de IA · anual",

@@ -34,6 +34,7 @@ const toVideo = (video) => ({
   id: video.video_id,
   title: video.title || video.video_id,
   level: (video.difficulty && video.difficulty.level) || null,
+  levelEstimated: Boolean(video.difficulty && video.difficulty.estimated),
   wpm: (video.difficulty && video.difficulty.wpm) || null,
   tags: Array.isArray(video.tags) ? video.tags : [],
   updatedAt: Number(video.updated_at || video.created_at) || null,

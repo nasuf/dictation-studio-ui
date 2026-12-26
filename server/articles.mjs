@@ -258,7 +258,7 @@ ${table(["Level", "Videos", "Median speed (words per minute)"], levels.map((leve
     : ""
 }
 ${starters.length ? `<p>Good channels to start with: ${joinNames("en", channelLinks(starters))}. See ${link(CHANNELS.en, "all channels by level")}.</p>` : ""}
-${others.length ? `<p>The same method works for any language. The library also has videos in ${joinNames("en", others.map(({ language }) => escapeHtml(englishName(language))))}. They have no level yet, so go by the title, which often names one, such as A2, JLPT N5 or TOPIK 1. ${link(`${CHANNELS.en}#other-languages`, "See the channels by language")}.</p>` : ""}
+${others.length ? `<p>The same method works for any language. The library also has videos in ${joinNames("en", others.map(({ language }) => escapeHtml(englishName(language))))}. Their levels are estimated by AI rather than measured, and many titles name one too, such as A2, JLPT N5 or TOPIK 1. ${link(`${CHANNELS.en}#other-languages`, "See the channels by language")}.</p>` : ""}
 
 <h2>Should you write every word, or just the meaning?</h2>
 <p>They train different things. <strong>Word-by-word dictation</strong> trains you to hear each word. It helps if you know the words but lose them in connected speech. <strong>Meaning dictation</strong> means listening to a sentence and saying what it means in your own words. It helps if you hear the words but don’t take in the message.</p>
@@ -325,7 +325,7 @@ ${table(["级别", "视频数", "语速中位数（词/分钟）"], levels.map((
     : ""
 }
 ${starters.length ? `<p>适合入门的频道：${channelLinks(starters).join("、")}。也可以看${link(CHANNELS.zh, "全部频道的难度排序")}。</p>` : ""}
-${others.length ? `<p>这套方法适用于任何语言。视频库里还有${joinNames("zh-CN", others.map(({ language }) => escapeHtml(chineseName(language))))}视频。它们暂时没有分级，可以看标题，很多写明了水平，比如 A2、JLPT N5 或 TOPIK 1。${link(`${CHANNELS.zh}#other-languages`, "按语言看频道")}。</p>` : ""}
+${others.length ? `<p>这套方法适用于任何语言。视频库里还有${joinNames("zh-CN", others.map(({ language }) => escapeHtml(chineseName(language))))}视频。它们的级别由 AI 估算，不是实测；很多标题也写明了水平，比如 A2、JLPT N5 或 TOPIK 1。${link(`${CHANNELS.zh}#other-languages`, "按语言看频道")}。</p>` : ""}
 
 <h2>要逐词写，还是听懂大意就行？</h2>
 <p>两种练的不一样。<strong>逐词听写</strong>练的是听清每个词，适合“单词都认识，连起来就听不懂”的人。<strong>语义听写</strong>是听完一句，用自己的话说出意思，适合“每个词都听到了，却没明白在说什么”的人。</p>
@@ -463,7 +463,7 @@ ${section("Which channels are hardest?", `Average level ${HARD_FROM} or more. Ex
 ${otherChannels(
       catalog,
       `<h2 id="other-languages">Which channels are there for other languages?</h2>
-<p>These have the most videos in each language. They are not ranked by difficulty, because only English videos have a level so far. Many titles name one, such as A2, JLPT N5 or TOPIK 1.</p>`,
+<p>These have the most videos in each language. They are not ranked by difficulty, because levels in other languages are estimated by AI, not measured. Each video shows its level, and many titles name one, such as A2, JLPT N5 or TOPIK 1.</p>`,
       ["Language", "Videos", "Channels", "Channels with the most videos"],
       englishName,
       ", "
@@ -530,7 +530,7 @@ ${section("哪些频道最难？", `平均级别 ${HARD_FROM} 及以上。句子
 ${otherChannels(
       catalog,
       `<h2 id="other-languages">其他语言有哪些频道？</h2>
-<p>下面是每种语言视频最多的频道。目前只有英语视频有分级，所以这里没有按难度排序。很多视频的标题写明了水平，比如 A2、JLPT N5 或 TOPIK 1。</p>`,
+<p>下面是每种语言视频最多的频道。其他语言的级别由 AI 估算，不是实测，所以这里没有按难度排序。每个视频都标了级别，很多标题也写明了水平，比如 A2、JLPT N5 或 TOPIK 1。</p>`,
       ["语言", "视频", "频道", "视频最多的频道"],
       chineseName,
       "、"
@@ -585,7 +585,7 @@ function aboutEn({ catalog, now }) {
 
 <h2>How does it work?</h2>
 <ol>
-<li>${link(LIST_PATH, "Choose a channel and a video")}. English videos are graded from level 1 to ${LEVELS}, estimated from sentence length, speaking speed, rare words and how clear the audio is. Other languages have no level yet, but many titles name one.</li>
+<li>${link(LIST_PATH, "Choose a channel and a video")}. English videos are graded from level 1 to ${LEVELS}, estimated from sentence length, speaking speed, rare words and how clear the audio is. In other languages AI estimates the level from the title and subtitles.</li>
 <li>Play one sentence at a time and type what you hear. You can repeat it, and set the speed from 0.5x to 2x.</li>
 <li>Submit, and see at once which words were right, missing or wrong. Capital letters, punctuation and accents don’t count against you. Different ways to write the same thing are treated as the same, such as <code>it’s</code> and <code>it is</code>, or <code>25</code> and <code>vingt-cinq</code>.</li>
 <li>Save the words you missed to a notebook and review them later.</li>
@@ -652,7 +652,7 @@ function aboutZh({ catalog, now }) {
 
 <h2>怎么用？</h2>
 <ol>
-<li>${link(LIST_PATH, "选一个频道和视频")}。英语视频分 1 到 ${LEVELS} 级，根据句子长度、语速、生僻词比例和声音清晰度自动估算。其他语言暂时没有分级，不过很多标题写明了水平。</li>
+<li>${link(LIST_PATH, "选一个频道和视频")}。英语视频分 1 到 ${LEVELS} 级，根据句子长度、语速、生僻词比例和声音清晰度自动估算。其他语言的级别由 AI 根据标题和字幕估算。</li>
 <li>逐句播放，写下听到的内容。可以重复播放，速度可调到 0.5 至 2 倍。</li>
 <li>提交后马上看到哪些词对了、漏了或写错了。大小写、标点和重音符号不扣分。同一个意思的不同写法视为相同，比如 <code>it’s</code> 和 <code>it is</code>，<code>25</code> 和 <code>vingt-cinq</code>。</li>
 <li>漏掉的词可以存进单词本，以后复习。</li>

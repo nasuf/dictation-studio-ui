@@ -51,7 +51,7 @@ const faq = (languages) => [
   ],
   [
     "How do I choose a video at my level?",
-    "English videos are graded from level 1 (easiest) to level 5 (hardest), estimated from speaking speed, sentence length and how many rare words are used. Videos in other languages have no level yet, but many say in the title who they are for, such as A2, JLPT N5 or TOPIK 1.",
+    "English videos are graded from level 1 (easiest) to level 5 (hardest), estimated from speaking speed, sentence length and how many rare words are used. Videos in other languages have the same five levels, estimated by AI from their titles and subtitles. Many also say in the title who they are for, such as A2, JLPT N5 or TOPIK 1.",
   ],
   [
     "What kinds of dictation are there?",
@@ -85,7 +85,7 @@ const faqZh = (languages) => [
   ["需要注册吗？", "浏览频道和视频不需要注册，开始听写需要一个免费账号。"],
   [
     "怎么选适合自己的视频？",
-    "英语视频分为 1 级（最简单）到 5 级（最难），根据语速、句子长度和生僻词比例估算。其他语言的视频暂时没有分级，不过很多标题写明了适合的水平，比如 A2、JLPT N5 或 TOPIK 1。",
+    "英语视频分为 1 级（最简单）到 5 级（最难），根据语速、句子长度和生僻词比例估算。其他语言的视频也分这 5 级，由 AI 根据标题和字幕估算。很多标题还写明了适合的水平，比如 A2、JLPT N5 或 TOPIK 1。",
   ],
   [
     "有哪些听写方式？",
@@ -310,7 +310,7 @@ function videoPage(site, channel, video) {
       `<p>${link("/", NAME)} › ${link(LIST_PATH, "Channels")} › ${link(channelPath(channel), channel.name)}</p>` +
       `<h1>${escapeHtml(video.title)}</h1><p>${escapeHtml(description)}</p><ul>` +
       `<li>Video by ${link(channel.link || youtubeUrl(video), channel.name)}, ${link(youtubeUrl(video), "watch the original on YouTube")}</li>` +
-      (video.level ? `<li>Difficulty: level ${video.level} of ${LEVELS} (1 is the easiest)</li>` : "") +
+      (video.level ? `<li>Difficulty: level ${video.level} of ${LEVELS} (1 is the easiest${video.levelEstimated ? ", estimated by AI" : ""})</li>` : "") +
       (video.wpm ? `<li>Speaking speed: ${video.wpm} words per minute</li>` : "") +
       (topics.length ? `<li>Topics: ${escapeHtml(topics.join(", "))}</li>` : "") +
       `</ul><p>Sign in with a free account to dictate this video.</p>` +
