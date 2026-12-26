@@ -49,6 +49,7 @@ const AppSider: React.FC<AppSiderProps> = ({
   // What the pages have loaded already (see videoCacheSlice), so the sidebar never shows a blank
   const cachedChannels = useSelector((state: RootState) => state.videoCache.channels);
   const cachedChannelVideos = useSelector((state: RootState) => state.videoCache.channelVideos);
+  const selectedLanguage = useSelector((state: RootState) => state.navigation.selectedLanguage);
   const currentChannelId = location.pathname.split("/")[3] || "";
   const [siderItems, setSiderItems] = useState<MenuItem[]>([]);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
@@ -498,15 +499,18 @@ const AppSider: React.FC<AppSiderProps> = ({
     });
   };
 
-  // 过滤频道列表
+  // The channels in the dictation language picked on the channels page, and the one open even when
+  // it is in another language (a link straight to it), then the search
   const filteredChannels = useMemo(() => {
     if (!Array.isArray(channels)) return [];
-    if (!searchTerm) return channels;
-    
-    return channels.filter((channel) =>
+    const inLanguage = selectedLanguage === LANGUAGES.All
+      ? channels
+      : channels.filter((channel) => channel.language === selectedLanguage || channel.id === currentChannelId);
+    if (!searchTerm) return inLanguage;
+    return inLanguage.filter((channel) =>
       channel.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [channels, searchTerm]);
+  }, [channels, searchTerm, selectedLanguage, currentChannelId]);
 
   const renderChannelItems = () => {
     return filteredChannels.map((channel) => (
