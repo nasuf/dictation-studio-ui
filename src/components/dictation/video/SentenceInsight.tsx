@@ -4,6 +4,7 @@ import { CloseOutlined, LockOutlined, RobotOutlined, SoundOutlined } from "@ant-
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { SentenceInsight, VideoInsights } from "@/utils/type";
+import { isEuropean } from "@/utils/europeanLanguages";
 import { type SentenceDiagnosis, tipKey } from "@/utils/weakPoints";
 import { AI_CARD_CLASS, AiGlow, POPOVER_SPRING, QuotaDots, UpgradeLink } from "./InsightsPanel";
 import AiNotice from "@/components/AiNotice";
@@ -352,7 +353,8 @@ const DiagnosisBlock: React.FC<{ diagnosis: SentenceDiagnosis; sentence: Sentenc
     sentence?.words.find((w) => bareWord(w.word) === bareWord(word) || (w.lemma && bareWord(w.lemma) === bareWord(word)))?.meaning;
   const { words } = diagnosis;
   const priority = words.find((w) => w.impact) ?? words.find((w) => w.key) ?? words[0];
-  const teenOrTy = priority?.key === "numbers" && [priority.word, priority.typed].some((value) => /(?:teen|ty)$/.test(value ?? ""));
+  // The -teen and -ty advice is about English numbers
+  const teenOrTy = !isEuropean(language) && priority?.key === "numbers" && [priority.word, priority.typed].some((value) => /(?:teen|ty)$/.test(value ?? ""));
   const tip = teenOrTy ? "sentenceTip_teenTy" : priority?.key ? tipKey(priority.key, language) : "sentenceTip_compare";
   return (
     <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-900/40 px-2.5 py-2 text-sm">

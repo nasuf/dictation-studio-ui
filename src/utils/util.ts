@@ -229,6 +229,9 @@ const DATE_LOCALES: Record<string, string> = {
   zhTraditional: "zh-TW",
   ja: "ja-JP",
   ko: "ko-KR",
+  es: "es",
+  fr: "fr-FR",
+  de: "de-DE",
 };
 
 // A date the way the interface language writes it, e.g. 2027年1月8日 or Jan 8, 2027

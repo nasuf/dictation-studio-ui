@@ -13,7 +13,7 @@ import {
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { api, UI_HOST } from "@/api/api";
-import { ExplanationLanguage, guessExplanationLanguage } from "@/hooks/useExplanationLanguage";
+import { DEFAULT_EXPLANATION_LANGUAGE, ExplanationLanguage } from "@/hooks/useExplanationLanguage";
 import ExplanationLanguageDropdown from "@/components/ExplanationLanguageDropdown";
 import { useDispatch } from "react-redux";
 import { clearUser, setUser } from "@/redux/userSlice";
@@ -53,7 +53,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
   const [avatar, setAvatar] = useState<string>("");
   const [isAvatarModalVisible, setIsAvatarModalVisible] = useState(false);
   const [avatarOptions, setAvatarOptions] = useState<string[]>([]);
-  const [explanationLanguage, setExplanationLanguage] = useState<ExplanationLanguage>("en");
+  const [explanationLanguage, setExplanationLanguage] = useState<ExplanationLanguage>(DEFAULT_EXPLANATION_LANGUAGE);
   const [registerForm] = Form.useForm();
   // Folded behind a link unless the user came with an invite link
   const [showInviteCode, setShowInviteCode] = useState(() => !!pendingInviteCode());
@@ -65,15 +65,14 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
   // DiceBear "Adventurer" avatars kept with the site (public/avatars), so sign-up loads nothing from
   // outside. Saved as a full address: the account keeps it and the apps show it too.
   const avatarUrl = (seed: number) => `${UI_HOST}/avatars/${seed}.svg`;
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const dispatch = useDispatch();
 
   useEffect(() => {
     setAvatar(avatarUrl(Math.floor(Math.random() * maxAvatars)));
     const initialAvatars = Array.from({ length: initialAvatarCount }, (_, i) => avatarUrl(i));
     setAvatarOptions(initialAvatars);
-    setExplanationLanguage(guessExplanationLanguage(i18n.language));
-  }, [i18n.language]);
+  }, []);
 
   const handleRegister = async (values: any) => {
     setIsLoading(true);

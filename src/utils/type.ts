@@ -5,7 +5,7 @@ export interface UserInfo {
   avatar: string;
   language: string;
   // The language AI explanations are written in (see hooks/useExplanationLanguage.ts)
-  explanation_language?: "zh" | "zhTraditional" | "en" | "ja" | "ko";
+  explanation_language?: "zh" | "zhTraditional" | "en" | "ja" | "ko" | "es" | "fr" | "de";
   // Only sent with a login, to apply an invite code
   invite_code?: string;
   plan: Plan;
@@ -338,7 +338,7 @@ export interface VideoInsights {
   sentences?: (SentenceInsight | null)[];
   language?: string;
   // The language the explanations are written in
-  outputLanguage?: "zh" | "en" | "ja" | "ko";
+  outputLanguage?: "zh" | "en" | "ja" | "ko" | "es" | "fr" | "de";
 }
 
 // A plan the user can buy, from GET /payment/zpay/products

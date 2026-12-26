@@ -3,7 +3,7 @@ import { guideI18n } from "./guideI18n";
 import { coachI18n } from "./coachI18n";
 import { diagnosisI18n } from "./diagnosisI18n";
 import { packI18n } from "./packI18n";
-import i18n from "i18next";
+import i18n, { type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 
 const enTranslations = {
@@ -4983,7 +4983,31 @@ const koTranslations = {
   billingEvent_extra_discounted_order: "추가 할인 주문",
 };
 
-i18n.use(initReactI18next).init({
+// Loaded only when someone chooses them. Each holds every key, those of the files imported above included;
+// locales.test.ts says which are missing.
+const LOADED_ON_DEMAND: Record<string, () => Promise<{ default: Record<string, string> }>> = {
+  es: () => import("./locales/es"),
+  fr: () => import("./locales/fr"),
+  de: () => import("./locales/de"),
+};
+// The interface language last used here. The account says which one to show, but only after sign-in has been
+// restored; loading the texts meanwhile keeps English from showing first.
+const LAST_LANGUAGE_KEY = "uiLanguage";
+export const rememberLanguage = (language: string) => localStorage.setItem(LAST_LANGUAGE_KEY, language);
+const onDemand: BackendModule = {
+  type: "backend",
+  init: () => {},
+  read: (language, _namespace, done) => {
+    const load = LOADED_ON_DEMAND[language];
+    if (!load) return done(null, {});
+    load().then((texts) => done(null, texts.default), (error) => done(error, null));
+  },
+};
+
+i18n.use(onDemand).use(initReactI18next).init({
+  partialBundledLanguages: true,
+  // The current language stays on screen until the next one has loaded
+  react: { useSuspense: false },
   resources: {
     en: { translation: { ...enTranslations, ...coachI18n.en, ...diagnosisI18n.en, ...packI18n.en, ...guideI18n.en, ...reportI18n.en } },
     zh: { translation: { ...zhTranslations, ...coachI18n.zh, ...diagnosisI18n.zh, ...packI18n.zh, ...guideI18n.zh, ...reportI18n.zh } },
@@ -4997,5 +5021,8 @@ i18n.use(initReactI18next).init({
     escapeValue: false,
   },
 });
+
+const lastLanguage = localStorage.getItem(LAST_LANGUAGE_KEY);
+if (lastLanguage && lastLanguage in LOADED_ON_DEMAND) void i18n.loadLanguages(lastLanguage);
 
 export default i18n;

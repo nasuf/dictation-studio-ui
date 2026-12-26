@@ -37,6 +37,9 @@ const LANGUAGES = [
   { key: "zhTraditional", label: "繁體中文", short: "繁" },
   { key: "ja", label: "日本語", short: "日" },
   { key: "ko", label: "한국어", short: "한" },
+  { key: "es", label: "Español", short: "ES" },
+  { key: "fr", label: "Français", short: "FR" },
+  { key: "de", label: "Deutsch", short: "DE" },
 ];
 
 interface Props {
