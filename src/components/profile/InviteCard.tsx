@@ -84,6 +84,7 @@ const InviteCard: React.FC = () => {
       : t(summary.reward === "ai" ? "inviteRewardAi" : "inviteRewardMembership", {
           ...discount,
           days: summary.rewardDays,
+          monthlyDays: summary.rewardDaysMonthly,
         });
   const stats = [
     { label: t("inviteStatInvited"), value: summary.invited },

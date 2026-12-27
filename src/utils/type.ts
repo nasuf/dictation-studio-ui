@@ -415,6 +415,8 @@ export interface InviteSummary {
   // What a friend's first payment earns the owner now
   reward: "membership" | "ai" | "none";
   rewardDays: number;
+  // For a friend who pays by the month
+  rewardDaysMonthly: number;
   invited: number;
   paid: number;
   membershipDays: number;
