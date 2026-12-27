@@ -15,6 +15,7 @@ interface SettingsModalProps {
   shortcuts: ShortcutKeys;
   handleSpeedChange: (newSpeed: number) => void;
   handleAutoRepeatChange: (value: number) => void;
+  onShowGuide: () => void;
 }
 
 const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -25,6 +26,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   shortcuts,
   handleSpeedChange,
   handleAutoRepeatChange,
+  onShowGuide,
 }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -80,6 +82,16 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         handleAutoRepeatChange={handleAutoRepeatChange}
         onShortcutsChange={setDraftShortcuts}
       />
+      <button
+        type="button"
+        onClick={() => {
+          void handleModalClose();
+          onShowGuide();
+        }}
+        className="mt-6 text-sm text-indigo-700 hover:underline dark:text-indigo-300"
+      >
+        {t("guideAgain")}
+      </button>
     </Modal>
   );
 };

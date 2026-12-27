@@ -247,7 +247,7 @@ const AnswerComposer: React.FC<Props> = ({
           />
         )}
 
-        <div className="flex items-center gap-3 px-3 py-2 border-t border-gray-100 dark:border-gray-700">
+        <div data-guide="voice" className="flex items-center gap-3 px-3 py-2 border-t border-gray-100 dark:border-gray-700">
           <button
             type="button"
             onClick={onMic}

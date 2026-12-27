@@ -65,6 +65,8 @@ const RailRow = React.forwardRef<
     active?: boolean;
     trailing?: React.ReactNode;
     onClick?: () => void;
+    // A stop of the page guide (utils/guideTour.ts)
+    "data-guide"?: string;
   } & React.ButtonHTMLAttributes<HTMLButtonElement>
 >(({ icon, label, collapsed, active = false, trailing, onClick, className, ...rest }, ref) => {
   // Labels stay mounted and fade while the rail's width animates, so the icons never move
@@ -293,6 +295,7 @@ const AppRail: React.FC<Props> = ({
         {sections.map((section) => (
           <RailRow
             key={section.key}
+            data-guide={`rail-${section.key}`}
             icon={section.icon}
             label={section.label}
             collapsed={collapsed}

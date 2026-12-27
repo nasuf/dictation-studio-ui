@@ -12,6 +12,7 @@ import AllVideos from "./AllVideos";
 import { setChannelName } from "@/redux/navigationSlice";
 import { useTranslation } from "react-i18next";
 import { Empty } from "antd";
+import { byLanguage } from "@/utils/learningLanguage";
 
 interface ChannelListProps {
   channels: Channel[];
@@ -95,7 +96,7 @@ const ChannelList: React.FC<ChannelListProps> = ({
             <ChannelGrid>
               {/* A copy: the prop is the store's frozen array */}
               {[...channels]
-                .sort((a, b) => a.language.localeCompare(b.language))
+                .sort(byLanguage)
                 .map((channel) => (
                   <Link
                     key={channel.id}

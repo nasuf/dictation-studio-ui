@@ -8,6 +8,7 @@ import type { CoachProfile } from "@/utils/pack";
 import type { SemanticSession, WaffoProducts } from "@/utils/type";
 import axios from "axios";
 import {
+  DictationConfig,
   NotebookContext,
   ProgressData,
   TranscriptItem,
@@ -269,7 +270,8 @@ export const api = {
     ),
 
   getAllProgress: () => axiosInstance.get("/user/all-progress"),
-  saveUserConfig: (config: Partial<UserInfo>) =>
+  // The server merges dictation_config into what it has, so a part of it is enough
+  saveUserConfig: (config: Partial<Omit<UserInfo, "dictation_config">> & { dictation_config?: Partial<DictationConfig> }) =>
     axiosInstance.post("/user/config", config),
   getUserDuration: () => axiosInstance.get("/user/duration"),
 

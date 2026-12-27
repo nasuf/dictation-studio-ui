@@ -26,6 +26,10 @@ export interface Plan {
 }
 
 export interface DictationConfig {
+  // The language of the videos to practise, once chosen (utils/learningLanguage.ts)
+  learning_language?: string;
+  // The guide through the first sentence has been finished or skipped
+  guide_seen?: boolean;
   playback_speed: number | 1;
   auto_repeat: number | 0;
   shortcuts:

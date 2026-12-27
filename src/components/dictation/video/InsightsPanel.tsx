@@ -236,6 +236,7 @@ const InsightsPanel: React.FC<InsightsPanelProps> = ({
       <motion.button
         ref={buttonRef}
         type="button"
+        data-guide="overview"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         whileTap={{ scale: 0.95 }}

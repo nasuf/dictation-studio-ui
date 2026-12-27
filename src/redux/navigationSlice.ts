@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { LANGUAGES } from "@/utils/const";
+import { savedLearningLanguage } from "@/utils/learningLanguage";
 
 interface NavigationState {
   channelName: string;
@@ -10,7 +11,7 @@ interface NavigationState {
 const initialState: NavigationState = {
   channelName: "",
   videoName: "",
-  selectedLanguage: LANGUAGES.All,
+  selectedLanguage: savedLearningLanguage() ?? LANGUAGES.All,
 };
 
 const navigationSlice = createSlice({

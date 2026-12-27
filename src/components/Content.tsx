@@ -17,7 +17,7 @@ import {
   UnorderedListOutlined,
 } from "@ant-design/icons";
 import { useDispatch, useSelector } from "react-redux";
-import { RootState } from "@/redux/store";
+import { store, RootState } from "@/redux/store";
 import { resetNavigation, setSelectedLanguage } from "@/redux/navigationSlice";
 import AppSider from "@/components/Sider";
 import AppRail from "@/components/AppRail";
@@ -46,7 +46,9 @@ import VocabularyModal from "@/components/dictation/video/VocabularyModal";
 import VideoErrorReportModal from "@/components/dictation/video/VideoErrorReportModal";
 import SettingsModal from "@/components/dictation/video/SettingsModal";
 import { api } from "@/api/api";
-import { setIsLoginModalVisible, setMissedWords } from "@/redux/userSlice";
+import { setIsLoginModalVisible, setMissedWords, updateDictationConfig } from "@/redux/userSlice";
+import { isLearningLanguage, rememberLearningLanguage, savedLearningLanguage } from "@/utils/learningLanguage";
+import LanguageChooser from "@/components/dictation/video/LanguageChooser";
 import { clearVideoCache, setCachedChannels } from "@/redux/videoCacheSlice";
 import { DEFAULT_LANGUAGE, LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
 import { Channel } from "@/utils/type";
@@ -156,6 +158,9 @@ const AppContent: React.FC<AppContentProps> = ({
   const selectedLanguage = useSelector(
     (state: RootState) => state.navigation.selectedLanguage
   );
+
+  const [hasChosenLanguage, setHasChosenLanguage] = useState(() => savedLearningLanguage() !== null);
+  const isRestoring = useSelector((state: RootState) => state.user.authStatus === "restoring");
 
   // 从Redux中获取用户信息
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
@@ -412,7 +417,30 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const handleLanguageChange = (value: string) => {
     dispatch(setSelectedLanguage(value));
+    rememberLearningLanguage(value);
+    setHasChosenLanguage(true);
+    if (!userInfo) return;
+    dispatch(updateDictationConfig({ learning_language: value }));
+    // Kept on this device in any case
+    void api.saveUserConfig({ dictation_config: { learning_language: value } }).catch(() => undefined);
   };
+
+  // The account's choice counts on every device. One made before signing in goes to the account.
+  const accountEmail = userInfo?.email;
+  useEffect(() => {
+    if (!accountEmail) return;
+    const kept = store.getState().user.userInfo?.dictation_config?.learning_language;
+    if (isLearningLanguage(kept)) {
+      dispatch(setSelectedLanguage(kept));
+      rememberLearningLanguage(kept);
+      setHasChosenLanguage(true);
+      return;
+    }
+    const here = savedLearningLanguage();
+    if (!here) return;
+    dispatch(updateDictationConfig({ learning_language: here }));
+    void api.saveUserConfig({ dictation_config: { learning_language: here } }).catch(() => undefined);
+  }, [accountEmail, dispatch]);
 
   const languageOptions = [
     { label: t("allLanguages"), value: LANGUAGES.All },
@@ -602,6 +630,7 @@ const AppContent: React.FC<AppContentProps> = ({
                   <span className="hidden lg:inline">{t("reportError")}</span>
                 </button>
                 <button
+                  data-guide="vocabulary"
                   onClick={showVocabularyModal}
                   disabled={!isDictationStarted}
                   className="glass-btn !p-2 lg:!px-4 lg:!py-2 text-purple-600 dark:text-purple-300 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -635,6 +664,7 @@ const AppContent: React.FC<AppContentProps> = ({
                   </span>
                 </button>
                 <button
+                  data-guide="summary"
                   onClick={() => videoMainRef.current?.openSummary()}
                   disabled={!summaryState.available}
                   className="glass-btn glass-btn-accent !p-2 lg:!px-4 lg:!py-2 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -646,6 +676,7 @@ const AppContent: React.FC<AppContentProps> = ({
                   </span>
                 </button>
                 <button
+                  data-guide="settings"
                   onClick={() => setIsSettingsModalVisible(true)}
                   className="glass-btn !p-2 lg:!px-4 lg:!py-2 text-gray-700 dark:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t("playerSettings")}
@@ -795,7 +826,11 @@ const AppContent: React.FC<AppContentProps> = ({
           shortcuts={dictationConfig?.shortcuts || DEFAULT_SHORTCUTS}
           handleSpeedChange={(speed) => videoMainRef.current?.updateSpeedSetting(speed)}
           handleAutoRepeatChange={(repeat) => videoMainRef.current?.updateAutoRepeatSetting(repeat)}
+          onShowGuide={() => videoMainRef.current?.startGuide()}
         />
+      )}
+      {isChannelListPage && !hasChosenLanguage && !isRestoring && allChannels.length > 0 && (
+        <LanguageChooser channels={allChannels} onPick={handleLanguageChange} />
       )}
       <RandomVideoModal
         visible={isRandomVideoModalVisible}

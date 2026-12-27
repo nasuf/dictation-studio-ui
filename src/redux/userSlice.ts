@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { ShortcutKeys, UserInfo, StructuredMissedWords } from "@/utils/type";
+import { DictationConfig, ShortcutKeys, UserInfo, StructuredMissedWords } from "@/utils/type";
 import { hasStoredSupabaseSession } from "@/utils/supabaseClient";
 
 // "restoring": a saved session exists and is being exchanged for our user info on page load
@@ -69,6 +69,10 @@ const userSlice = createSlice({
       if (state.userInfo) {
         state.userInfo.dictation_config.auto_repeat = action.payload;
       }
+    },
+    // What the account keeps beside the player settings. Save it with api.saveUserConfig too.
+    updateDictationConfig: (state, action: PayloadAction<Partial<DictationConfig>>) => {
+      if (state.userInfo) Object.assign(state.userInfo.dictation_config, action.payload);
     },
     setLanguage: (state, action: PayloadAction<string>) => {
       if (state.userInfo) {
@@ -146,6 +150,7 @@ export const {
   setDictationShortcutKeys,
   setDictationPlaybackSpeed,
   setDictationAutoRepeat,
+  updateDictationConfig,
   setLanguage,
   setIsSavingProgress,
   setMissedWords,

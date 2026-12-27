@@ -13,6 +13,7 @@ import {
   StepBackwardOutlined,
   StepForwardOutlined,
   RedoOutlined,
+  RobotOutlined,
   PlayCircleOutlined,
   CheckCircleOutlined,
   LockOutlined,
@@ -42,6 +43,7 @@ import {
   resetRepeatCount,
   setDictationAutoRepeat,
   setDictationPlaybackSpeed,
+  updateDictationConfig,
   setDictationShortcutKeys,
   setIsDictationStarted,
   setIsSavingProgress,
@@ -51,6 +53,8 @@ import InsightsPanel from "./InsightsPanel";
 import { createProgressWriter } from "@/utils/progressWriter";
 import { coachEvent, type Clip } from "@/utils/coach";
 import ReportHint from "./ReportHint";
+import DictationGuide, { type GuideStep } from "./DictationGuide";
+import { marksOf, tourStops, type TourStop } from "@/utils/guideTour";
 import { CoachPractice, type Practice } from "./CoachPractice";
 import JointPractice from "./JointPractice";
 import DictationSummaryModal from "./DictationSummaryModal";
@@ -70,6 +74,7 @@ const DICTATION_MODE_KEY = "dictationMode";
 type DictationMode = "words" | "semantic";
 // Docked beside the subtitles, or floating over the page with the subtitles and answer box in one column
 const SECOND_LISTEN_KEY = "dictationSecondListen";
+const GUIDE_SEEN_KEY = "dictationGuideSeen";
 const VIDEO_LAYOUT_KEY = "dictationVideoLayout";
 const RESIZE_CORNERS: { corner: ResizeCorner; className: string }[] = [
   { corner: "nw", className: "top-0 left-0 cursor-nwse-resize" },
@@ -146,6 +151,8 @@ export interface VideoMainRef {
   openSummary: () => void;
   updateSpeedSetting: (speed: number) => void;
   updateAutoRepeatSetting: (repeat: number) => void;
+  // The guide through one sentence, again
+  startGuide: () => void;
 }
 
 const SHORTCUT_ACTIONS = ["repeat", "prev", "next"] as const;
@@ -305,6 +312,12 @@ const VideoMain: React.ForwardRefRenderFunction<
   const [hasAccess, setHasAccess] = useState(false);
   const [showTextareaScrollbar, setShowTextareaScrollbar] = useState(false);
   const desktopLeftRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLDivElement>(null);
+  // The guide through the first sentence: its step, and the sentence it is done on. Then the tour:
+  // the features shown after that, and which one is on
+  const [guide, setGuide] = useState<{ step: GuideStep; index: number; tour?: { stops: TourStop[]; at: number } } | null>(null);
+  const guideRef = useRef(guide);
+  guideRef.current = guide;
   const desktopRightRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const [floatingPreferred, setFloatingPreferred] = useState(
@@ -1081,7 +1094,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   // Records a first answer that differs and plays the sentence again instead of revealing it
   const holdForSecondListen = () => {
     const index = currentSentenceIndex;
-    if (!secondListen || semanticMode || firstAnswer || !userInput.trim() || isKnown(index)) return false;
+    if (guide || !secondListen || semanticMode || firstAnswer || !userInput.trim() || isKnown(index)) return false;
     if (!compareInputWithTranscript(userInput, transcript[index].transcript).edits.length) return false;
     recordAnswer(index, userInput, false);
     setFirstAnswer({ index, text: userInput });
@@ -1097,7 +1110,9 @@ const VideoMain: React.ForwardRefRenderFunction<
     else saveUserInput();
     revealCurrentSentence();
     if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
-    scheduleNextSentence();
+    // The guide explains the result first; closing it plays the next sentence
+    if (guide) stopCurrentSentence();
+    else scheduleNextSentence();
   };
 
   const compareInputWithTranscript = (input: string, transcript: string) =>
@@ -1262,6 +1277,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     resetProgress,
     updateSpeedSetting: handleSpeedChange,
     updateAutoRepeatSetting: handleAutoRepeatChange,
+    startGuide,
   }));
 
   const handleUserInput = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
@@ -1348,11 +1364,133 @@ const VideoMain: React.ForwardRefRenderFunction<
     });
   };
 
+  const startGuide = () => {
+    const open = (index: number) => !!transcript[index] && !isKnown(index);
+    const index = open(wordsSentenceIndex) ? wordsSentenceIndex : transcript.findIndex((_, i) => open(i));
+    if (index < 0) {
+      message.info(t("guideNothingLeft"));
+      return;
+    }
+    if (semanticMode) changeMode("words");
+    else stopCurrentSentence();
+    setWordsSentenceIndex(index);
+    setUserInput("");
+    setGuide({ step: 1, index });
+  };
+  const startGuideRef = useRef(startGuide);
+  startGuideRef.current = startGuide;
+
+  const endGuide = () => {
+    const finished = guide?.step === 4;
+    setGuide(null);
+    dispatch(updateDictationConfig({ guide_seen: true }));
+    localStorage.setItem(GUIDE_SEEN_KEY, "1");
+    void api.saveUserConfig({ dictation_config: { guide_seen: true } }).catch(() => undefined);
+    if (finished) scheduleNextSentence();
+  };
+
+  const guideMark = (mark: string) => document.querySelector(`[data-guide="${mark}"]`);
+  const startTour = () => {
+    if (!guide) return;
+    // A mark can be there and hidden, as the rail in a narrow window
+    const stops = tourStops((mark) => !!guideMark(mark)?.getClientRects().length);
+    setGuide({ ...guide, tour: { stops, at: 0 } });
+  };
+  const moveTour = (by: 1 | -1) => {
+    if (!guide?.tour) return;
+    const at = guide.tour.at + by;
+    if (at >= guide.tour.stops.length) endGuide();
+    else setGuide({ ...guide, tour: at < 0 ? undefined : { ...guide.tour, at } });
+  };
+  const nextInGuide = () => (guide?.tour ? moveTour(1) : startTour());
+  const guideTargets = (): Element[] => {
+    if (!guide) return [];
+    const one = (element: Element | null | undefined) => (element ? [element] : []);
+    if (guide.step === 1) return one(floatingPlayer.frameRef.current);
+    if (guide.step < 4) return one(composerRef.current);
+    const answered = subtitlesRef.current?.querySelectorAll(".subtitle-item")[guide.index];
+    if (!guide.tour) return one(answered);
+    const stop = guide.tour.stops[guide.tour.at];
+    // The analysis of a sentence can take a moment to arrive: its row until then
+    if (stop === "sentence") return one(answered?.querySelector("[data-sentence-insight-anchor]") ?? answered);
+    return marksOf(stop).flatMap((mark) => one(guideMark(mark)));
+  };
+  const guideCard = () => {
+    if (!guide) return null;
+    const { step, tour } = guide;
+    const skip = { label: t(step === 4 ? "guideStart" : "guideSkip"), onClick: endGuide };
+    if (tour) {
+      const stop = tour.stops[tour.at];
+      const last = tour.at === tour.stops.length - 1;
+      return (
+        <DictationGuide id={stop} target={guideTargets} locked label={t("tourTitle")} at={tour.at + 1} total={tour.stops.length}
+          head={t("tourHead_" + stop)} icon={stop === "sentence" ? <RobotOutlined /> : undefined} text={t("tourText_" + stop)} back={() => moveTour(-1)}
+          next={{ label: t(last ? "startDictation" : "guideNext"), onClick: nextInGuide }}
+          skip={last ? undefined : skip} />
+      );
+    }
+    return (
+      <DictationGuide id={String(step)} target={guideTargets} locked={step === 1 || step === 4} label={t("guideTitle")} at={step} total={4}
+        head={t("guideHead" + step)} text={t("guideStep" + step)} keyCode={step < 3 ? shortcuts.repeat : shortcuts.next}
+        legend={step === 4} next={step === 4 ? { label: t("guideDone"), onClick: nextInGuide } : undefined} skip={skip} />
+    );
+  };
+
+  // Offered on the very first video. Learners from before the guide existed have answers already.
+  const guideReady = loaded && hasAccess && !isLoadingTranscript && !isCheckingQuota && !semanticMode && transcript.length > 0;
+  const untouched = !transcript.some((item) => item.userInput);
+  const guideSeen = !!userInfo?.dictation_config?.guide_seen;
+  useEffect(() => {
+    if (!guideReady || !untouched || guideSeen || guideRef.current || localStorage.getItem(GUIDE_SEEN_KEY)) return;
+    let live = true;
+    api.getAllProgress().then(({ data }) => {
+      if (!live) return;
+      if ((data.progress as { overallCompletion: number }[]).some((video) => video.overallCompletion > 0)) {
+        localStorage.setItem(GUIDE_SEEN_KEY, "1");
+      } else startGuideRef.current();
+    }).catch(() => undefined);
+    return () => { live = false; };
+    // Only when the page gets ready: writing the first word must not ask again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideReady, guideSeen, channelId, videoId]);
+  useEffect(() => setGuide(null), [channelId, videoId]);
+
+  // The steps follow what the learner does
+  const guideAnswered = !!guide && !!transcript[guide.index]?.userInput && revealedSentences.includes(guide.index);
+  useEffect(() => {
+    if (!guide || guide.step === 4) return;
+    const step = guideAnswered ? 4
+      : guide.step === 1 && sessionActive ? 2
+      : guide.step === 2 && userInput.trim().length >= 3 ? 3
+      : guide.step;
+    if (step !== guide.step) setGuide({ ...guide, step });
+  }, [guide, guideAnswered, sessionActive, userInput]);
+  useEffect(() => {
+    if (!guide) return;
+    const column = desktopLeftRef.current;
+    const part = guideTargets()[0];
+    // A low window cuts the column off below
+    if (column && part && column.contains(part) && !floating) {
+      const [outer, inner] = [column.getBoundingClientRect(), part.getBoundingClientRect()];
+      if (inner.bottom > outer.bottom) column.scrollTop += inner.bottom - outer.bottom;
+      else if (inner.top < outer.top) column.scrollTop -= outer.top - inner.top;
+    }
+    composerRef.current?.querySelector("textarea")?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guide?.step, guide?.tour?.at]);
+
   // What a shortcut does, with the current state
   const runShortcutRef = useRef<(action: ShortcutAction) => void>(() => {});
   runShortcutRef.current = (action) => {
     if (!playerRef.current || transcript.length === 0) return;
     lastActivityRef.current = Date.now();
+    if (guide) {
+      if (guide.step === 4 && action === "next") return nextInGuide();
+      if (guide.tour && action === "prev") return moveTour(-1);
+      if (guide.tour) return;
+      // Nothing to go back to, and nothing written yet
+      if (action === "prev" || (action === "next" && !voiceActiveRef.current && !userInput.trim())) return;
+    }
     switch (action) {
       case "repeat":
         playCurrentSentence();
@@ -1721,6 +1859,7 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   return (
     <>
+      {guideCard()}
       {jointOpen && channelId && videoId && transcriptVersion && (
         <JointPractice channelId={channelId} videoId={videoId} transcript={transcript} language={channel?.language} version={transcriptVersion}
           revealed={revealedSentences} onClose={() => setJointOpen(false)}
@@ -1916,7 +2055,7 @@ const VideoMain: React.ForwardRefRenderFunction<
             </div>
             <div className={`${floating ? "order-3" : "max-w-xl"} w-full flex-shrink-0 space-y-3`}>
               <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-                <div className="glass inline-flex rounded-full p-0.5" role="radiogroup">
+                <div data-guide="semantic" className="glass inline-flex rounded-full p-0.5" role="radiogroup">
                   {(["words", "semantic"] as const).map((key) => (
                     // What the mode asks for, shown on hover instead of a line that takes up the column's height
                     <Tooltip
@@ -1972,7 +2111,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                   />
                 )}
                 {fullAI && transcriptVersion && (
-                  <button type="button" className="glass-btn !px-3 !py-1.5 !text-xs text-indigo-700 dark:text-indigo-300"
+                  <button type="button" data-guide="joint" className="glass-btn !px-3 !py-1.5 !text-xs text-indigo-700 dark:text-indigo-300"
                     onClick={() => {pauseForExercise(); setJointOpen(true);}}>
                     {t("coachJoint")}
                   </button>
@@ -1980,6 +2119,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                 {!semanticMode && (
                   <button
                     type="button"
+                    data-guide="secondListen"
                     onClick={toggleSecondListen}
                     aria-pressed={secondListen}
                     title={t("secondListenHint")}
@@ -2074,6 +2214,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                   </button>
                 </div>
               )}
+              <div ref={composerRef}>
               <AnswerComposer
                 value={userInput}
                 onChange={handleUserInput}
@@ -2100,6 +2241,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                 onSubmit={submitAnswer}
                 placeholder={semanticMode ? t("semanticPlaceholder") : undefined}
               />
+              </div>
             </div>
           </div>
 
