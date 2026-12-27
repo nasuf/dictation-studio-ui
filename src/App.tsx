@@ -8,20 +8,19 @@ import {
   setUser,
   setIsLoginModalVisible,
 } from "./redux/userSlice";
-import i18n from "./utils/i18n";
+import i18n, { openingLanguage } from "./utils/i18n";
 import AppContent from "@/components/Content";
 import LoginModal from "@/components/LoginModal";
 import { api } from "@/api/api";
 import "../global.css";
 import HomePage from "@/components/HomePage";
 import { RootState } from "@/redux/store";
-import { DEFAULT_LANGUAGE } from "@/utils/const";
 import { supabase } from "@/utils/supabaseClient";
 import PaymentSuccess from "@/components/PaymentSuccess";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { DEFAULT_EXPLANATION_LANGUAGE } from "@/hooks/useExplanationLanguage";
 import { inviteCodeForLogin, takeInviteResult } from "@/utils/invite";
-import { pickedUiLanguage } from "@/utils/uiLanguage";
+import { pickedUiLanguage, visitorUiLanguage } from "@/utils/uiLanguage";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import WindowTooSmall from "@/components/WindowTooSmall";
 
@@ -40,7 +39,8 @@ const App: React.FC = () => {
   const { t, i18n: { language: uiLanguage } } = useTranslation();
   const { isDark: isDarkMode } = useThemeMode();
   const language = useSelector(
-    (state: RootState) => state.user.userInfo?.language ?? pickedUiLanguage() ?? DEFAULT_LANGUAGE
+    ({ user }: RootState) =>
+      user.userInfo?.language ?? (user.authStatus === "restoring" ? openingLanguage : visitorUiLanguage())
   );
   
   // Narrower than an iPad mini in portrait, or a phone held sideways
@@ -94,7 +94,7 @@ const App: React.FC = () => {
             explanation_language:
               user_metadata.explanation_language ?? DEFAULT_EXPLANATION_LANGUAGE,
             // The interface as it was before signing up; only used when this creates the account
-            language: pickedUiLanguage() ?? user_metadata.language,
+            language: pickedUiLanguage() ?? user_metadata.language ?? visitorUiLanguage(),
             // Typed at email sign-up, or from an invite link
             invite_code: inviteCodeForLogin(user_metadata.invite_code),
           };

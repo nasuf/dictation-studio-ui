@@ -15,22 +15,25 @@ import { useTranslation } from "react-i18next";
 import { api, UI_HOST } from "@/api/api";
 import { DEFAULT_EXPLANATION_LANGUAGE, ExplanationLanguage } from "@/hooks/useExplanationLanguage";
 import ExplanationLanguageDropdown from "@/components/ExplanationLanguageDropdown";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/redux/store";
 import { clearUser, setUser } from "@/redux/userSlice";
 import { EMAIL_VERIFIED_KEY, INVITE_CODE_KEY } from "@/utils/const";
 import { supabase } from "@/utils/supabaseClient";
 import { motion, AnimatePresence } from "framer-motion";
 import { AvatarGrid } from "@/components/dictation/video/Widget";
-import { pickedUiLanguage } from "@/utils/uiLanguage";
+import { pickedUiLanguage, visitorUiLanguage } from "@/utils/uiLanguage";
 import { localStorageCleanup } from "@/utils/util";
 import { encryptPasswordDeterministic } from "@/utils/encryption";
 import { inviteCodeForLogin, normalizeInviteCode, pendingInviteCode, takeInviteResult } from "@/utils/invite";
-import { authErrorKey, sendResetEmail } from "@/utils/passwordAuth";
+import { authErrorKey, sendResetEmail, signUpOptions } from "@/utils/passwordAuth";
+import { keepPendingSignUp, pendingSignUp, type PendingSignUp } from "@/utils/pendingSignUp";
+import VerifyEmail from "@/components/VerifyEmail";
 
 // Sign in and sign up: email and password or Google, with an avatar picked on sign-up, and a reset
 // link for a forgotten password. Used by the login modal and the home page.
 interface AuthFormProps {
-  // After a sign-up, a Google redirect starts, or a sign-in succeeds
+  // After a Google redirect starts, or a sign-in succeeds. A sign-up stays, to say an email is on its way.
   onDone?: () => void;
   // Runs a moment after a sign-in; reloads the page by default
   afterSignIn?: () => void;
@@ -51,6 +54,9 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
   // Filled into the sign-in and reset forms when they open
   const [loginEmail, setLoginEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  // A new account whose email isn't confirmed yet
+  const [pending, setPending] = useState(pendingSignUp);
+  const signedIn = useSelector((state: RootState) => !!state.user.userInfo);
   const [avatar, setAvatar] = useState<string>("");
   const [isAvatarModalVisible, setIsAvatarModalVisible] = useState(false);
   const [avatarOptions, setAvatarOptions] = useState<string[]>([]);
@@ -75,6 +81,21 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
     setAvatarOptions(initialAvatars);
   }, []);
 
+  const waitForEmail = (next: PendingSignUp | null) => {
+    keepPendingSignUp(next);
+    setPending(next);
+  };
+
+  // Confirmed in another tab: this one is signed in too
+  const confirmed = signedIn && !!pending;
+  useEffect(() => {
+    if (!confirmed) return;
+    keepPendingSignUp(null);
+    setPending(null);
+    onDone?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [confirmed]);
+
   const handleRegister = async (values: any) => {
     setIsLoading(true);
     try {
@@ -89,13 +110,13 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
         email: values.email,
         password: encryptedPassword, // Use encrypted password
         options: {
-          emailRedirectTo: `${UI_HOST}/signup-success`,
+          ...signUpOptions,
           // Kept with the account until its first login creates our user record
           data: {
             full_name: values.username,
             avatar_url: avatar,
             explanation_language: explanationLanguage,
-            language: pickedUiLanguage(),
+            language: visitorUiLanguage(),
             // Applied at the first login, after the email is confirmed
             invite_code: normalizeInviteCode(values.inviteCode) ?? undefined,
           },
@@ -116,13 +137,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
         return;
       }
 
-      setIsRegistering(false);
-      onDone?.();
-      // display this warning message for 10 seconds
-      message.success(
-        t("registerSuccessful"),
-        10, // Duration in seconds
-      );
+      waitForEmail({ email: values.email, sentAt: Date.now() });
     } catch (error) {
       console.error("Registration error:", error);
       message.error(t("registerFormErrorMessage"));
@@ -136,6 +151,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
     try {
       let loginSuccess = false;
       let userData = null;
+      let unconfirmed = false;
 
       // Strategy 1: Try encrypted password first (for new users)
       try {
@@ -148,6 +164,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
           email: values.email,
           password: encryptedPassword,
         });
+        unconfirmed = error?.code === "email_not_confirmed";
 
         if (!error && data.user) {
           loginSuccess = true;
@@ -167,6 +184,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
             email: values.email,
             password: values.password, // Original password
           });
+          unconfirmed ||= error?.code === "email_not_confirmed";
 
           if (!error && data.user) {
             loginSuccess = true;
@@ -206,6 +224,10 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
       }
 
       // If both strategies failed
+      if (!loginSuccess && unconfirmed) {
+        waitForEmail({ email: values.email, sentAt: 0 });
+        return;
+      }
       if (!loginSuccess) {
         message.error("Invalid email or password");
         setIsLoading(false);
@@ -227,7 +249,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
           userData.avatar_url,
           userData.explanation_language,
           inviteCode,
-          pickedUiLanguage() ?? userData.language,
+          pickedUiLanguage() ?? userData.language ?? visitorUiLanguage(),
         );
 
         if (response.status === 200) {
@@ -348,6 +370,23 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
       />
     </Form.Item>
   );
+
+  if (pending) {
+    const leave = (register: boolean) => {
+      waitForEmail(null);
+      setLoginEmail(pending.email);
+      setIsForgot(false);
+      setIsRegistering(register);
+    };
+    return (
+      <VerifyEmail
+        pending={pending}
+        onSent={() => waitForEmail({ ...pending, sentAt: Date.now() })}
+        onChangeEmail={() => leave(true)}
+        onSignIn={() => leave(false)}
+      />
+    );
+  }
 
   return (
     <>

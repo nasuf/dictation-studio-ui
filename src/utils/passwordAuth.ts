@@ -10,6 +10,13 @@ export const sendResetEmail = (email: string) =>
     redirectTo: `${config.UI_HOST}/reset-password`,
   });
 
+// Where the link in the verification email ends up
+export const signUpOptions = { emailRedirectTo: `${config.UI_HOST}/signup-success` };
+
+// Sends the verification email of a new account again; only the latest link works
+export const resendSignUpEmail = (email: string) =>
+  supabase.auth.resend({ type: "signup", email, options: signUpOptions });
+
 // Supabase keeps the password we derive from the typed one (see encryptPasswordDeterministic), so a
 // password set here signs in through the email form
 export const setPassword = async (email: string, password: string) =>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Dropdown, Tooltip, message } from "antd";
 import type { MenuProps } from "antd";
 import {
@@ -19,11 +19,11 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/api/api";
 import { useLanguageToggle } from "@/hooks/useLanguageToggle";
-import { pickUiLanguage } from "@/utils/uiLanguage";
+import { UI_LANGUAGE_NAMES } from "@/utils/uiLanguage";
 import { useReportBadge } from "@/hooks/useReportBadge";
 import { REPORTS_PATH } from "@/utils/reportBadge";
 import { RootState } from "@/redux/store";
-import { clearUser, setLanguage, setUser } from "@/redux/userSlice";
+import { clearUser } from "@/redux/userSlice";
 import { USER_ROLE } from "@/utils/const";
 import { supabase } from "@/utils/supabaseClient";
 import { localStorageCleanup } from "@/utils/util";
@@ -32,16 +32,8 @@ import { THEME_MODES, ThemeMode, useThemeMode } from "@/hooks/useThemeMode";
 
 const COLLAPSED_KEY = "railCollapsed";
 
-const LANGUAGES = [
-  { key: "en", label: "English", short: "EN" },
-  { key: "zh", label: "简体中文", short: "简" },
-  { key: "zhTraditional", label: "繁體中文", short: "繁" },
-  { key: "ja", label: "日本語", short: "日" },
-  { key: "ko", label: "한국어", short: "한" },
-  { key: "es", label: "Español", short: "ES" },
-  { key: "fr", label: "Français", short: "FR" },
-  { key: "de", label: "Deutsch", short: "DE" },
-];
+const SHORT: Record<string, string> = { en: "EN", zh: "简", zhTraditional: "繁", ja: "日", ko: "한", es: "ES", fr: "FR", de: "DE" };
+const LANGUAGES = Object.entries(UI_LANGUAGE_NAMES).map(([key, label]) => ({ key, label, short: SHORT[key] }));
 
 interface Props {
   // The user's saved interface language
@@ -128,7 +120,7 @@ const AppRail: React.FC<Props> = ({
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const authStatus = useSelector((state: RootState) => state.user.authStatus);
   const unread = useReportBadge(authStatus === "authenticated" ? userInfo?.email : undefined);
-  const { toggleLanguage, currentLanguage } = useLanguageToggle();
+  const { toggleLanguage, chooseLanguage, currentLanguage } = useLanguageToggle();
   const theme = useThemeMode();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
   const sectionsRef = useRef<HTMLDivElement>(null);
@@ -149,19 +141,6 @@ const AppRail: React.FC<Props> = ({
   useEffect(() => {
     toggleLanguage(language);
   }, [language, toggleLanguage]);
-
-  const changeLanguage = useCallback(
-    (lang: string) => {
-      pickUiLanguage(lang);
-      toggleLanguage(lang);
-      dispatch(setLanguage(lang));
-      if (userInfo) {
-        dispatch(setUser({ ...userInfo, language: lang }));
-        api.saveUserConfig({ language: lang });
-      }
-    },
-    [toggleLanguage, userInfo, dispatch]
-  );
 
   const logout = async () => {
     try {
@@ -219,7 +198,7 @@ const AppRail: React.FC<Props> = ({
 
   const languageMenu: MenuProps = {
     selectedKeys: [currentLanguage],
-    onClick: ({ key }) => changeLanguage(key),
+    onClick: ({ key }) => chooseLanguage(key),
     items: LANGUAGES.map((lang) => ({
       key: lang.key,
       label: (

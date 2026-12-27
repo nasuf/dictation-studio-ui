@@ -5,7 +5,8 @@ import { diagnosisI18n } from "./diagnosisI18n";
 import { packI18n } from "./packI18n";
 import i18n, { type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
-import { pickedUiLanguage } from "./uiLanguage";
+import { hasStoredSupabaseSession } from "./supabaseClient";
+import { supportedUiLanguage, visitorUiLanguage } from "./uiLanguage";
 
 const enTranslations = {
   signIn: "Sign In",
@@ -30,8 +31,6 @@ const enTranslations = {
   loginFormUsernameOrEmailPrompt: "Please enter your email",
   loginFormPasswordPrompt: "Please enter your password",
   loginFormSubmitButtonText: "Submit",
-  registerSuccessful:
-    "Registration successful! Please check your email to verify your account.",
   registerFormUsernamePrompt: "Please enter your username",
   registerFormEmailPrompt: "Please enter your email",
   registerFormEmailInvalidPrompt: "Please enter a valid email",
@@ -452,12 +451,9 @@ const enTranslations = {
   basicPlanQuotaInfo:
     "Free User: {{used}}/{{limit}} videos ({{startDate}} - {{endDate}})",
   freeUserQuotaHeader: "Current Usage: {{used}}/{{limit}} videos",
-  freeUserQuotaRenewal: "Resets on {{endDate}}",
   infiniteVideos: "unlimited videos",
   upgradeNow: "Subscribe Now",
   failedToLoadDictation: "Failed to load dictation data",
-  quotaConfirmation: "Free User Quota Confirmation",
-  currentQuotaStatus: "Current quota status: {{used}}/{{limit}} videos",
   quotaRenewalInfo: "Your quota will reset on {{endDate}}",
   proceedWithDictation: "Would you like to proceed with this dictation?",
   proceed: "Proceed",
@@ -1041,7 +1037,6 @@ const zhTranslations = {
   loginFormUsernameOrEmailPrompt: "请输入邮箱",
   loginFormPasswordPrompt: "请输入密码",
   loginFormSubmitButtonText: "登录",
-  registerSuccessful: "注册成功！请检查您的电子邮件以验证您的帐户。",
   registerFormUsernamePrompt: "请输入用户名",
   registerFormEmailPrompt: "请输入邮箱地址",
   registerFormEmailInvalidPrompt: "请输入有效的邮箱地址",
@@ -1449,12 +1444,9 @@ const zhTranslations = {
   basicPlanQuotaInfo:
     "免费用户：已用 {{used}}/{{limit}} 个视频（{{startDate}} - {{endDate}})",
   freeUserQuotaHeader: "当前使用：{{used}}/{{limit}} 个视频",
-  freeUserQuotaRenewal: "将于 {{endDate}} 重置",
   infiniteVideos: "无限制视频",
   upgradeNow: "立即订阅",
   failedToLoadDictation: "加载听写数据失败",
-  quotaConfirmation: "免费用户配额确认",
-  currentQuotaStatus: "当前配额状态：{{used}}/{{limit}} 个视频",
   quotaRenewalInfo: "您的配额将于 {{endDate}} 重置",
   proceedWithDictation: "是否继续进行此次听写？",
   proceed: "继续",
@@ -2020,7 +2012,6 @@ const zhTraditionalTranslations = {
   loginFormUsernameOrEmailPrompt: "請輸入電子郵件",
   loginFormPasswordPrompt: "請輸入密碼",
   loginFormSubmitButtonText: "登入",
-  registerSuccessful: "註冊成功！請檢查您的電子郵件以驗證您的帳戶。",
   registerFormUsernamePrompt: "請輸入用戶名",
   registerFormEmailPrompt: "請輸入電子郵件地址",
   registerFormEmailInvalidPrompt: "請輸入有效的電子郵件地址",
@@ -2351,12 +2342,9 @@ const zhTraditionalTranslations = {
   basicPlanQuotaInfo:
     "免費用戶：已用 {{used}}/{{limit}} 個視頻（{{startDate}} - {{endDate}})",
   freeUserQuotaHeader: "目前使用：{{used}}/{{limit}} 個視頻",
-  freeUserQuotaRenewal: "將於 {{endDate}} 重置",
   infiniteVideos: "無限制視頻",
   upgradeNow: "立即訂閱",
   failedToLoadDictation: "載入聽寫資料失敗",
-  quotaConfirmation: "免費用戶配額確認",
-  currentQuotaStatus: "目前配額狀態：{{used}}/{{limit}} 個視頻",
   quotaRenewalInfo: "您的配額將於 {{endDate}} 重置",
   proceedWithDictation: "是否繼續進行此次聽寫？",
   proceed: "繼續",
@@ -3007,8 +2995,6 @@ const jaTranslations = {
     "ユーザー名またはメールアドレスを入力してください",
   loginFormPasswordPrompt: "パスワードを入力してください",
   loginFormSubmitButtonText: "ログイン",
-  registerSuccessful:
-    "登録成功！メールアドレスを確認して登録が完了しました。アカウントを認証するには、メールをご確認ください。",
   registerFormUsernamePrompt: "ユーザー名を入力してください",
   registerFormEmailPrompt: "メールアドレスを入力してください",
   registerFormEmailInvalidPrompt:
@@ -3341,12 +3327,9 @@ const jaTranslations = {
   basicPlanQuotaInfo:
     "無料ユーザー：{{used}}/{{limit}} ビデオ（{{startDate}} - {{endDate}})",
   freeUserQuotaHeader: "現在の使用状況：{{used}}/{{limit}} ビデオ",
-  freeUserQuotaRenewal: "{{endDate}}にリセットされます",
   infiniteVideos: "無制限のビデオ",
   upgradeNow: "今すぐサブスクライブ",
   failedToLoadDictation: "加載聴写データの読み込みに失敗しました",
-  quotaConfirmation: "無料ユーザークォータ確認",
-  currentQuotaStatus: "現在のクォータ状況：{{used}}/{{limit}} ビデオ",
   quotaRenewalInfo: "クォータは{{endDate}}にリセットされます",
   proceedWithDictation: "この聴写を続行しますか？",
   proceed: "続行",
@@ -4002,8 +3985,6 @@ const koTranslations = {
   loginFormUsernameOrEmailPrompt: "사용자 이름 또는 이메일을 입력하세요",
   loginFormPasswordPrompt: "비밀번호를 입력하세요",
   loginFormSubmitButtonText: "로그인",
-  registerSuccessful:
-    "회원가입이 완료되었습니다. 계정을 인증하려면 이메일을 확인해 주세요.",
   registerFormUsernamePrompt: "사용자 이름을 입력하세요",
   registerFormEmailPrompt: "이메일 주소를 입력하세요",
   registerFormEmailInvalidPrompt: "이메일 주소는 유효한 것을 입력하세요",
@@ -4336,12 +4317,9 @@ const koTranslations = {
   basicPlanQuotaInfo:
     "무료 사용자: {{used}}/{{limit}} 동영상 ({{startDate}} - {{endDate}})",
   freeUserQuotaHeader: "현재 사용량: {{used}}/{{limit}} 동영상",
-  freeUserQuotaRenewal: "{{endDate}}에 재설정됩니다",
   infiniteVideos: "무제한 동영상",
   upgradeNow: "지금 구독하기",
   failedToLoadDictation: "받아쓰기 데이터 로딩 실패",
-  quotaConfirmation: "무료 사용자 할당량 확인",
-  currentQuotaStatus: "현재 할당량 상태: {{used}}/{{limit}} 동영상",
   quotaRenewalInfo: "할당량은 {{endDate}}에 재설정됩니다",
   proceedWithDictation: "이 받아쓰기를 계속하시겠습니까?",
   proceed: "계속하기",
@@ -4977,7 +4955,7 @@ const LOADED_ON_DEMAND: Record<string, () => Promise<{ default: Record<string, s
   de: () => import("./locales/de"),
 };
 // The interface language last used here. The account says which one to show, but only after sign-in has been
-// restored; loading the texts meanwhile keeps English from showing first.
+// restored; opening in this one meanwhile keeps another language from showing first.
 const LAST_LANGUAGE_KEY = "uiLanguage";
 export const rememberLanguage = (language: string) => localStorage.setItem(LAST_LANGUAGE_KEY, language);
 const onDemand: BackendModule = {
@@ -5009,8 +4987,8 @@ i18n.use(onDemand).use(initReactI18next).init({
 });
 
 const lastLanguage = localStorage.getItem(LAST_LANGUAGE_KEY);
-if (lastLanguage && lastLanguage in LOADED_ON_DEMAND) void i18n.loadLanguages(lastLanguage);
-const picked = pickedUiLanguage();
-if (picked) void i18n.changeLanguage(picked);
+// While a sign-in is being restored, the language shown last is the account's
+export const openingLanguage = lastLanguage && hasStoredSupabaseSession() ? supportedUiLanguage(lastLanguage) : visitorUiLanguage();
+if (openingLanguage !== "en") void i18n.changeLanguage(openingLanguage);
 
 export default i18n;

@@ -203,6 +203,38 @@ const messages: Record<string, [string,string,string,string,string]> = {
   guideResetAll: ["Reset the guide and language choice","重置指引和选语言","重置指引和選語言","ガイドと言語選択をリセット","안내와 언어 선택 초기화"],
   guideResetDone: ["Reset. Open an unfinished video to see the guide.","已重置，打开一个没写完的视频即可看到指引。","已重置，開啟一部沒寫完的影片即可看到指引。","リセットしました。未完了の動画を開くとガイドが表示されます。","초기화했어요. 아직 다 쓰지 않은 영상을 열어 보세요."],
   guideResetFailed: ["Could not reset the guide. Try again.","重置失败，请再试一次。","重置失敗，請再試一次。","リセットできませんでした。もう一度お試しください。","초기화하지 못했어요. 다시 시도해 주세요."],
+  quotaLeft: [
+    "Free plan: {{count}} more new videos until {{date}}",
+    "免费版：{{date}} 前还可打开 {{count}} 个新视频",
+    "免費版：{{date}} 前還可開啟 {{count}} 部新影片",
+    "無料プラン：{{date}} まであと {{count}} 本の新しい動画を開けます",
+    "무료 플랜: {{date}}까지 새 영상 {{count}}개를 더 열 수 있어요",
+  ],
+  quotaLow: ["Free videos left: {{count}}","还剩 {{count}} 个免费视频","還剩 {{count}} 部免費影片","無料の動画は残り {{count}} 本です","무료 영상이 {{count}}개 남았어요"],
+  quotaLowText: [
+    "Opening this video uses one of them. Videos you have opened before stay free.",
+    "打开这个视频会用掉 1 个，以前打开过的视频不再计数。",
+    "開啟這部影片會用掉 1 部，以前開啟過的影片不再計數。",
+    "この動画を開くと 1 本使います。以前開いた動画は数えません。",
+    "이 영상을 열면 1개를 사용해요. 전에 연 영상은 다시 세지 않아요.",
+  ],
+  verifyEmailTitle: ["Check your inbox","查收验证邮件","查收驗證郵件","メールを確認してください","메일을 확인해 주세요"],
+  verifyEmailSentTo: ["We sent a verification email to","验证邮件已发到","驗證郵件已寄到","確認メールの送信先","인증 메일을 보낸 주소"],
+  verifyEmailText: [
+    "Open the link in it to finish signing up. If it isn’t there in a few minutes, look in your spam folder.",
+    "点开邮件里的链接即可完成注册。几分钟后还没收到，请看看垃圾邮件。",
+    "點開郵件裡的連結即可完成註冊。幾分鐘後還沒收到，請看看垃圾郵件。",
+    "メール内のリンクを開くと登録が完了します。数分待っても届かない場合は、迷惑メールをご確認ください。",
+    "메일 속 링크를 열면 가입이 완료돼요. 몇 분이 지나도 없으면 스팸함을 확인해 주세요.",
+  ],
+  verifyEmailResend: ["Send it again","重新发送","重新寄送","もう一度送る","다시 보내기"],
+  verifyEmailResendIn: ["Send it again in {{seconds}} s","{{seconds}} 秒后可重新发送","{{seconds}} 秒後可重新寄送","{{seconds}} 秒後に再送できます","{{seconds}}초 후 다시 보낼 수 있어요"],
+  verifyEmailResent: ["Sent again. Use the link in the newest email.","已重新发送，请使用最新一封邮件里的链接。","已重新寄送，請使用最新一封郵件裡的連結。","再送しました。最新のメールのリンクを使ってください。","다시 보냈어요. 가장 최근 메일의 링크를 사용해 주세요."],
+  verifyEmailFailed: ["The email could not be sent. Try again in a moment.","邮件没有发出，请稍后再试。","郵件沒有寄出，請稍後再試。","メールを送信できませんでした。しばらくしてからお試しください。","메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요."],
+  verifyEmailChange: ["Use another email","换个邮箱注册","換個郵箱註冊","別のメールアドレスを使う","다른 이메일 사용"],
+  verifyEmailSignIn: ["Verified? Sign in","已验证，去登录","已驗證，去登入","確認済みの方はサインイン","인증했다면 로그인"],
+  confirmEmailText: ["Confirm your email to finish signing up","确认邮箱，完成注册","確認郵箱，完成註冊","メールアドレスを確認して登録を完了してください","이메일을 확인하고 가입을 완료하세요"],
+  confirmEmail: ["Confirm email","确认邮箱","確認郵箱","メールアドレスを確認","이메일 확인"],
 };
 const language = (i:number) => Object.fromEntries(Object.entries(messages).map(([key, text]) => [key,text[i]]));
 export const coachI18n = {en:language(0),zh:language(1),zhTraditional:language(2),ja:language(3),ko:language(4)};

@@ -12,6 +12,7 @@ import { RootState } from "@/redux/store";
 import AuthForm from "@/components/AuthForm";
 import ResetPasswordCard from "@/components/ResetPassword";
 import DictationDemo from "@/components/DictationDemo";
+import LanguageMenu from "@/components/LanguageMenu";
 
 const TITLE = "Dictation Studio";
 const TYPE_MS = 150;
@@ -89,7 +90,7 @@ const HomePage: React.FC = () => {
   } else if (isSignUpPendingConfirmation) {
     card = (
       <div className="home-card-center">
-        <p className="home-card-text">Please confirm your email to complete registration</p>
+        <p className="home-card-text">{t("confirmEmailText")}</p>
         <button
           type="button"
           className="home-cta"
@@ -99,7 +100,7 @@ const HomePage: React.FC = () => {
             window.open(confirmationUrl, "_blank");
           }}
         >
-          Confirm Email
+          {t("confirmEmail")}
           <ArrowRightOutlined />
         </button>
       </div>
@@ -142,6 +143,8 @@ const HomePage: React.FC = () => {
 
       {/* Small and in the corner: the title already says the name, so no alt text either */}
       <img src="/favicon.svg" alt="" className="absolute left-8 top-7 w-9 h-9" />
+
+      <LanguageMenu className="!absolute right-8 top-6 z-10" />
 
       <main className="home-stage relative">
         <section className="home-intro">

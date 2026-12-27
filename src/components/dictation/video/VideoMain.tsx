@@ -159,6 +159,8 @@ type ShortcutAction = (typeof SHORTCUT_ACTIONS)[number];
 
 // Completion (%) from which the dictation can be ended with a summary
 export const SUMMARY_FROM_COMPLETION = 50;
+// Opening a video asks first from this many free videos left; before that the page only says how many there are
+const QUOTA_ASK_FROM_LEFT = 2;
 // The timer keeps running this long after the last keystroke (or the end of a sentence)
 const TYPING_IDLE_MS = 5000;
 
@@ -460,20 +462,14 @@ const VideoMain: React.ForwardRefRenderFunction<
     quotaModalRef.current = modal;
   };
 
-  // A free user opens a new video on the quota before getting its transcript: resolves true once
-  // they agree
+  // The last free videos are not spent by accident: resolves true once the user agrees
   const confirmQuotaUse = (quotaData: QuotaResponse) =>
     new Promise<boolean>((resolve) => {
       quotaModalRef.current = Modal.confirm({
-        title: t("quotaConfirmation"),
+        title: t("quotaLow", { count: quotaData.limit - quotaData.used }),
         content: (
           <div>
-            <p>
-              {t("currentQuotaStatus", {
-                used: quotaData.used,
-                limit: quotaData.limit,
-              })}
-            </p>
+            <p>{t("quotaLowText")}</p>
             <p>
               {t("quotaRenewalInfo", {
                 endDate: formatDate(quotaData.endDate, i18n.language),
@@ -517,7 +513,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         }
         // notifyQuota: a free plan, and this video isn't on the quota yet
         if (quotaData?.notifyQuota) {
-          const proceed = await confirmQuotaUse(quotaData);
+          const proceed = quotaData.limit - quotaData.used > QUOTA_ASK_FROM_LEFT || await confirmQuotaUse(quotaData);
           if (cancelled) return;
           if (!proceed) {
             backToVideoList();
@@ -1961,16 +1957,10 @@ const VideoMain: React.ForwardRefRenderFunction<
                 quotaInfo.limit !== -1 && (
                   <div className="mb-4 bg-blue-50 border-l-4 border-blue-500 p-3 rounded-md shadow-sm dark:bg-blue-900/30 dark:border-blue-400">
                     <p className="text-md text-blue-700 dark:text-blue-300">
-                      {t("freeUserQuotaHeader", {
-                        used: quotaInfo.used,
-                        limit: quotaInfo.limit === -1 ? "∞" : quotaInfo.limit,
+                      {t("quotaLeft", {
+                        count: Math.max(0, quotaInfo.limit - quotaInfo.used),
+                        date: formatDate(quotaInfo.endDate, i18n.language),
                       })}
-                      <span className="mx-1">•</span>
-                      <span className="text-sm text-blue-600 dark:text-blue-200">
-                        {t("freeUserQuotaRenewal", {
-                          endDate: formatDate(quotaInfo.endDate, i18n.language),
-                        })}
-                      </span>
                     </p>
                   </div>
                 )}
