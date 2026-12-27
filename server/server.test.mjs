@@ -414,7 +414,7 @@ test("with many languages the pages say what there is in each", async () => {
 });
 
 test("the reading languages are the ones the app offers", () => {
-  const source = readFileSync(new URL("../src/hooks/useLanguageToggle.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/utils/uiLanguage.ts", import.meta.url), "utf8");
   const offered = JSON.parse(/UI_LANGUAGES = (\[[^\]]*\])/.exec(source)[1]);
   assert.deepEqual(READING_LANGUAGES, offered.map((code) => ({ zh: "zh-Hans", zhTraditional: "zh-Hant" })[code] ?? code));
 });

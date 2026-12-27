@@ -72,7 +72,7 @@ const userSlice = createSlice({
     },
     // What the account keeps beside the player settings. Save it with api.saveUserConfig too.
     updateDictationConfig: (state, action: PayloadAction<Partial<DictationConfig>>) => {
-      if (state.userInfo) Object.assign(state.userInfo.dictation_config, action.payload);
+      if (state.userInfo) state.userInfo.dictation_config = { ...state.userInfo.dictation_config, ...action.payload };
     },
     setLanguage: (state, action: PayloadAction<string>) => {
       if (state.userInfo) {

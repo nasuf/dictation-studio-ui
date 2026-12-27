@@ -74,7 +74,6 @@ const DICTATION_MODE_KEY = "dictationMode";
 type DictationMode = "words" | "semantic";
 // Docked beside the subtitles, or floating over the page with the subtitles and answer box in one column
 const SECOND_LISTEN_KEY = "dictationSecondListen";
-const GUIDE_SEEN_KEY = "dictationGuideSeen";
 const VIDEO_LAYOUT_KEY = "dictationVideoLayout";
 const RESIZE_CORNERS: { corner: ResizeCorner; className: string }[] = [
   { corner: "nw", className: "top-0 left-0 cursor-nwse-resize" },
@@ -315,7 +314,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   const composerRef = useRef<HTMLDivElement>(null);
   // The guide through the first sentence: its step, and the sentence it is done on. Then the tour:
   // the features shown after that, and which one is on
-  const [guide, setGuide] = useState<{ step: GuideStep; index: number; tour?: { stops: TourStop[]; at: number } } | null>(null);
+  const [guide, setGuide] = useState<{ step: GuideStep; index: number; semantic: boolean; tour?: { stops: TourStop[]; at: number } } | null>(null);
   const guideRef = useRef(guide);
   guideRef.current = guide;
   const desktopRightRef = useRef<HTMLDivElement>(null);
@@ -1364,9 +1363,14 @@ const VideoMain: React.ForwardRefRenderFunction<
     });
   };
 
+  // The sentence to do the guide on: the current one, or the next one still open. -1 when all are answered.
+  const guideSentence = () => {
+    const open = (from: number) => transcript.findIndex((_, index) => index >= from && !isKnown(index));
+    const ahead = open(wordsSentenceIndex);
+    return ahead < 0 ? open(0) : ahead;
+  };
   const startGuide = () => {
-    const open = (index: number) => !!transcript[index] && !isKnown(index);
-    const index = open(wordsSentenceIndex) ? wordsSentenceIndex : transcript.findIndex((_, i) => open(i));
+    const index = guideSentence();
     if (index < 0) {
       message.info(t("guideNothingLeft"));
       return;
@@ -1375,7 +1379,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     else stopCurrentSentence();
     setWordsSentenceIndex(index);
     setUserInput("");
-    setGuide({ step: 1, index });
+    setGuide({ step: 1, index, semantic: semanticMode });
   };
   const startGuideRef = useRef(startGuide);
   startGuideRef.current = startGuide;
@@ -1384,9 +1388,10 @@ const VideoMain: React.ForwardRefRenderFunction<
     const finished = guide?.step === 4;
     setGuide(null);
     dispatch(updateDictationConfig({ guide_seen: true }));
-    localStorage.setItem(GUIDE_SEEN_KEY, "1");
     void api.saveUserConfig({ dictation_config: { guide_seen: true } }).catch(() => undefined);
-    if (finished) scheduleNextSentence();
+    // Back to the way of practising the learner had chosen
+    if (guide?.semantic) changeMode("semantic");
+    else if (finished) scheduleNextSentence();
   };
 
   const guideMark = (mark: string) => document.querySelector(`[data-guide="${mark}"]`);
@@ -1436,23 +1441,15 @@ const VideoMain: React.ForwardRefRenderFunction<
     );
   };
 
-  // Offered on the very first video. Learners from before the guide existed have answers already.
-  const guideReady = loaded && hasAccess && !isLoadingTranscript && !isCheckingQuota && !semanticMode && transcript.length > 0;
-  const untouched = !transcript.some((item) => item.userInput);
-  const guideSeen = !!userInfo?.dictation_config?.guide_seen;
+  // Offered to everyone once, on the first video with a sentence left to write. The account remembers it, so it
+  // comes back on no other device, and an admin can have it again (admin/GuideReset.tsx).
+  const guideReady = loaded && hasAccess && !isLoadingTranscript && !isCheckingQuota && transcript.length > 0;
+  const guideDue = !!userInfo && !userInfo.dictation_config?.guide_seen;
   useEffect(() => {
-    if (!guideReady || !untouched || guideSeen || guideRef.current || localStorage.getItem(GUIDE_SEEN_KEY)) return;
-    let live = true;
-    api.getAllProgress().then(({ data }) => {
-      if (!live) return;
-      if ((data.progress as { overallCompletion: number }[]).some((video) => video.overallCompletion > 0)) {
-        localStorage.setItem(GUIDE_SEEN_KEY, "1");
-      } else startGuideRef.current();
-    }).catch(() => undefined);
-    return () => { live = false; };
+    if (guideReady && guideDue && !guideRef.current && guideSentence() >= 0) startGuideRef.current();
     // Only when the page gets ready: writing the first word must not ask again
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [guideReady, guideSeen, channelId, videoId]);
+  }, [guideReady, guideDue, channelId, videoId]);
   useEffect(() => setGuide(null), [channelId, videoId]);
 
   // The steps follow what the learner does

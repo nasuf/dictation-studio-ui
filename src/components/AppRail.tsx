@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/api/api";
 import { useLanguageToggle } from "@/hooks/useLanguageToggle";
+import { pickUiLanguage } from "@/utils/uiLanguage";
 import { useReportBadge } from "@/hooks/useReportBadge";
 import { REPORTS_PATH } from "@/utils/reportBadge";
 import { RootState } from "@/redux/store";
@@ -151,6 +152,7 @@ const AppRail: React.FC<Props> = ({
 
   const changeLanguage = useCallback(
     (lang: string) => {
+      pickUiLanguage(lang);
       toggleLanguage(lang);
       dispatch(setLanguage(lang));
       if (userInfo) {

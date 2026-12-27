@@ -18,7 +18,7 @@ import {
 } from "@ant-design/icons";
 import { useDispatch, useSelector } from "react-redux";
 import { store, RootState } from "@/redux/store";
-import { resetNavigation, setSelectedLanguage } from "@/redux/navigationSlice";
+import { resetNavigation, setLanguageChosen, setSelectedLanguage } from "@/redux/navigationSlice";
 import AppSider from "@/components/Sider";
 import AppRail from "@/components/AppRail";
 import { Word } from "@/components/dictation/word/WordMain";
@@ -59,6 +59,7 @@ import VideoErrorReportManagement from "@/components/admin/VideoErrorReportManag
 import BillingManagement from "@/components/admin/BillingManagement";
 import AdminScope from "@/components/admin/AdminScope";
 import ListeningEffect from "@/components/admin/ListeningEffect";
+import GuideReset from "@/components/admin/GuideReset";
 import UserVideoErrorReports from "@/components/profile/VideoErrorReports";
 import Reward from "@/components/profile/Reward";
 import RandomVideoModal from "@/components/RandomVideoModal";
@@ -159,7 +160,7 @@ const AppContent: React.FC<AppContentProps> = ({
     (state: RootState) => state.navigation.selectedLanguage
   );
 
-  const [hasChosenLanguage, setHasChosenLanguage] = useState(() => savedLearningLanguage() !== null);
+  const hasChosenLanguage = useSelector((state: RootState) => state.navigation.languageChosen);
   const isRestoring = useSelector((state: RootState) => state.user.authStatus === "restoring");
 
   // 从Redux中获取用户信息
@@ -418,7 +419,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const handleLanguageChange = (value: string) => {
     dispatch(setSelectedLanguage(value));
     rememberLearningLanguage(value);
-    setHasChosenLanguage(true);
+    dispatch(setLanguageChosen(true));
     if (!userInfo) return;
     dispatch(updateDictationConfig({ learning_language: value }));
     // Kept on this device in any case
@@ -433,7 +434,7 @@ const AppContent: React.FC<AppContentProps> = ({
     if (isLearningLanguage(kept)) {
       dispatch(setSelectedLanguage(kept));
       rememberLearningLanguage(kept);
-      setHasChosenLanguage(true);
+      dispatch(setLanguageChosen(true));
       return;
     }
     const here = savedLearningLanguage();
@@ -777,6 +778,7 @@ const AppContent: React.FC<AppContentProps> = ({
               <Route path="/admin/user" element={<AdminScope><UserManagement /></AdminScope>} />
               <Route path="/admin/feedback" element={<AdminScope><FeedbackManagement /></AdminScope>} />
               <Route path="/admin/listening" element={<AdminScope><ListeningEffect /></AdminScope>} />
+              <Route path="/admin/guide" element={<AdminScope><GuideReset /></AdminScope>} />
               <Route path="/admin/billing" element={<AdminScope><BillingManagement /></AdminScope>} />
               <Route
                 path="/admin/video-error-reports"

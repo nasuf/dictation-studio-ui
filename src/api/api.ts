@@ -176,19 +176,21 @@ export const api = {
   loadUserInfo: (email: string) => axiosInstance.get(`/auth/userinfo/${email}`),
   logout: () => axiosInstance.post("/auth/logout"),
 
-  // explanationLanguage is only kept for a new account (picked at sign-up); inviteCode is applied if it can be
+  // explanationLanguage and language are only kept for a new account (picked before or at sign-up); inviteCode is applied if it can be
   login: async (
     email: string,
     username: string,
     avatar: string,
     explanationLanguage?: string,
-    inviteCode?: string
+    inviteCode?: string,
+    language?: string
   ) =>
     axiosInstance.post("/auth/login", {
       email,
       username,
       avatar,
       explanation_language: explanationLanguage,
+      language,
       invite_code: inviteCode || undefined,
       supabase_access_token: await getSupabaseAccessToken(),
     }),

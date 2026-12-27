@@ -21,6 +21,7 @@ import PaymentSuccess from "@/components/PaymentSuccess";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { DEFAULT_EXPLANATION_LANGUAGE } from "@/hooks/useExplanationLanguage";
 import { inviteCodeForLogin, takeInviteResult } from "@/utils/invite";
+import { pickedUiLanguage } from "@/utils/uiLanguage";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import WindowTooSmall from "@/components/WindowTooSmall";
 
@@ -39,7 +40,7 @@ const App: React.FC = () => {
   const { t, i18n: { language: uiLanguage } } = useTranslation();
   const { isDark: isDarkMode } = useThemeMode();
   const language = useSelector(
-    (state: RootState) => state.user.userInfo?.language ?? DEFAULT_LANGUAGE
+    (state: RootState) => state.user.userInfo?.language ?? pickedUiLanguage() ?? DEFAULT_LANGUAGE
   );
   
   // Narrower than an iPad mini in portrait, or a phone held sideways
@@ -92,6 +93,8 @@ const App: React.FC = () => {
             // Picked at email sign-up, the default for Google; only used when this creates the account
             explanation_language:
               user_metadata.explanation_language ?? DEFAULT_EXPLANATION_LANGUAGE,
+            // The interface as it was before signing up; only used when this creates the account
+            language: pickedUiLanguage() ?? user_metadata.language,
             // Typed at email sign-up, or from an invite link
             invite_code: inviteCodeForLogin(user_metadata.invite_code),
           };

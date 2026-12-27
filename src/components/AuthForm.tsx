@@ -21,6 +21,7 @@ import { EMAIL_VERIFIED_KEY, INVITE_CODE_KEY } from "@/utils/const";
 import { supabase } from "@/utils/supabaseClient";
 import { motion, AnimatePresence } from "framer-motion";
 import { AvatarGrid } from "@/components/dictation/video/Widget";
+import { pickedUiLanguage } from "@/utils/uiLanguage";
 import { localStorageCleanup } from "@/utils/util";
 import { encryptPasswordDeterministic } from "@/utils/encryption";
 import { inviteCodeForLogin, normalizeInviteCode, pendingInviteCode, takeInviteResult } from "@/utils/invite";
@@ -94,6 +95,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
             full_name: values.username,
             avatar_url: avatar,
             explanation_language: explanationLanguage,
+            language: pickedUiLanguage(),
             // Applied at the first login, after the email is confirmed
             invite_code: normalizeInviteCode(values.inviteCode) ?? undefined,
           },
@@ -225,6 +227,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
           userData.avatar_url,
           userData.explanation_language,
           inviteCode,
+          pickedUiLanguage() ?? userData.language,
         );
 
         if (response.status === 200) {

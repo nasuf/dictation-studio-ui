@@ -5,6 +5,7 @@ import { diagnosisI18n } from "./diagnosisI18n";
 import { packI18n } from "./packI18n";
 import i18n, { type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
+import { pickedUiLanguage } from "./uiLanguage";
 
 const enTranslations = {
   signIn: "Sign In",
@@ -5009,5 +5010,7 @@ i18n.use(onDemand).use(initReactI18next).init({
 
 const lastLanguage = localStorage.getItem(LAST_LANGUAGE_KEY);
 if (lastLanguage && lastLanguage in LOADED_ON_DEMAND) void i18n.loadLanguages(lastLanguage);
+const picked = pickedUiLanguage();
+if (picked) void i18n.changeLanguage(picked);
 
 export default i18n;

@@ -87,7 +87,7 @@ export const byLanguage = (catalog) =>
       .sort((a, b) => b.videos.length - a.videos.length);
     return { language, channels, videos: channels.reduce((sum, channel) => sum + channel.videos.length, 0) };
   });
-// The interface and the AI explanations, chosen separately: UI_LANGUAGES in src/hooks/useLanguageToggle.ts and
+// The interface and the AI explanations, chosen separately: UI_LANGUAGES in src/utils/uiLanguage.ts and
 // EXPLANATION_LANGUAGES in src/hooks/useExplanationLanguage.ts
 export const READING_LANGUAGES = ["en", "zh-Hans", "zh-Hant", "ja", "ko", "es", "fr", "de"];
 // Videos with AI overviews and sentence analysis: SUPPORTED_LANGUAGES in the backend's insights/generator.py

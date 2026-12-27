@@ -6,12 +6,15 @@ interface NavigationState {
   channelName: string;
   videoName: string;
   selectedLanguage: string;
+  // Whether the learner has said which language to practise. "All" is an answer too.
+  languageChosen: boolean;
 }
 
 const initialState: NavigationState = {
   channelName: "",
   videoName: "",
   selectedLanguage: savedLearningLanguage() ?? LANGUAGES.All,
+  languageChosen: savedLearningLanguage() !== null,
 };
 
 const navigationSlice = createSlice({
@@ -27,6 +30,9 @@ const navigationSlice = createSlice({
     setSelectedLanguage: (state, action: PayloadAction<string>) => {
       state.selectedLanguage = action.payload;
     },
+    setLanguageChosen: (state, action: PayloadAction<boolean>) => {
+      state.languageChosen = action.payload;
+    },
     resetNavigation: (state) => {
       state.channelName = "";
       state.videoName = "";
@@ -39,6 +45,7 @@ export const {
   setChannelName,
   setVideoName,
   setSelectedLanguage,
+  setLanguageChosen,
   resetNavigation,
 } = navigationSlice.actions;
 export default navigationSlice.reducer;

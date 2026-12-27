@@ -1371,7 +1371,7 @@ const de: Record<string, string> = {
   chooseLearningNote: "Wir zeigen die Videos in dieser Sprache. Oben auf der Seite kannst du sie jederzeit ändern.",
   chooseLearningCount: "{{count}} Kanäle",
   chooseLearningAll: "Alle Sprachen anzeigen",
-  guideTitle: "Dein erster Satz",
+  guideTitle: "Ein Satz, Schritt für Schritt",
   guideHead1: "Hören",
   guideStep1: "Drücke [key], um diesen Satz abzuspielen. Das Video steuerst du mit der Tastatur.",
   guideHead2: "Schreib, was du hörst",
@@ -1413,6 +1413,15 @@ const de: Record<string, string> = {
   tourText_words: "Wiederhole gespeicherte Wörter und mach bei jedem Video dort weiter, wo du aufgehört hast.",
   tourHead_reports: "Hörberichte",
   tourText_reports: "Nach mehreren Videos zeigt ein Bericht, was dir immer wieder entgeht, und gibt dir einen Sieben-Tage-Plan. Die Seite zeigt, wie viel noch fehlt.",
+  guideReset: "Einführung",
+  guideResetDesc: "Für dein eigenes Konto zurücksetzen und noch einmal durchgehen",
+  guideResetSeen: "Gesehen",
+  guideResetDue: "Noch nicht gesehen",
+  guideResetNote: "Öffne danach ein Video mit offenen Sätzen, dann startet die Einführung. Deine Übungsdaten bleiben, andere Nutzer sind nicht betroffen.",
+  guideResetOnly: "Einführung zurücksetzen",
+  guideResetAll: "Einführung und Sprachwahl zurücksetzen",
+  guideResetDone: "Zurückgesetzt. Öffne ein unfertiges Video, um die Einführung zu sehen.",
+  guideResetFailed: "Zurücksetzen fehlgeschlagen. Versuch es noch einmal.",
 };
 
 export default de;

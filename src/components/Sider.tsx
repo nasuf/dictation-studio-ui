@@ -18,6 +18,7 @@ import {
   AccountBookOutlined,
   CrownOutlined,
   ExclamationCircleOutlined,
+  CompassOutlined,
   HeartOutlined,
   IdcardOutlined,
   MessageOutlined,
@@ -325,6 +326,12 @@ const AppSider: React.FC<AppSiderProps> = ({
       label: "Listening Reports",
       path: "/admin/listening",
       icon: <BarChartOutlined />,
+    },
+    {
+      key: "GuideReset",
+      label: "New-user Guide",
+      path: "/admin/guide",
+      icon: <CompassOutlined />,
     },
     {
       key: "VideoErrorReportManagement",

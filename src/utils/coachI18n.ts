@@ -56,7 +56,7 @@ const messages: Record<string, [string,string,string,string,string]> = {
   ],
   chooseLearningCount: ["{{count}} channels","{{count}} 个频道","{{count}} 個頻道","{{count}} チャンネル","채널 {{count}}개"],
   chooseLearningAll: ["Show every language","先看全部语言","先看全部語言","すべての言語を表示","모든 언어 보기"],
-  guideTitle: ["Your first sentence","第一句，一起写","第一句，一起寫","最初の 1 文","첫 문장 함께하기"],
+  guideTitle: ["One sentence, together","一起写一句","一起寫一句","1 文を一緒に","한 문장 함께하기"],
   guideHead1: ["Listen","先听","先聽","聴く","듣기"],
   guideStep1: [
     "Press [key] to play this sentence. The video is controlled from the keyboard.",
@@ -188,6 +188,21 @@ const messages: Record<string, [string,string,string,string,string]> = {
     "何本か練習すると、繰り返す間違いをまとめ、7 日間の練習プランを作ります。あとどれくらいかもページで分かります。",
     "영상을 몇 개 연습하면 반복되는 실수를 정리하고 7일 연습 계획을 만들어요. 얼마나 남았는지도 볼 수 있어요.",
   ],
+  guideReset: ["New-user guide","新手指引","新手指引","初回ガイド","신규 사용자 안내"],
+  guideResetDesc: ["Reset it for your own account and go through it again","重置自己账号的指引，重新走一遍","重置自己帳號的指引，重新走一遍","自分のアカウントでリセットして、もう一度試します","내 계정의 안내를 초기화하고 다시 진행해요"],
+  guideResetSeen: ["Seen","已看过","已看過","表示済み","봤음"],
+  guideResetDue: ["Not seen yet","还没看过","還沒看過","未表示","아직 안 봄"],
+  guideResetNote: [
+    "After a reset, open any video with unanswered sentences and the guide starts. Your practice records stay, and other users are not affected.",
+    "重置后，打开任意一个还没写完的视频就会出现指引。练习记录不会变，也不影响其他用户。",
+    "重置後，開啟任意一部還沒寫完的影片就會出現指引。練習記錄不會變，也不影響其他使用者。",
+    "リセット後、未解答の文がある動画を開くとガイドが始まります。練習記録はそのままで、ほかのユーザーには影響しません。",
+    "초기화한 뒤 아직 다 쓰지 않은 영상을 열면 안내가 시작돼요. 연습 기록은 그대로이고 다른 사용자에게는 영향이 없어요.",
+  ],
+  guideResetOnly: ["Reset the guide","重置指引","重置指引","ガイドをリセット","안내 초기화"],
+  guideResetAll: ["Reset the guide and language choice","重置指引和选语言","重置指引和選語言","ガイドと言語選択をリセット","안내와 언어 선택 초기화"],
+  guideResetDone: ["Reset. Open an unfinished video to see the guide.","已重置，打开一个没写完的视频即可看到指引。","已重置，開啟一部沒寫完的影片即可看到指引。","リセットしました。未完了の動画を開くとガイドが表示されます。","초기화했어요. 아직 다 쓰지 않은 영상을 열어 보세요."],
+  guideResetFailed: ["Could not reset the guide. Try again.","重置失败，请再试一次。","重置失敗，請再試一次。","リセットできませんでした。もう一度お試しください。","초기화하지 못했어요. 다시 시도해 주세요."],
 };
 const language = (i:number) => Object.fromEntries(Object.entries(messages).map(([key, text]) => [key,text[i]]));
 export const coachI18n = {en:language(0),zh:language(1),zhTraditional:language(2),ja:language(3),ko:language(4)};

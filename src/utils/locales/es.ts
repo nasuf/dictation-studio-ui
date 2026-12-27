@@ -1371,7 +1371,7 @@ const es: Record<string, string> = {
   chooseLearningNote: "Mostraremos los videos en ese idioma. Puedes cambiarlo arriba cuando quieras.",
   chooseLearningCount: "{{count}} canales",
   chooseLearningAll: "Ver todos los idiomas",
-  guideTitle: "Tu primera frase",
+  guideTitle: "Una frase, paso a paso",
   guideHead1: "Escucha",
   guideStep1: "Pulsa [key] para oír esta frase. El video se controla con el teclado.",
   guideHead2: "Escribe lo que oyes",
@@ -1413,6 +1413,15 @@ const es: Record<string, string> = {
   tourText_words: "Repasa las palabras guardadas y retoma cualquier video donde lo dejaste.",
   tourHead_reports: "Informes de escucha",
   tourText_reports: "Tras varios videos, un informe muestra lo que se te escapa y te da un plan de siete días. La página indica cuánto te falta.",
+  guideReset: "Guía inicial",
+  guideResetDesc: "Reiníciala en tu cuenta y recórrela de nuevo",
+  guideResetSeen: "Vista",
+  guideResetDue: "Sin ver",
+  guideResetNote: "Tras reiniciarla, abre un video con frases sin responder y empezará. Tu progreso se conserva y no afecta a otros usuarios.",
+  guideResetOnly: "Reiniciar la guía",
+  guideResetAll: "Reiniciar guía y elección de idioma",
+  guideResetDone: "Listo. Abre un video sin terminar para ver la guía.",
+  guideResetFailed: "No se pudo reiniciar. Inténtalo de nuevo.",
 };
 
 export default es;

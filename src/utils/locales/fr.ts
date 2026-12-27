@@ -1371,7 +1371,7 @@ const fr: Record<string, string> = {
   chooseLearningNote: "Nous affichons les vidéos dans cette langue. Vous pouvez en changer en haut de la page à tout moment.",
   chooseLearningCount: "{{count}} chaînes",
   chooseLearningAll: "Afficher toutes les langues",
-  guideTitle: "Votre première phrase",
+  guideTitle: "Une phrase, pas à pas",
   guideHead1: "Écoutez",
   guideStep1: "Appuyez sur [key] pour écouter cette phrase. La vidéo se commande au clavier.",
   guideHead2: "Écrivez ce que vous entendez",
@@ -1413,6 +1413,15 @@ const fr: Record<string, string> = {
   tourText_words: "Révisez les mots enregistrés et reprenez une vidéo là où vous l’aviez laissée.",
   tourHead_reports: "Bilans d’écoute",
   tourText_reports: "Après plusieurs vidéos, un bilan montre ce qui vous échappe et propose un plan de sept jours. La page indique ce qu’il reste à faire.",
+  guideReset: "Guide de démarrage",
+  guideResetDesc: "Réinitialisez-le sur votre compte et refaites-le",
+  guideResetSeen: "Déjà vu",
+  guideResetDue: "Pas encore vu",
+  guideResetNote: "Ensuite, ouvrez une vidéo dont il reste des phrases à traiter : le guide démarre. Votre progression est conservée et les autres utilisateurs ne sont pas concernés.",
+  guideResetOnly: "Réinitialiser le guide",
+  guideResetAll: "Réinitialiser le guide et le choix de langue",
+  guideResetDone: "C’est fait. Ouvrez une vidéo non terminée pour voir le guide.",
+  guideResetFailed: "Échec de la réinitialisation. Réessayez.",
 };
 
 export default fr;

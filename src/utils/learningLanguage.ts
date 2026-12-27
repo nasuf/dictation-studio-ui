@@ -28,6 +28,13 @@ export function rememberLearningLanguage(value: string) {
   } catch { /* Private mode: the choice lasts for this visit */ }
 }
 
+// Ask again, as on a new device
+export function forgetLearningLanguage() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch { /* Nothing was kept */ }
+}
+
 const rank = (language: string) => {
   const at = LANGUAGE_ORDER.indexOf(language);
   return at < 0 ? LANGUAGE_ORDER.length : at;
