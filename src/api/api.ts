@@ -5,7 +5,7 @@ import type { JointInput, Measurement, Clip } from "@/utils/coach";
 import type { DifferenceCause } from "@/utils/differenceCauses";
 import type { ListeningAnalytics } from "@/components/admin/ListeningEffect";
 import type { CoachProfile } from "@/utils/pack";
-import type { SemanticSession, WaffoProducts } from "@/utils/type";
+import type { AdminAuditEvent, SemanticSession, WaffoProducts, WaffoSubscription } from "@/utils/type";
 import axios from "axios";
 import {
   DictationConfig,
@@ -398,6 +398,8 @@ export const api = {
     axiosInstance.post("/payment/waffo/create-order", { plan, duration, language }),
   getWaffoOrderStatus: (orderId: string) =>
     axiosInstance.get(`/payment/waffo/order-status/${orderId}`),
+  cancelWaffoSubscription: (id: string) =>
+    axiosInstance.post<{ subscriptions: WaffoSubscription[] }>(`/payment/waffo/subscriptions/${encodeURIComponent(id)}/cancel`),
 
   // Invite codes
   getInvite: () => axiosInstance.get("/payment/invite"),
@@ -415,6 +417,10 @@ export const api = {
     axiosInstance.get(`/payment/admin/members/${encodeURIComponent(email)}`),
   getAdminReferrals: (email?: string) =>
     axiosInstance.get("/payment/admin/referrals", { params: { email: email || undefined } }),
+  getAdminAudit: (params: { search?: string; category?: string; problems?: boolean; limit: number; offset?: number }) =>
+    axiosInstance.get<{ events: AdminAuditEvent[]; total: number }>("/payment/admin/audit", {
+      params: { ...params, problems: params.problems ? 1 : undefined },
+    }),
   getAdminInviters: () => axiosInstance.get("/payment/admin/inviters"),
   getAdminReferralEvents: (email?: string) =>
     axiosInstance.get("/payment/admin/referral-events", { params: { email: email || undefined } }),

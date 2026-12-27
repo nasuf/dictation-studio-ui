@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
   CheckIcon,
-  CreditCardIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { RootState } from "@/redux/store";
@@ -18,15 +17,13 @@ import { api } from "@/api/api";
 import { message } from "antd";
 import { useNavigate } from "react-router-dom";
 import { setIsLoginModalVisible, setUser } from "@/redux/userSlice";
-import { PlanProps, PaymentOption, WaffoProducts, ZPayOrderStatus, ZPayProduct } from "@/utils/type";
+import { PlanProps, WaffoProducts, WaffoSubscription, ZPayOrderStatus, ZPayProduct } from "@/utils/type";
 import { Modal, Button, Form, Input, Table } from "antd";
 import {
   ExclamationCircleOutlined,
   LoadingOutlined,
   CreditCardOutlined,
   KeyOutlined,
-  AlipayOutlined,
-  WechatOutlined,
   CrownOutlined,
 } from "@ant-design/icons";
 import { ScrollableContainer } from "@/components/dictation/video/Widget";
@@ -35,41 +32,11 @@ import { formatTimestamp } from "../../utils/util";
 import { discountParams } from "@/utils/invite";
 import { ApplyInviteCode } from "@/components/profile/InviteCard";
 import PackPreview from "./PackPreview";
+import Subscriptions from "./Subscriptions";
+import Checkout, { type CheckoutPlan } from "./Checkout";
+import { usePayment } from "@/hooks/usePayment";
 import { packLimits, type PackAccess } from "@/utils/pack";
 import { sitePage } from "@/utils/sitePages";
-
-// ZPAY order tracking: poll every 3s, give up after 15 minutes
-const ZPAY_POLL_INTERVAL_MS = 3000;
-const ZPAY_TRACKING_TIMEOUT_MS = 15 * 60 * 1000;
-
-const LoadingIcon: React.FC = () => {
-  const { t } = useTranslation();
-  return (
-    <div className="flex items-center space-x-2">
-      <svg
-        className="animate-spin h-5 w-5 text-white"
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-      >
-        <circle
-          className="opacity-25"
-          cx="12"
-          cy="12"
-          r="10"
-          stroke="currentColor"
-          strokeWidth="4"
-        ></circle>
-        <path
-          className="opacity-75"
-          fill="currentColor"
-          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-        ></path>
-      </svg>
-      <span>{t("processing")}</span>
-    </div>
-  );
-};
 
 // The tags on a card's top edge: the user's current plan, a limited-time offer. Same pill, own colour.
 const TAG_COLORS = {
@@ -102,11 +69,12 @@ const CardTags: React.FC<{ current?: boolean; promo?: boolean; className?: strin
 
 // Lifetime plans and lifetime AI end a century out (see entitlements.is_lifetime on the server)
 const LIFETIME_AFTER_MS = 365 * 50 * 86400000;
+const SYMBOLS = { CNY: "¥", USD: "$" };
 const formatExpiry = (time: number, t: (key: string) => string, format: "date" | "datetime" = "date") =>
   time > Date.now() + LIFETIME_AFTER_MS ? t("permanentValid") : formatTimestamp(time, format);
 
 // endsAt is the first moment the offer price is gone, so the last day is the one before
-const PromoEnds: React.FC<{ endsAt: number; priceAfter?: number; className?: string }> = ({
+const PromoEnds: React.FC<{ endsAt: number; priceAfter?: string; className?: string }> = ({
   endsAt,
   priceAfter,
   className = "",
@@ -146,6 +114,9 @@ const PlanCard: React.FC<CardProps> = ({
   promoEndsAt,
   priceAfter,
   perMonth,
+  currency = "CNY",
+  recurring,
+  unavailable,
   purchasable,
   isCurrent,
   toBeCanceled,
@@ -158,6 +129,7 @@ const PlanCard: React.FC<CardProps> = ({
   const [isCancelling, setIsCancelling] = useState(false);
   const { t } = useTranslation();
   const mounted = useRef(true);
+  const symbol = SYMBOLS[currency];
 
   useEffect(() => {
     return () => {
@@ -200,7 +172,7 @@ const PlanCard: React.FC<CardProps> = ({
 
       <div className="text-center min-h-[84px] mb-4 [@media(max-height:900px)]:mb-2">
         <div className="flex items-baseline justify-center">
-          <span className="text-xl font-semibold dark:text-white">¥</span>
+          <span className="text-xl font-semibold dark:text-white">{symbol}</span>
           <span className="text-3xl xl:text-4xl font-bold mx-1 dark:text-white">
             {price}
           </span>
@@ -210,14 +182,28 @@ const PlanCard: React.FC<CardProps> = ({
         </div>
         {regularPrice !== undefined && (
           <div className="mt-1 text-sm text-orange-600 dark:text-orange-400">
-            <span className="line-through text-gray-400 mr-2">¥{regularPrice}</span>
+            <span className="line-through text-gray-400 mr-2">{symbol}{regularPrice}</span>
             {discount && t("inviteDiscountTag", discountParams(discount))}
           </div>
         )}
-        {promoEndsAt !== undefined && <PromoEnds endsAt={promoEndsAt} priceAfter={priceAfter} className="mt-1" />}
+        {promoEndsAt !== undefined && (
+          <PromoEnds
+            endsAt={promoEndsAt}
+            priceAfter={priceAfter === undefined ? undefined : `${symbol}${priceAfter}`}
+            className="mt-1"
+          />
+        )}
         {perMonth !== undefined && (
           <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {t("perMonthPrice", { price: perMonth })}
+            {t("perMonthPrice", { price: `${symbol}${perMonth}` })}
+            {recurring && !discount && ` · ${t("autoRenew")}`}
+          </div>
+        )}
+        {recurring && (discount || perMonth === undefined) && (
+          <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            {discount && regularPrice !== undefined
+              ? t("firstPaymentThen", { price: `${symbol}${regularPrice}` })
+              : t("autoRenewDescription")}
           </div>
         )}
 
@@ -279,8 +265,14 @@ const PlanCard: React.FC<CardProps> = ({
         ))}
       </div>
 
+      {unavailable && !toBeCanceled && (
+        <p className="rounded-xl bg-gray-100 px-3 py-2.5 text-center text-sm text-gray-600 dark:bg-gray-700/60 dark:text-gray-300">
+          {unavailable}
+        </p>
+      )}
       {/* For paid plans, show select button when not current or free user */}
       {id !== USER_PLAN.FREE &&
+        !unavailable &&
         !toBeCanceled &&
         (purchasable ||
           !isCurrent ||
@@ -418,350 +410,6 @@ const PlanCard: React.FC<CardProps> = ({
   );
 };
 
-interface SubscriptionOption {
-  type: "recurring" | "onetime";
-  price: number;
-  description: string;
-}
-
-const PaymentOptions: React.FC<{
-  onSelect: (
-    method: string,
-    subscriptionType: "recurring" | "onetime",
-    paymentProvider?: string
-  ) => void;
-  planPrice: number;
-  zpayPrice: number;
-  isLoading?: boolean;
-  selectedPayment?: string | null;
-  // In USD before tax; undefined when Waffo is off for this user
-  waffoPrice?: number;
-  waffoTest?: boolean;
-}> = ({
-  onSelect,
-  planPrice,
-  zpayPrice,
-  waffoPrice,
-  waffoTest = false,
-  isLoading = false,
-  selectedPayment = null,
-}) => {
-  const { t } = useTranslation();
-  const [selectedType, setSelectedType] = useState<"recurring" | "onetime">(
-    "recurring"
-  );
-  const [selectedProvider, setSelectedProvider] = useState<PaymentOption["provider"]>(
-    "zpay" // Default to ZPAY since Stripe is temporarily disabled
-  );
-  const [selectedZPayMethod, setSelectedZPayMethod] =
-    useState<string>("alipay");
-
-  const subscriptionOptions: SubscriptionOption[] = [
-    {
-      type: "recurring",
-      price: selectedProvider === "stripe" ? planPrice : zpayPrice,
-      description:
-        selectedProvider === "stripe"
-          ? t("autoRenewDescription")
-          : t("onetimeDescription"), // ZPAY doesn't support recurring
-    },
-    {
-      type: "onetime",
-      price: selectedProvider === "stripe" ? planPrice * 1.2 : selectedProvider === "waffo" ? waffoPrice! : zpayPrice,
-      description: t("onetimeDescription"),
-    },
-  ];
-
-  // Payment provider options
-  const paymentProviders: PaymentOption[] = [
-    {
-      provider: "zpay",
-      method: "alipay",
-      label: t("alipay"),
-      currency: "CNY",
-      icon: <AlipayOutlined className="text-blue-500" />,
-    },
-    {
-      provider: "zpay",
-      method: "wxpay",
-      label: t("wechatPay"),
-      currency: "CNY",
-      icon: <WechatOutlined className="text-green-500" />,
-      disabled: true,
-    },
-    ...(waffoPrice === undefined ? [] : [{
-      provider: "waffo" as const,
-      method: "waffo",
-      label: t("internationalPayment"),
-      hint: waffoTest ? t("paymentTestMode") : t("internationalPaymentHint"),
-      currency: "USD",
-      icon: <CreditCardOutlined className="text-indigo-500" />,
-    }]),
-  ];
-
-  // Filter subscription options based on provider
-  const availableSubscriptionOptions =
-    selectedProvider !== "stripe"
-      ? subscriptionOptions.filter((option) => option.type === "onetime")
-      : subscriptionOptions;
-
-  useEffect(() => {
-    if (selectedPayment) {
-      console.log(`Selected payment method: ${selectedPayment}`);
-    }
-  }, [selectedPayment]);
-
-  // Auto-select onetime for ZPAY
-  useEffect(() => {
-    if (selectedProvider !== "stripe" && selectedType === "recurring") {
-      setSelectedType("onetime");
-    }
-  }, [selectedProvider]);
-
-  const handlePaymentProviderChange = (
-    provider: PaymentOption["provider"],
-    method?: string
-  ) => {
-    // Check if the provider is disabled
-    const providerOption = paymentProviders.find(
-      (p) =>
-        p.provider === provider &&
-        (provider === "stripe" || p.method === method)
-    );
-
-    if (providerOption?.disabled) {
-      return; // Don't allow selection of disabled providers
-    }
-
-    setSelectedProvider(provider);
-    if (provider !== "stripe" && method) {
-      setSelectedZPayMethod(method);
-      setSelectedType("onetime"); // ZPAY and Waffo orders are paid once
-    }
-  };
-
-  const getCurrentPrice = () => {
-    if (selectedProvider === "waffo") return `$${waffoPrice}`;
-    const basePrice = selectedProvider === "stripe" ? planPrice : zpayPrice;
-    const finalPrice =
-      selectedType === "onetime" && selectedProvider === "stripe"
-        ? basePrice * 1.2
-        : basePrice;
-    const currency = selectedProvider === "stripe" ? "$" : "¥";
-    return `${currency}${finalPrice}`;
-  };
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="space-y-6"
-    >
-      <h3 className="text-xl font-semibold mb-6 pl-10 pr-10 dark:text-white">
-        {t("selectPaymentMethod")}
-      </h3>
-
-      {/* Payment Provider Selection */}
-      <div className="space-y-3">
-        <h4 className="text-lg font-medium dark:text-white mb-3">
-          {t("paymentProvider")}
-        </h4>
-        <div className="grid grid-cols-1 gap-3">
-          {paymentProviders.map((provider) => (
-            <div
-              key={`${provider.provider}-${provider.method}`}
-              onClick={() =>
-                !provider.disabled &&
-                handlePaymentProviderChange(provider.provider, provider.method)
-              }
-              className={`
-                p-4 rounded-xl border-2 transition-all duration-200
-                ${
-                  provider.disabled
-                    ? "cursor-not-allowed opacity-60 border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800"
-                    : selectedProvider === provider.provider &&
-                      (provider.provider === "stripe" ||
-                        selectedZPayMethod === provider.method)
-                    ? "cursor-pointer border-green-500 dark:border-orange-500 bg-green-50 dark:bg-gray-700"
-                    : "cursor-pointer border-gray-200 dark:border-gray-600 hover:border-green-300 dark:hover:border-orange-400"
-                }
-              `}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <div
-                    className={`
-                      w-5 h-5 rounded-full border-2 flex items-center justify-center
-                      ${
-                        provider.disabled
-                          ? "border-gray-300 dark:border-gray-500"
-                          : selectedProvider === provider.provider &&
-                            (provider.provider === "stripe" ||
-                              selectedZPayMethod === provider.method)
-                          ? "border-green-500 dark:border-orange-500"
-                          : "border-gray-300 dark:border-gray-500"
-                      }
-                    `}
-                  >
-                    {!provider.disabled &&
-                      selectedProvider === provider.provider &&
-                      (provider.provider === "stripe" ||
-                        selectedZPayMethod === provider.method) && (
-                        <div className="w-2.5 h-2.5 rounded-full bg-green-500 dark:bg-orange-500" />
-                      )}
-                  </div>
-                  <div className={provider.disabled ? "opacity-60" : ""}>
-                    {provider.icon}
-                  </div>
-                  <div className="flex flex-col">
-                    <span
-                      className={`font-medium ${
-                        provider.disabled
-                          ? "text-gray-400 dark:text-gray-500"
-                          : "dark:text-white"
-                      }`}
-                    >
-                      {provider.label}
-                    </span>
-                    {provider.disabled && (
-                      <span className="text-xs text-gray-400 dark:text-gray-500">
-                        {t("temporarilyUnavailable")}
-                      </span>
-                    )}
-                    {provider.hint && (
-                      <span className="text-xs text-gray-500 dark:text-gray-400">{provider.hint}</span>
-                    )}
-                  </div>
-                </div>
-                <span
-                  className={`text-sm ${
-                    provider.disabled
-                      ? "text-gray-400 dark:text-gray-500"
-                      : "text-gray-500 dark:text-gray-400"
-                  }`}
-                >
-                  {provider.currency}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Subscription Type Selection */}
-      <div className="space-y-3">
-        <h4 className="text-lg font-medium dark:text-white mb-3">
-          {t("subscriptionType")}
-        </h4>
-        {availableSubscriptionOptions.map((option) => (
-          <div
-            key={option.type}
-            onClick={() => setSelectedType(option.type)}
-            className={`
-              p-4 rounded-xl border-2 cursor-pointer
-              transition-all duration-200
-              ${
-                selectedType === option.type
-                  ? "border-green-500 dark:border-orange-500 bg-green-50 dark:bg-gray-700"
-                  : "border-gray-200 dark:border-gray-600 hover:border-green-300 dark:hover:border-orange-400"
-              }
-            `}
-          >
-            <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center space-x-3">
-                <div
-                  className={`
-                    w-5 h-5 rounded-full border-2 flex items-center justify-center
-                    ${
-                      selectedType === option.type
-                        ? "border-green-500 dark:border-orange-500"
-                        : "border-gray-300 dark:border-gray-500"
-                    }
-                  `}
-                >
-                  {selectedType === option.type && (
-                    <div className="w-2.5 h-2.5 rounded-full bg-green-500 dark:bg-orange-500" />
-                  )}
-                </div>
-                <span className="font-medium dark:text-white">
-                  {option.type === "recurring"
-                    ? t("autoRenew")
-                    : t("onetimePurchase")}
-                </span>
-              </div>
-              <span className="font-bold dark:text-white">
-                {selectedProvider === "zpay" ? "¥" : "$"}
-                {option.price}
-              </span>
-            </div>
-            <p className="text-sm text-gray-500 dark:text-gray-400 ml-8">
-              {option.description}
-              {selectedProvider === "waffo" && ` ${t("taxMayApply")}`}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Payment Button */}
-      <button
-        onClick={async () => {
-          try {
-            const paymentMethod =
-              selectedProvider === "stripe" ? "stripe" : selectedZPayMethod;
-            await onSelect(paymentMethod, selectedType, selectedProvider);
-          } catch (error) {
-            console.error("Error selecting payment method:", error);
-          }
-        }}
-        disabled={
-          isLoading ||
-          paymentProviders.find(
-            (p) =>
-              p.provider === selectedProvider &&
-              (selectedProvider === "stripe" || p.method === selectedZPayMethod)
-          )?.disabled
-        }
-        className={`
-          w-full py-4 px-6 rounded-xl font-semibold
-          flex items-center justify-center space-x-3
-          transition-all duration-300
-          ${
-            isLoading ||
-            paymentProviders.find(
-              (p) =>
-                p.provider === selectedProvider &&
-                (selectedProvider === "stripe" ||
-                  p.method === selectedZPayMethod)
-            )?.disabled
-              ? "bg-gray-400 dark:bg-gray-600 cursor-not-allowed"
-              : "bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 dark:from-orange-500 dark:to-orange-600 dark:hover:from-orange-600 dark:hover:to-orange-700"
-          }
-          text-white shadow-md hover:shadow-lg
-        `}
-      >
-        {isLoading ? (
-          <LoadingIcon />
-        ) : (
-          <>
-            <CreditCardIcon className="h-5 w-5" />
-            <span>
-              {paymentProviders.find(
-                (p) =>
-                  p.provider === selectedProvider &&
-                  (selectedProvider === "stripe" ||
-                    p.method === selectedZPayMethod)
-              )?.disabled
-                ? t("temporarilyUnavailable")
-                : `${t("clickToPay")} ${getCurrentPrice()}`}
-            </span>
-          </>
-        )}
-      </button>
-    </motion.div>
-  );
-};
-
 // A shared link is useful before login. Only mount the account-specific payment
 // flow once an identity exists, and clear its state on an account switch.
 export const UpgradePlan: React.FC = () => {
@@ -811,22 +459,10 @@ const MemberPlans: React.FC = () => {
   const { t, i18n } = useTranslation();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
-  const [selectedPayment, setSelectedPayment] = useState<string | null>(null);
   const [currentPlan, setCurrentPlan] = useState<CurrentPlan | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyForm] = Form.useForm();
   const [activeTab, setActiveTab] = useState("plans");
-  const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
-  const [zpayPaymentUrl, setZPayPaymentUrl] = useState<string | null>(null);
-  const [paymentPopupBlocked, setPaymentPopupBlocked] = useState(false);
-  const [paymentWindowClosed, setPaymentWindowClosed] = useState(false);
-  const zpayPollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const zpayWindowTimerRef = useRef<ReturnType<typeof setInterval> | null>(
-    null
-  );
-  // The active order's status check; null when no order is being tracked
-  const zpayCheckRef = useRef<(() => void) | null>(null);
   const [paymentHistory, setPaymentHistory] = useState<ZPayOrderStatus[]>([]);
   const [paymentHistoryLoading, setPaymentHistoryLoading] = useState(false);
   const navigate = useNavigate();
@@ -835,7 +471,13 @@ const MemberPlans: React.FC = () => {
   // Lifetime members are sold AI only; null until the products load
   const [isLifetime, setIsLifetime] = useState<boolean | null>(null);
   const [access, setAccess] = useState<PackAccess | null>(null);
+  const [checkoutPlan, setCheckoutPlan] = useState<CheckoutPlan | null>(null);
+  const [paidUserInfo, setPaidUserInfo] = useState<ZPayOrderStatus["userInfo"] | null>(null);
   const [waffo, setWaffo] = useState<WaffoProducts | null>(null);
+  const [subscriptions, setSubscriptions] = useState<WaffoSubscription[]>([]);
+  // Alipay is for people in China; everyone else pays in USD, once that is on for them
+  const [wantsUsd, setWantsUsd] = useState(() => i18n.language !== "zh");
+  const currency = waffo && wantsUsd ? "USD" : "CNY";
   const [productsFailed, setProductsFailed] = useState(false);
   const aiPackExpireTime = access?.aiPackExpireTime;
   const limits = packLimits(access);
@@ -848,7 +490,10 @@ const MemberPlans: React.FC = () => {
     // Payment in USD is an extra: without it the plans show as usual
     api
       .getWaffoProducts()
-      .then((response) => setWaffo(response.data.enabled ? response.data : null))
+      .then((response) => {
+        setWaffo(response.data.enabled ? response.data : null);
+        setSubscriptions(response.data.subscriptions ?? []);
+      })
       .catch(() => setWaffo(null));
     return api
       .getZPayProducts()
@@ -863,21 +508,26 @@ const MemberPlans: React.FC = () => {
       });
   };
 
+  const loadAccess = () =>
+    api
+      .getAiAccess()
+      .then((response) => setAccess(response.data))
+      .catch((error) => console.error("Error loading AI access:", error));
+
   useEffect(() => {
     loadProducts();
     api
       .getInvite()
       .then((response) => setCanApplyInvite(response.data.canApply))
       .catch((error) => console.error("Error loading the invite code:", error));
-    api
-      .getAiAccess()
-      .then((response) => setAccess(response.data))
-      .catch((error) => console.error("Error loading AI access:", error));
+    loadAccess();
   }, []);
 
   // Cards are keyed `${plan}:${duration}`; lifetime members are only sold the AI pack, so no Free card
-  const productCards: PlanProps[] = products.map((product) => {
+  const shownProducts = currency === "USD" ? waffo!.products : products;
+  const productCards: PlanProps[] = shownProducts.map((product) => {
     const key = `${product.plan}:${product.duration}`;
+    const renewing = product.recurring && subscriptions.find((s) => s.plan === product.plan && s.status !== "canceling");
     const card = PRODUCT_CARDS[key] || { title: product.plan, duration: "", features: [] };
     return {
       id: key,
@@ -887,8 +537,15 @@ const MemberPlans: React.FC = () => {
       discount: product.discount,
       promoEndsAt: product.endsAt,
       priceAfter: product.priceAfter ? Number(product.priceAfter) : undefined,
-      perMonth: product.duration === 365
-        ? Math.round(Number(product.price) / (product.duration / 30))
+      perMonth: product.duration !== 365
+        ? undefined
+        : currency === "USD"
+        ? (Number(product.regularPrice ?? product.price) / 12).toFixed(2)
+        : Math.round(Number(product.price) / (product.duration / 30)),
+      currency,
+      recurring: Boolean(product.recurring),
+      unavailable: renewing
+        ? t(renewing.duration === product.duration ? "subscriptionCurrent" : "subscriptionSwitch")
         : undefined,
       duration: card.duration,
       features: card.features.map((feature) => ({ feature, included: true })),
@@ -899,7 +556,7 @@ const MemberPlans: React.FC = () => {
     };
   });
   const planCards: Omit<PlanProps, "onSelect" | "onCancel" | "onCancelSubscription">[] =
-    isLifetime === null ? [] : isLifetime ? productCards : [FREE_PLAN_CARD, ...productCards];
+    isLifetime === null ? [] : isLifetime ? productCards : [{ ...FREE_PLAN_CARD, currency }, ...productCards];
 
   // The additional AI pack never changes the member's existing lifetime dictation access.
   const lifetimeStatus = isLifetime && products.length > 0 && access && (
@@ -930,9 +587,27 @@ const MemberPlans: React.FC = () => {
       </div>
     )
   );
-  const selectedCard = planCards.find((card) => card.id === selectedPlan);
-  const waffoProduct = waffo?.products.find((product) => `${product.plan}:${product.duration}` === selectedPlan);
-  const waffoPrice = waffoProduct && Number(waffoProduct.price);
+  const currencySwitch = waffo && (
+    <div role="group" aria-label={t("payIn")} className="mt-4 flex justify-center">
+      <div className="inline-flex rounded-lg bg-gray-100 p-1 text-sm dark:bg-gray-800">
+        {([["CNY", t("payInCny")], ["USD", t("payInUsd")]] as const).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={currency === value}
+            onClick={() => setWantsUsd(value === "USD")}
+            className={`rounded-md px-4 py-1.5 transition-colors ${
+              currency === value
+                ? "bg-white font-medium text-slate-900 shadow-sm dark:bg-gray-700 dark:text-white"
+                : "text-gray-600 hover:text-slate-900 dark:text-gray-300 dark:hover:text-white"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   const verifyPayment = async (sessionId: string) => {
     try {
@@ -953,7 +628,22 @@ const MemberPlans: React.FC = () => {
     }
   };
 
+  // Kept as it was chosen: once it is paid, the products on offer change
   const handleSelectPlan = (planId: string) => {
+    const card = planCards.find((plan) => plan.id === planId)!;
+    const product = shownProducts.find((p) => `${p.plan}:${p.duration}` === planId)!;
+    setCheckoutPlan({
+      title: t(card.title),
+      symbol: SYMBOLS[currency],
+      price: Number(product.price),
+      regularPrice: product.regularPrice ? Number(product.regularPrice) : undefined,
+      discount: product.discount,
+      days: product.lifetime ? undefined : product.duration,
+      renewal: product.recurring && {
+        price: Number(product.regularPrice ?? product.price),
+        period: product.recurring,
+      },
+    });
     setSelectedPlan(planId);
   };
 
@@ -978,157 +668,30 @@ const MemberPlans: React.FC = () => {
     }
   };
 
-  const stopZPayTracking = () => {
-    if (zpayPollTimerRef.current) clearTimeout(zpayPollTimerRef.current);
-    if (zpayWindowTimerRef.current) clearInterval(zpayWindowTimerRef.current);
-    zpayPollTimerRef.current = null;
-    zpayWindowTimerRef.current = null;
-    zpayCheckRef.current = null;
-    setIsLoading(false);
-    setCurrentOrderId(null);
-    setZPayPaymentUrl(null);
-    setPaymentPopupBlocked(false);
-    setPaymentWindowClosed(false);
+  const payment = usePayment((status) => {
+    if (status.userInfo) dispatch(setUser(status.userInfo));
+    setPaidUserInfo(status.userInfo ?? null);
+    loadProducts();
+    loadAccess();
+    setCanApplyInvite(false);
+  });
+  const provider = currency === "USD" ? "waffo" : "alipay";
+  const pay = () => {
+    const [plan, duration] = selectedPlan!.split(":");
+    payment.start({ plan, duration: Number(duration), provider, language: i18n.language });
   };
-
-  const handleZPayPaid = (status: ZPayOrderStatus) => {
-    stopZPayTracking();
-    message.success(t("paymentSuccessful"));
-
-    // Update user info in global state and localStorage
-    if (status.userInfo) {
-      dispatch(setUser(status.userInfo));
-      localStorage.setItem(USER_KEY, JSON.stringify(status.userInfo));
-    }
-
-    // Refresh the page to show updated plan
-    window.location.reload();
+  const leaveCheckout = () => {
+    payment.reset();
+    setCheckoutPlan(null);
+    setSelectedPlan(null);
   };
-
-  // Poll an order (getStatus asks its provider) until it is paid or failed, the user cancels, or the
-  // time limit passes. Closing the payment window or returning to this tab
-  // triggers an immediate check instead of ending the wait.
-  const trackZPayOrder = (orderId: string, paymentWindow: Window | null, getStatus = api.getZPayOrderStatus) => {
-    const deadline = Date.now() + ZPAY_TRACKING_TIMEOUT_MS;
-    let inFlight = false;
-
-    const schedule = () => {
-      if (zpayPollTimerRef.current) clearTimeout(zpayPollTimerRef.current);
-      zpayPollTimerRef.current = setTimeout(check, ZPAY_POLL_INTERVAL_MS);
-    };
-
-    const check = async () => {
-      if (zpayCheckRef.current !== check || inFlight) return;
-      inFlight = true;
-      try {
-        const response = await getStatus(orderId);
-        const status: ZPayOrderStatus = response.data;
-        if (zpayCheckRef.current !== check) return;
-
-        if (status.status === "paid") {
-          handleZPayPaid(status);
-          return;
-        }
-        if (status.status === "failed" || status.status === "expired") {
-          stopZPayTracking();
-          message.error(t("paymentFailed"));
-          return;
-        }
-      } catch (error) {
-        // Network hiccups are expected while the user is paying, keep polling
-        console.error("Error polling order status:", error);
-      } finally {
-        inFlight = false;
-      }
-
-      if (zpayCheckRef.current !== check) return;
-      if (Date.now() >= deadline) {
-        stopZPayTracking();
-        message.info(t("paymentProcessTimeout"));
-        return;
-      }
-      schedule();
-    };
-
-    zpayCheckRef.current = check;
-    schedule();
-
-    if (paymentWindow) {
-      zpayWindowTimerRef.current = setInterval(() => {
-        if (paymentWindow.closed) {
-          if (zpayWindowTimerRef.current) {
-            clearInterval(zpayWindowTimerRef.current);
-          }
-          zpayWindowTimerRef.current = null;
-          setPaymentWindowClosed(true);
-          check();
-        }
-      }, 1000);
-    }
-  };
-
-  const handleSelectPayment = async (
-    method: string,
-    subscriptionType: "recurring" | "onetime",
-    paymentProvider?: string
-  ) => {
-    // Set selected payment method
-    setSelectedPayment(method);
-
-    // Open the payment window while still inside the click handler, before
-    // any await, so the browser does not treat it as an unsolicited popup
-    const paymentWindow =
-      paymentProvider === "zpay" || paymentProvider === "waffo"
-        ? window.open(
-            "",
-            "zpay_payment",
-            paymentProvider === "waffo"
-              ? "width=1100,height=800,scrollbars=yes,resizable=yes"
-              : "width=800,height=600,scrollbars=yes,resizable=yes"
-          )
-        : null;
-
-    try {
-      setIsLoading(true);
-
-      const [planName, durationText] = selectedPlan!.split(":");
-      const duration = Number(durationText);
-
-      if (paymentProvider === "zpay" || paymentProvider === "waffo") {
-        // Both open the provider's page in the new window and wait for the order here
-        const isWaffo = paymentProvider === "waffo";
-        const response = isWaffo
-          ? await api.createWaffoOrder(planName, duration, i18n.language)
-          : await api.createZPayOrder(planName, duration, method);
-        const { orderId, paymentUrl } = response.data;
-        setCurrentOrderId(orderId);
-        setZPayPaymentUrl(paymentUrl);
-
-        if (paymentWindow && !paymentWindow.closed) {
-          // Keep the payment page from reaching back into this tab
-          paymentWindow.opener = null;
-          paymentWindow.location.href = paymentUrl;
-        } else {
-          setPaymentPopupBlocked(true);
-        }
-
-        trackZPayOrder(orderId, paymentWindow, isWaffo ? api.getWaffoOrderStatus : undefined);
-      } else {
-        // Stripe payment flow
-        const response = await api.createStripeSession(
-          planName,
-          duration,
-          subscriptionType === "recurring"
-        );
-
-        window.location.href = response.data.url;
-      }
-    } catch (error) {
-      console.error("Error creating payment session:", error);
-      paymentWindow?.close();
-      message.error(t("paymentInitFailed"));
-      setIsLoading(false);
-    }
+  // What was bought, once it is active
+  const activeUntil = () => {
+    const own = checkoutPlan?.renewal && subscriptions.find((s) => `${s.plan}:${s.duration}` === selectedPlan && s.periodEnd);
+    if (own) return t("payPaidRenews", { date: formatTimestamp(own.periodEnd, "date") });
+    if (checkoutPlan?.renewal) return undefined;
+    const end = selectedPlan?.startsWith("AI:") ? access?.aiPackExpireTime : paidUserInfo?.plan?.expireTime;
+    return end && end < Date.now() + LIFETIME_AFTER_MS ? t("payPaidUntil", { date: formatTimestamp(end, "date") }) : undefined;
   };
 
   const handleVerifyCode = async () => {
@@ -1186,28 +749,6 @@ const MemberPlans: React.FC = () => {
         .finally(() => setPaymentHistoryLoading(false));
     }
   }, [activeTab]);
-
-  // Re-check a pending ZPAY order as soon as the user comes back to this tab
-  // (e.g. from the Alipay / WeChat app on mobile), and stop timers on unmount
-  useEffect(() => {
-    const pollTimer = zpayPollTimerRef;
-    const windowTimer = zpayWindowTimerRef;
-    const checkRef = zpayCheckRef;
-    const onVisible = () => {
-      if (document.visibilityState === "visible") {
-        checkRef.current?.();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
-      if (pollTimer.current) clearTimeout(pollTimer.current);
-      if (windowTimer.current) clearInterval(windowTimer.current);
-      checkRef.current = null;
-    };
-  }, []);
 
   useEffect(() => {
     // Verify payment session if session_id is in URL params
@@ -1393,7 +934,7 @@ const MemberPlans: React.FC = () => {
           {/* Purchase plans content */}
           {activeTab === "plans" && (
             <AnimatePresence mode="wait">
-              {!selectedPlan ? (
+              {!checkoutPlan ? (
                 <motion.div
                   key="plans"
                   initial={{ opacity: 0, y: 20 }}
@@ -1417,7 +958,9 @@ const MemberPlans: React.FC = () => {
                   ) : (
                   <>
                   <PackPreview limits={limits} />
+                  <Subscriptions subscriptions={subscriptions} onChange={setSubscriptions} />
                   {inviteBanner}
+                  {productCards.length > 0 && currencySwitch}
                   {planCards.length > 0 && (
                   <div
                     className="grid gap-3 [justify-content:safe_center] mt-5"
@@ -1453,34 +996,21 @@ const MemberPlans: React.FC = () => {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
-                  className="flex flex-col lg:flex-row justify-center items-start gap-8 max-w-5xl mx-auto mt-6"
                 >
-                  <div className="w-full lg:w-2/5">
-                    <div className="sticky top-8">
-                      <PlanCard
-                        {...selectedCard!}
-                        limits={limits}
-                        toBeCanceled={true}
-                        onSelect={() => {}}
-                        onCancel={() => setSelectedPlan(null)}
-                        onCancelSubscription={() => {}}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="w-full lg:w-3/5 bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-lg">
-                    <div className="max-w-lg mx-auto">
-                      <PaymentOptions
-                        onSelect={handleSelectPayment}
-                        planPrice={selectedCard?.price || 0}
-                        zpayPrice={selectedCard?.price || 0}
-                        waffoPrice={waffoPrice}
-                        waffoTest={waffo?.test}
-                        isLoading={isLoading}
-                        selectedPayment={selectedPayment}
-                      />
-                    </div>
-                  </div>
+                  <Checkout
+                    plan={checkoutPlan!}
+                    provider={provider}
+                    test={provider === "waffo" && waffo?.test}
+                    phase={payment.phase}
+                    orderId={payment.orderId}
+                    activeUntil={activeUntil()}
+                    onPay={pay}
+                    onReopen={() => payment.reopen(provider)}
+                    onCheck={payment.checkNow}
+                    onBack={leaveCheckout}
+                    onStart={() => navigate("/dictation/video")}
+                    onDone={leaveCheckout}
+                  />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -1652,68 +1182,6 @@ const MemberPlans: React.FC = () => {
       </div>
       
 
-      {/* ZPAY Payment Processing Modal (shared by both layouts) */}
-      <Modal
-        title={t("processingPayment")}
-        open={isLoading && currentOrderId !== null}
-        onCancel={stopZPayTracking}
-        footer={[
-          <Button key="cancel" onClick={stopZPayTracking}>
-            {t("cancel")}
-          </Button>,
-          <Button
-            key="check"
-            type="primary"
-            onClick={() => zpayCheckRef.current?.()}
-          >
-            {t("checkPaymentStatus")}
-          </Button>,
-        ]}
-        closable={false}
-        width={480}
-        centered
-      >
-        <div className="text-center py-4">
-          <LoadingOutlined className="text-4xl text-blue-500 mb-4" />
-          <div className="mt-4">
-            <p className="text-lg font-medium dark:text-white mb-2">
-              {paymentPopupBlocked
-                ? t("popupBlocked")
-                : paymentWindowClosed
-                ? t("waitingForPayment")
-                : t("pleaseCompletePayment")}
-            </p>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-              {t("orderId")}: {currentOrderId}
-            </p>
-            <p
-              className={`text-sm mb-3 ${
-                paymentWindowClosed
-                  ? "text-orange-600 dark:text-orange-400"
-                  : "text-gray-600 dark:text-gray-400"
-              }`}
-            >
-              {paymentWindowClosed
-                ? t("paymentWindowClosedWaiting")
-                : t("paymentDetectionMessage")}
-            </p>
-            {zpayPaymentUrl && (
-              <Button
-                type={paymentPopupBlocked ? "primary" : "link"}
-                href={zpayPaymentUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => {
-                  setPaymentPopupBlocked(false);
-                  setPaymentWindowClosed(false);
-                }}
-              >
-                {t("openPaymentPage")}
-              </Button>
-            )}
-          </div>
-        </div>
-      </Modal>
     </>
   );
 };

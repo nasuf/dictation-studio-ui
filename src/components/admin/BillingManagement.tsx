@@ -31,6 +31,7 @@ import {
 } from "@/utils/type";
 import { formatTimestamp } from "@/utils/util";
 import { discountParams } from "@/utils/invite";
+import { AuditTab, OrderTrace } from "./BillingAudit";
 
 // Read-only billing pages: orders, members, invite codes, bindings and the referral audit trail.
 // Clicking an email opens everything billing knows about that user.
@@ -67,6 +68,7 @@ const BillingManagement: React.FC = () => {
   const [overview, setOverview] = useState<AdminBillingOverview | null>(null);
   const [tab, setTab] = useState("orders");
   const [detailEmail, setDetailEmail] = useState<string | null>(null);
+  const [traceId, setTraceId] = useState<string | null>(null);
   // Bumped by the refresh button so the open tab reloads
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -105,7 +107,13 @@ const BillingManagement: React.FC = () => {
   const rewardCell = (type: string | null, days: number | null) =>
     type ? `${t(`billingReward_${type}`)}${days ? ` +${days}${t("billingDays")}` : ""}` : "-";
 
-  const shared = { t, emailLink, membershipTag, referralCell, rewardCell, expiry, reloadKey };
+  const orderLink = (id: string) => (
+    <button type="button" className="font-mono text-left text-indigo-600 hover:underline" title={t("auditTrace")} onClick={() => setTraceId(id)}>
+      {id}
+    </button>
+  );
+
+  const shared = { t, emailLink, orderLink, membershipTag, referralCell, rewardCell, expiry, reloadKey };
 
   const stats = overview && [
     { title: t("billingPaidOrders"), value: overview.paid_orders },
@@ -134,7 +142,7 @@ const BillingManagement: React.FC = () => {
         {stats && (
           <div className="grid grid-cols-2 sm:grid-cols-4 2xl:grid-cols-7 gap-3 mb-4">
             {stats.map((stat) => (
-              <div key={stat.title} className="rounded-xl bg-gray-50 dark:bg-white/5 p-3">
+              <div key={`${stat.title}${stat.prefix ?? ""}`} className="rounded-xl bg-gray-50 dark:bg-white/5 p-3">
                 <Statistic title={stat.title} value={stat.value} prefix={stat.prefix} valueStyle={{ fontSize: 20 }} />
               </div>
             ))}
@@ -149,11 +157,12 @@ const BillingManagement: React.FC = () => {
             { key: "members", label: t("billingTabMembers"), children: <MembersTab {...shared} /> },
             { key: "inviters", label: t("billingTabInviters"), children: <InvitersTab {...shared} /> },
             { key: "referrals", label: t("billingTabReferrals"), children: <ReferralsTab {...shared} /> },
-            { key: "events", label: t("billingTabEvents"), children: <EventsTab {...shared} /> },
+            { key: "audit", label: t("auditTab"), children: <AuditTab emailLink={emailLink} onTrace={setTraceId} reloadKey={reloadKey} /> },
           ]}
         />
       </Card>
       <MemberDrawer email={detailEmail} onClose={() => setDetailEmail(null)} {...shared} />
+      <OrderTrace orderId={traceId} onClose={() => setTraceId(null)} />
     </div>
   );
 };
@@ -161,6 +170,7 @@ const BillingManagement: React.FC = () => {
 interface SharedProps {
   t: (key: string, options?: Record<string, unknown>) => string;
   emailLink: (email: string | null, name?: string) => React.ReactNode;
+  orderLink: (id: string) => React.ReactNode;
   membershipTag: (status: MembershipStatus) => React.ReactNode;
   referralCell: (referral: ReferralInfo | null) => React.ReactNode;
   rewardCell: (type: string | null, days: number | null) => React.ReactNode;
@@ -195,7 +205,7 @@ function useList<T>(load: () => Promise<T[]>, deps: unknown[]) {
   return { rows, loading };
 }
 
-const OrdersTab: React.FC<SharedProps> = ({ t, emailLink, referralCell, reloadKey }) => {
+const OrdersTab: React.FC<SharedProps> = ({ t, emailLink, orderLink, referralCell, reloadKey }) => {
   const [status, setStatus] = useState<string | undefined>();
   const [email, setEmail] = useState("");
   const [page, setPage] = useState(1);
@@ -212,7 +222,7 @@ const OrdersTab: React.FC<SharedProps> = ({ t, emailLink, referralCell, reloadKe
   );
 
   const columns: ColumnsType<AdminOrder> = [
-    { title: t("billingOrderId"), dataIndex: "orderId", render: (id) => <span className="font-mono">{id}</span> },
+    { title: t("billingOrderId"), dataIndex: "orderId", render: orderLink },
     { title: t("billingUser"), dataIndex: "email", render: (e, r) => emailLink(e, r.username) },
     { title: t("billingProduct"), render: (_, r) => `${r.planName} · ${r.duration}${t("billingDays")}` },
     { title: t("billingAmount"), dataIndex: "amount", render: (a, r) => `${r.currency === "USD" ? "US$" : "¥"}${a}` },
@@ -378,27 +388,8 @@ const eventColumns = ({ t, emailLink }: SharedProps): ColumnsType<AdminReferralE
   },
 ];
 
-const EventsTab: React.FC<SharedProps> = (props) => {
-  const [email, setEmail] = useState("");
-  const { rows, loading } = useList<AdminReferralEvent>(
-    () => api.getAdminReferralEvents(email).then((response) => response.data.events),
-    [email, props.reloadKey]
-  );
-  return (
-    <>
-      <Input.Search
-        allowClear
-        placeholder={props.t("billingSearchExactEmail")}
-        onSearch={(value) => setEmail(value.trim())}
-        className="max-w-xs mb-3"
-      />
-      <Table {...tableProps} rowKey="id" columns={eventColumns(props)} dataSource={rows} loading={loading} />
-    </>
-  );
-};
-
 const MemberDrawer: React.FC<SharedProps & { email: string | null; onClose: () => void }> = (props) => {
-  const { email, onClose, t, membershipTag, referralCell, expiry } = props;
+  const { email, onClose, t, orderLink, membershipTag, referralCell, expiry } = props;
   const [detail, setDetail] = useState<AdminMemberDetail | null>(null);
 
   useEffect(() => {
@@ -422,7 +413,7 @@ const MemberDrawer: React.FC<SharedProps & { email: string | null; onClose: () =
     { title: t("billingCode"), dataIndex: "code", render: (c) => c || "-" },
   ];
   const orderColumns: ColumnsType<AdminMemberDetail["orders"][number]> = [
-    { title: t("billingOrderId"), dataIndex: "orderId", render: (id) => <span className="font-mono">{id}</span> },
+    { title: t("billingOrderId"), dataIndex: "orderId", render: orderLink },
     { title: t("billingProduct"), render: (_, r) => `${r.planName} · ${r.duration}${t("billingDays")}` },
     { title: t("billingAmount"), dataIndex: "amount", render: (a, r) => `${r.currency === "USD" ? "US$" : "¥"}${a}` },
     {

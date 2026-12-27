@@ -86,7 +86,7 @@ test("the home page explains the product without JavaScript", async () => {
   assert.equal(status, 200);
   assert.match(body, /<meta name="description" content="Practise listening in a foreign language by dictation with real YouTube videos, now in English\./);
   assert.match(body, /<link rel="canonical" href="https:\/\/www\.example\.com\/" \/>/);
-  assert.match(body, /up to 8 videos every 30 days/);
+  assert.match(body, /a free account can dictate 5 videos/);
   assert.match(body, /<section lang="zh-CN">/);
   assert.match(body, /href="\/dictation\/video\/ted">TED<\/a>: English, 2 videos, levels 2 to 5 of 5/);
   assert.deepEqual(jsonLd(body)["@graph"].map((item) => item["@type"]), ["WebSite", "WebApplication"]);
@@ -169,6 +169,27 @@ test("the prices are open to everyone, name the AI models and match in both lang
   const later = articlePage(SITE, "/pricing", null, lastOfferDay + 60_000);
   assert.doesNotMatch(later.body, /¥369|¥169/);
   assert.equal(later.jsonLd[0].mainEntity.offers.at(-1).price, "499");
+});
+
+test("prices in US dollars, and that they renew, are told once everyone can pay them", () => {
+  const lastOfferDay = Date.parse("2027-02-28T23:59:00+08:00");
+  const page = (address, usd, now = lastOfferDay) => articlePage(SITE, address, null, now, usd);
+  const cells = (body) => (body.match(/<t[hd][ >]/g) || []).length;
+  for (const prefix of ["", "/zh"]) {
+    for (const path of ["/pricing", "/terms", "/refunds", "/about"]) {
+      assert.doesNotMatch(page(prefix + path, false).body, /\$\d|US dollars|美元|undefined/, path);
+      assert.match(page(prefix + path, true).body, /US dollars|美元/, path);
+      assert.doesNotMatch(page(prefix + path, true).body, /undefined|\$\{/, path);
+    }
+    const { body, jsonLd: graph } = page(`${prefix}/pricing`, true);
+    for (const price of ["$5.99", "$39", "$59", "$79", "$2.99", "$13", "$29", "¥239"]) assert.ok(body.includes(price), price);
+    assert.deepEqual(graph[0].mainEntity.offers.filter((offer) => offer.priceCurrency === "USD").map((offer) => offer.price), ["5.99", "39", "59"]);
+    assert.doesNotMatch(page(`${prefix}/pricing`, true, lastOfferDay + 60_000).body, /\$59|\$29/);
+  }
+  assert.equal(cells(page("/pricing", true).body), cells(page("/zh/pricing", true).body));
+  // Nothing may still say that no payment renews
+  assert.doesNotMatch(page("/terms", true).body, /They don’t renew by themselves/);
+  assert.doesNotMatch(page("/zh/refunds", true).body, /会员是一次性付款/);
 });
 
 test("the articles take their numbers from the catalog, and the price from the date", () => {
@@ -340,7 +361,7 @@ test("with the API down, pages still open and nothing is dropped from search", a
   const video = await get(downBase, "/dictation/video/ted/v1");
   assert.equal(video.status, 200);
   assert.doesNotMatch(video.body, /noindex/);
-  assert.match((await get(downBase, "/")).body, /up to 8 videos/);
+  assert.match((await get(downBase, "/")).body, /can dictate 5 videos/);
   assert.equal((await get(downBase, "/sitemap.xml")).status, 503);
 });
 

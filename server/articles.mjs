@@ -22,6 +22,7 @@ import {
   TAG_NAMES,
   TAG_NAMES_ZH,
   totalVideos,
+  USD_OPEN,
 } from "./shared.mjs";
 import { languageArticles, languagePath } from "./languageChannels.mjs";
 import { PRIVACY, privacyEn, privacyZh, REFUNDS, refundsEn, refundsZh, TERMS, termsEn, termsZh } from "./policies.mjs";
@@ -229,7 +230,7 @@ ${others.length ? `<p>The same method works for any language. The library also h
 </ul>
 
 <h2>Dictation with YouTube videos</h2>
-<p>On your own you need an accurate transcript, and you have to pause after every sentence. ${link(ABOUT.en, NAME)} plays YouTube videos sentence by sentence and checks every word as soon as you finish. A free account can dictate 8 videos every 30 days.</p>
+<p>On your own you need an accurate transcript, and you have to pause after every sentence. ${link(ABOUT.en, NAME)} plays YouTube videos sentence by sentence and checks every word as soon as you finish. A free account can dictate 5 videos.</p>
 
 <h2>References</h2>
 ${REFERENCES}`,
@@ -296,7 +297,7 @@ ${others.length ? `<p>这套方法适用于任何语言。视频库里还有${jo
 </ul>
 
 <h2>用 YouTube 视频练听写</h2>
-<p>自己练需要准备准确的字幕，还要一句句暂停。${link(ABOUT.zh, NAME)} 会逐句播放 YouTube 视频，写完立刻逐词批改，免费账号每 30 天可以听写 8 个视频。</p>
+<p>自己练需要准备准确的字幕，还要一句句暂停。${link(ABOUT.zh, NAME)} 会逐句播放 YouTube 视频，写完立刻逐词批改，免费账号一共可以听写 5 个视频。</p>
 
 <h2>参考资料</h2>
 ${REFERENCES}`,
@@ -497,7 +498,7 @@ ${
 }
 ${reading}`;
 
-function aboutEn({ catalog, now }) {
+function aboutEn({ catalog, now, usd }) {
   const languages = joinNames("en", languagesOf(catalog).map(englishName));
   return {
     title: `What is ${NAME}? Features, prices and who it is for`,
@@ -544,7 +545,7 @@ ${languageSection(
 
 <h2>How much does it cost?</h2>
 ${plansEn(now)}
-<p>You can browse every channel and video without signing in. Dictating needs a free account, with no card. Repeating a video you have already dictated doesn’t use up your allowance. Prices are in Chinese yuan, paid by Alipay. You pay once, and can get a refund under the ${link(REFUNDS.en, "refund policy")}. ${link(PRICING.en, "Pricing")} has the details, and names the AI models we use.</p>
+<p>You can browse every channel and video without signing in. Dictating needs a free account, with no card. Repeating a video you have already dictated doesn’t use up your allowance. ${usd ? "These prices are in Chinese yuan, paid once by Alipay. You can also pay in US dollars by card, once or by subscription. You can get" : "Prices are in Chinese yuan, paid by Alipay. You pay once, and can get"} a refund under the ${link(REFUNDS.en, "refund policy")}. ${link(PRICING.en, "Pricing")} has the details, and names the AI models we use.</p>
 
 <h2>How is it different from other ways to practise?</h2>
 ${table(
@@ -564,7 +565,7 @@ ${table(
   };
 }
 
-function aboutZh({ catalog, now }) {
+function aboutZh({ catalog, now, usd }) {
   const languages = joinNames("zh-CN", languagesOf(catalog).map(chineseName));
   return {
     title: `${NAME} 是什么：功能、价格和适合的人`,
@@ -611,7 +612,7 @@ ${languageSection(
 
 <h2>价格是多少？</h2>
 ${plansZh(now)}
-<p>不登录就能浏览所有频道和视频，开始听写需要免费账号，不需要绑定银行卡。已经听写过的视频可以重复练，不再占用次数。会员用支付宝支付，一次性付款，退款见${link(REFUNDS.zh, "退款政策")}。更多说明和使用的 AI 模型见${link(PRICING.zh, "价格")}页。</p>
+<p>不登录就能浏览所有频道和视频，开始听写需要免费账号，不需要绑定银行卡。已经听写过的视频可以重复练，不再占用次数。${usd ? "上表是人民币价格，用支付宝一次性付款；也可以用银行卡付美元，一次性付款或按月、按年订阅。退款见" : "会员用支付宝支付，一次性付款，退款见"}${link(REFUNDS.zh, "退款政策")}。更多说明和使用的 AI 模型见${link(PRICING.zh, "价格")}页。</p>
 
 <h2>和其他方法比，有什么区别？</h2>
 ${table(
@@ -632,10 +633,10 @@ ${table(
 }
 
 /** The article at a path, as a page for renderHtml, or null. */
-export function articlePage(site, path, catalog, now) {
+export function articlePage(site, path, catalog, now, usd = USD_OPEN) {
   const article = ARTICLES.find((candidate) => candidate.path === path);
   if (!article) return null;
-  const { title, description, heading, about, mainEntity, html } = article.page({ catalog, now });
+  const { title, description, heading, about, mainEntity, html } = article.page({ catalog, now, usd });
   const organization = { "@type": "Organization", name: NAME, url: `${site}/` };
   return {
     standalone: true,

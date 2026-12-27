@@ -94,7 +94,6 @@ import { store, type RootState } from "@/redux/store";
 import { markVideoOpened } from "@/redux/videoCacheSlice";
 import { detectLanguage } from "@/utils/languageUtils";
 import { dictationProgress, gradeAnswer, GradeStatus, missedWords as missedWordsOf } from "@/utils/grading";
-import { formatDate } from "@/utils/util";
 import {
   VideoPlaybackController,
   VideoPlaybackState,
@@ -170,9 +169,6 @@ interface QuotaResponse {
   limit: number;
   canProceed: boolean;
   notifyQuota: boolean;
-  // Epoch milliseconds
-  startDate?: number;
-  endDate?: number;
 }
 
 // Retold sentences not scored yet (a batch is scored once this reaches its size)
@@ -192,7 +188,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     videoId: string;
     channelId: string;
   }>();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const playerRef = useRef<YouTubePlayer | null>(null);
   const subtitlesRef = useRef<HTMLDivElement>(null);
   const [userInput, setUserInput] = useState("");
@@ -429,11 +425,6 @@ const VideoMain: React.ForwardRefRenderFunction<
                 limit: quotaData.limit,
               })}
             </div>
-            <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              {t("quotaRenewalInfo", {
-                endDate: formatDate(quotaData.endDate, i18n.language),
-              })}
-            </div>
           </div>
         </div>
       ),
@@ -471,9 +462,7 @@ const VideoMain: React.ForwardRefRenderFunction<
           <div>
             <p>{t("quotaLowText")}</p>
             <p>
-              {t("quotaRenewalInfo", {
-                endDate: formatDate(quotaData.endDate, i18n.language),
-              })}
+              {t("quotaRenewalInfo")}
             </p>
             <p>{t("proceedWithDictation")}</p>
           </div>
@@ -1959,7 +1948,6 @@ const VideoMain: React.ForwardRefRenderFunction<
                     <p className="text-md text-blue-700 dark:text-blue-300">
                       {t("quotaLeft", {
                         count: Math.max(0, quotaInfo.limit - quotaInfo.used),
-                        date: formatDate(quotaInfo.endDate, i18n.language),
                       })}
                     </p>
                   </div>

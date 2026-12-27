@@ -184,8 +184,14 @@ export interface PlanProps {
   // A limited-time offer: when it ends (ms), and the price after that
   promoEndsAt?: number;
   priceAfter?: number;
-  // What a quarterly or yearly plan comes to per month
-  perMonth?: number;
+  // What a yearly plan comes to per month
+  perMonth?: number | string;
+  // CNY by default
+  currency?: "CNY" | "USD";
+  // Renews by itself; with an invite discount, price is the first payment and regularPrice every later one
+  recurring?: boolean;
+  // Shown in place of the button when it can't be bought now
+  unavailable?: string;
   // Sold to this user (from /payment/zpay/products), so it can always be bought or renewed
   purchasable?: boolean;
   isCurrent?: boolean;
@@ -262,17 +268,6 @@ export interface ZPayOrderStatus {
   createdAt: string;
   paidAt?: string;
   userInfo?: UserInfo;
-}
-
-export interface PaymentOption {
-  provider: "stripe" | "zpay" | "waffo";
-  method: string;
-  label: string;
-  icon?: React.ReactNode;
-  // A line under the label
-  hint?: string;
-  currency?: string;
-  disabled?: boolean;
 }
 
 export interface TranscriptSummaryItem extends RefinementStatus {
@@ -354,6 +349,8 @@ export interface ZPayProduct {
   price: string;
   kind: "membership" | "ai_pack";
   regularPrice?: string;
+  // A subscription (USD only)
+  recurring?: "monthly" | "yearly";
   // A lifetime option, at its offer price until endsAt (ms) and at priceAfter from then on
   lifetime?: boolean;
   endsAt?: number;
@@ -369,6 +366,33 @@ export interface WaffoProducts {
   test: boolean;
   currency: "USD";
   products: ZPayProduct[];
+  // The user's own, also when nothing is sold in USD
+  subscriptions: WaffoSubscription[];
+}
+
+export interface AdminAuditEvent {
+  id: string;
+  time: number;
+  // <category>.<what>, e.g. order.paid
+  event: string;
+  outcome: "ok" | "ignored" | "refused" | "failed";
+  source: string;
+  actor: string | null;
+  email: string | null;
+  orderId: string | null;
+  subscriptionId: string | null;
+  detail: Record<string, string | number | boolean>;
+}
+
+export interface WaffoSubscription {
+  id: string;
+  plan: string;
+  duration: number;
+  // A renewal, before tax
+  price: string;
+  // canceling: paid for until periodEnd, then over. past_due: the last renewal failed
+  status: "active" | "canceling" | "past_due";
+  periodEnd: number | null;
 }
 
 // The result of an invite code sent with a login

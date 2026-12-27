@@ -43,7 +43,7 @@ const faq = (languages) => [
   ],
   [
     "Is Dictation Studio free?",
-    "Yes, to start with: a free account can dictate up to 8 videos every 30 days, with no card needed. Paid yearly and lifetime plans remove the limit.",
+    "Yes, to start with: a free account can dictate 5 videos, with no card needed, and practise them as often as you like. A paid membership removes the limit.",
   ],
   [
     "Do I need an account?",
@@ -80,7 +80,7 @@ const faqZh = (languages) => [
   ],
   [
     "Dictation Studio 免费吗？",
-    "可以免费开始：免费账号每 30 天可以听写 8 个视频，不需要绑定银行卡。付费的年度会员和终身会员不限次数。",
+    "可以免费开始：免费账号一共可以听写 5 个视频，不需要绑定银行卡，这些视频可以反复练习。付费会员不限数量。",
   ],
   ["需要注册吗？", "浏览频道和视频不需要注册，开始听写需要一个免费账号。"],
   [
@@ -164,7 +164,7 @@ function homePage(site, catalog) {
         applicationCategory: "EducationalApplication",
         operatingSystem: "Any (web browser)",
         inLanguage: READING_LANGUAGES,
-        offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "8 videos every 30 days" },
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "5 videos" },
       },
     ],
     body:

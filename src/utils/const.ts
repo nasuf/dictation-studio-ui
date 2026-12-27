@@ -19,6 +19,7 @@ export const DARK_THEME_CLASS_NAME = "dark";
 export const JWT_ACCESS_TOKEN_KEY = "ds_a_token";
 export const JWT_REFRESH_TOKEN_KEY = "ds_r_token";
 export const USER_KEY = "user";
+export const SUPPORT_EMAIL = "support@dictationstudio.com";
 export const EMAIL_VERIFIED_KEY = "emailVerified";
 // An invite code from an invite link (?ref=CODE), kept until a login applies it
 export const INVITE_CODE_KEY = "ds_invite_code";
@@ -70,6 +71,8 @@ export const FREE_PLAN_CARD = {
 
 // Card text and features per product, keyed by `${plan}:${duration}`
 export const PRODUCT_CARDS: Record<string, { title: string; duration: string; features: string[] }> = {
+  // The monthly ones are subscriptions, sold in USD only
+  "Premium:30": { title: "monthlyMembership", duration: "monthUnit", features: MEMBERSHIP_FEATURES },
   "Premium:365": { title: "yearlyMembership", duration: "oneYear", features: MEMBERSHIP_FEATURES },
   "Premium:36500": {
     title: "lifetimeMembership",
@@ -82,6 +85,7 @@ export const PRODUCT_CARDS: Record<string, { title: string; duration: string; fe
     ],
   },
   // Sold only to lifetime members
+  "AI:30": { title: "aiPackMonthly", duration: "monthUnit", features: AI_PACK_FEATURES },
   "AI:365": { title: "aiPackYearly", duration: "oneYear", features: AI_PACK_FEATURES },
   "AI:36500": {
     title: "aiPackLifetime",

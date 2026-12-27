@@ -203,13 +203,7 @@ const messages: Record<string, [string,string,string,string,string]> = {
   guideResetAll: ["Reset the guide and language choice","重置指引和选语言","重置指引和選語言","ガイドと言語選択をリセット","안내와 언어 선택 초기화"],
   guideResetDone: ["Reset. Open an unfinished video to see the guide.","已重置，打开一个没写完的视频即可看到指引。","已重置，開啟一部沒寫完的影片即可看到指引。","リセットしました。未完了の動画を開くとガイドが表示されます。","초기화했어요. 아직 다 쓰지 않은 영상을 열어 보세요."],
   guideResetFailed: ["Could not reset the guide. Try again.","重置失败，请再试一次。","重置失敗，請再試一次。","リセットできませんでした。もう一度お試しください。","초기화하지 못했어요. 다시 시도해 주세요."],
-  quotaLeft: [
-    "Free plan: {{count}} more new videos until {{date}}",
-    "免费版：{{date}} 前还可打开 {{count}} 个新视频",
-    "免費版：{{date}} 前還可開啟 {{count}} 部新影片",
-    "無料プラン：{{date}} まであと {{count}} 本の新しい動画を開けます",
-    "무료 플랜: {{date}}까지 새 영상 {{count}}개를 더 열 수 있어요",
-  ],
+  quotaLeft: ["Free plan · new videos left: {{count}}", "免费版还可以打开 {{count}} 个新视频", "免費版還可以打開 {{count}} 部新影片", "無料プラン：新しい動画は残り {{count}} 本", "무료 요금제: 새 영상 {{count}}개 남음"],
   quotaLow: ["Free videos left: {{count}}","还剩 {{count}} 个免费视频","還剩 {{count}} 部免費影片","無料の動画は残り {{count}} 本です","무료 영상이 {{count}}개 남았어요"],
   quotaLowText: [
     "Opening this video uses one of them. Videos you have opened before stay free.",
