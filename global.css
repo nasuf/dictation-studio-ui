@@ -7139,6 +7139,33 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   color: var(--home-muted);
 }
 
+.home-facts {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 460px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.home-facts li {
+  display: flex;
+  gap: 10px;
+}
+
+.home-facts .anticon {
+  margin-top: 5px;
+  font-size: 13px;
+  color: #4f46e5;
+}
+
+.dark .home-facts .anticon {
+  color: #a5b4fc;
+}
+
 .home-link {
   display: inline-flex;
   align-items: center;
@@ -7411,7 +7438,8 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
     margin-inline: auto;
   }
 
-  .home-demo {
+  .home-demo,
+  .home-facts {
     margin-inline: auto;
     text-align: left;
   }

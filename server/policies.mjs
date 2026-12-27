@@ -201,6 +201,7 @@ export function privacyEn() {
 <li><strong>Voice:</strong> when you use the microphone, your speech is sent to be turned into text. We don’t keep the recording. Text you submit as an answer is kept with your practice.</li>
 <li><strong>Orders:</strong> what you bought, the amount, the time, the order number and its status, and any invite code used. We don’t receive your bank card number or your payment password.</li>
 <li><strong>Messages:</strong> feedback, pictures, error reports and suggestions you send us.</li>
+<li><strong>Visits:</strong> we count how many visits we get, from which site or link, and whether someone had signed in with that browser before. The count has no cookie, IP address or identifier, so it can’t show who visited. If you create an account, we keep the name of that site or link with it.</li>
 <li><strong>Technical data:</strong> like most websites, our servers may record your IP address, browser type and the pages requested, to keep the service running and secure.</li>
 </ul>
 
@@ -209,6 +210,7 @@ export function privacyEn() {
 <li>To run your account, check your answers and save your progress.</li>
 <li>To give AI feedback and personal reports.</li>
 <li>To handle payments, refunds and invite rewards.</li>
+<li>To see where visitors come from and at which step new users stop.</li>
 <li>To answer you, fix problems, prevent abuse and meet legal duties.</li>
 </ul>
 <p>Where the law asks for a legal basis, it is providing the service you asked for, our legitimate interest in keeping it secure and improving it, your consent (for the microphone, for example), or a legal duty.</p>
@@ -226,7 +228,7 @@ export function privacyEn() {
 <p>We may also share data when the law requires it. These services work in different countries, including mainland China and the United States, so your data may be processed outside your own country.</p>
 
 <h2>Storage in your browser</h2>
-<p>We use your browser’s local storage to keep you signed in and to remember settings such as layout and microphone. We don’t use it for advertising. You can clear it in your browser, which signs you out.</p>
+<p>We use your browser’s local storage to keep you signed in and to remember settings such as layout and microphone, that you have signed in here before, and, until you close the tab, which site or link brought you here. We don’t use it for advertising. You can clear it in your browser, which signs you out.</p>
 
 <h2>How long we keep it</h2>
 <p>We keep account and practice data while you have an account. When you ask us to delete the account, we delete them or make them anonymous. Order records may be kept longer where that is needed for accounting, disputes or the law.</p>
@@ -260,6 +262,7 @@ export function privacyZh() {
 <li><strong>语音：</strong>使用麦克风时，你的语音会被发送去转成文字。我们不保存录音。作为答案提交的文字会和练习记录一起保存。</li>
 <li><strong>订单：</strong>购买的内容、金额、时间、订单号和状态，以及使用的邀请码。我们不会收到你的银行卡号或支付密码。</li>
 <li><strong>消息：</strong>你发给我们的反馈、图片、错误报告和建议。</li>
+<li><strong>访问量：</strong>我们统计有多少次访问、来自哪个网站或链接，以及这个浏览器以前是否登录过。统计中没有 Cookie、IP 地址或任何标识，看不出是谁访问的。如果你注册账号，我们会把来源网站或链接的名称和账号一起保存。</li>
 <li><strong>技术数据：</strong>和大多数网站一样，服务器可能会记录 IP 地址、浏览器类型和请求的页面，用来保证服务运行和安全。</li>
 </ul>
 
@@ -268,6 +271,7 @@ export function privacyZh() {
 <li>管理账号、批改答案、保存进度。</li>
 <li>提供 AI 反馈和个人报告。</li>
 <li>处理付款、退款和邀请奖励。</li>
+<li>了解访客从哪里来、新用户在哪一步离开。</li>
 <li>回复你、修复问题、防止滥用，以及履行法律义务。</li>
 </ul>
 <p>在法律要求说明处理依据的地区，依据是：提供你要求的服务、我们维护安全和改进服务的正当利益、你的同意（例如使用麦克风），或法律义务。</p>
@@ -285,7 +289,7 @@ export function privacyZh() {
 <p>法律要求时，我们也可能提供数据。这些服务位于不同国家和地区，包括中国大陆和美国，所以你的数据可能会在你所在的国家或地区以外处理。</p>
 
 <h2>浏览器里的存储</h2>
-<p>我们用浏览器的本地存储来保持登录，并记住布局、麦克风等设置，不用于广告。你可以在浏览器里清除，清除后会退出登录。</p>
+<p>我们用浏览器的本地存储来保持登录，并记住布局、麦克风等设置，以及你是否在这里登录过；在你关闭标签页之前，还会记住是哪个网站或链接带你来的。这些都不用于广告。你可以在浏览器里清除，清除后会退出登录。</p>
 
 <h2>保存多久</h2>
 <p>在你保留账号期间，我们会保存账号和练习数据。你要求删除账号后，我们会删除这些数据或做匿名处理。因记账、争议处理或法律需要，订单记录可能会保存更久。</p>

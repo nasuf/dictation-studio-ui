@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { Avatar, message } from "antd";
-import { ArrowRightOutlined, LoadingOutlined } from "@ant-design/icons";
+import { ArrowRightOutlined, CheckOutlined, LoadingOutlined } from "@ant-design/icons";
 import { useReducedMotion } from "framer-motion";
 import { supabase } from "@/utils/supabaseClient";
 import { EMAIL_VERIFIED_KEY } from "@/utils/const";
@@ -150,6 +150,14 @@ const HomePage: React.FC = () => {
         <section className="home-intro">
           <TypewriterTitle text={TITLE} />
           <p className="home-lead">{t("homePageDescription")}</p>
+          <ul className="home-facts">
+            {["homeFactLanguages", "homeFactFree"].map((key) => (
+              <li key={key}>
+                <CheckOutlined aria-hidden />
+                {t(key)}
+              </li>
+            ))}
+          </ul>
           <DictationDemo />
           {!userInfo && !isSignUpPendingConfirmation && !isResettingPassword && (
             <Link to="/dictation/video" className="home-link">

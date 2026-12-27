@@ -46,8 +46,8 @@ export const ARTICLES = [
   { path: PRICING.zh, lang: "zh", paths: PRICING, updated: "2026-12-26", plain: true, label: "价格", page: pricingZh },
   { path: TERMS.en, lang: "en", paths: TERMS, updated: "2026-12-25", plain: true, label: "Terms", page: termsEn },
   { path: TERMS.zh, lang: "zh", paths: TERMS, updated: "2026-12-25", plain: true, label: "服务条款", page: termsZh },
-  { path: PRIVACY.en, lang: "en", paths: PRIVACY, updated: "2026-12-25", plain: true, label: "Privacy", page: privacyEn },
-  { path: PRIVACY.zh, lang: "zh", paths: PRIVACY, updated: "2026-12-25", plain: true, label: "隐私政策", page: privacyZh },
+  { path: PRIVACY.en, lang: "en", paths: PRIVACY, updated: "2026-12-27", plain: true, label: "Privacy", page: privacyEn },
+  { path: PRIVACY.zh, lang: "zh", paths: PRIVACY, updated: "2026-12-27", plain: true, label: "隐私政策", page: privacyZh },
   { path: REFUNDS.en, lang: "en", paths: REFUNDS, updated: "2026-12-25", plain: true, label: "Refunds", page: refundsEn },
   { path: REFUNDS.zh, lang: "zh", paths: REFUNDS, updated: "2026-12-25", plain: true, label: "退款政策", page: refundsZh },
 ];

@@ -493,11 +493,11 @@ const labels: Record<string, [string, string, string, string, string]> = {
   reportGuideGet: ["What you get", "能看到什么", "能看到什麼", "内容", "내용"],
   reportGuideVideo: ["Review of one video", "单视频总结", "單影片總結", "動画ごとのまとめ", "영상별 총평"],
   reportGuideVideoWhen: [
-    "Available from half way through a video. It opens by itself once every sentence is answered.",
-    "一个视频完成一半后可以打开，全部写完时自动弹出。",
-    "一部影片完成一半後可以開啟，全部寫完時自動彈出。",
-    "動画の半分を終えると開けます。全文に答えると自動で表示されます。",
-    "영상을 절반 마치면 열 수 있고 모든 문장에 답하면 자동으로 열려요.",
+    "A short one after 10 sentences, the full one from half way through a video. It opens by itself once every sentence is answered.",
+    "写满 10 句可看小结，一个视频完成一半后可看完整总结，全部写完时自动弹出。",
+    "寫滿 10 句可看小結，一部影片完成一半後可看完整總結，全部寫完時自動彈出。",
+    "10 文で途中のまとめ、動画の半分を終えると完全なまとめが開けます。全文に答えると自動で表示されます。",
+    "10문장을 쓰면 중간 요약, 영상을 절반 마치면 전체 총평을 열 수 있고 모든 문장에 답하면 자동으로 열려요.",
   ],
   reportGuideVideoGet: [
     "Accuracy, types of difference and sentences to retry, free of charge. The AI review uses your AI allowance.",

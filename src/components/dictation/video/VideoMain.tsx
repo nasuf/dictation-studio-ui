@@ -58,6 +58,7 @@ import { marksOf, tourStops, type TourStop } from "@/utils/guideTour";
 import { CoachPractice, type Practice } from "./CoachPractice";
 import JointPractice from "./JointPractice";
 import DictationSummaryModal from "./DictationSummaryModal";
+import EarlySummary from "./EarlySummary";
 import { analyzeDictation, DictationAnalysis, diagnoseSentence, sentenceSkills } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
@@ -119,6 +120,8 @@ const GRADE_TEXT: Record<GradeStatus, string> = {
 export interface SummaryButtonState {
   available: boolean;
   viewed: boolean;
+  // Not half way yet: the button opens the short one
+  early: boolean;
 }
 
 interface VideoMainProps {
@@ -158,6 +161,8 @@ type ShortcutAction = (typeof SHORTCUT_ACTIONS)[number];
 
 // Completion (%) from which the dictation can be ended with a summary
 export const SUMMARY_FROM_COMPLETION = 50;
+// Before that, a short one from this many answered sentences
+const EARLY_SUMMARY_FROM = 10;
 // Opening a video asks first from this many free videos left; before that the page only says how many there are
 const QUOTA_ASK_FROM_LEFT = 2;
 // The timer keeps running this long after the last keystroke (or the end of a sentence)
@@ -245,6 +250,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   // Seen since the last answer
   const [summaryViewed, setSummaryViewed] = useState(false);
+  const [isEarlySummaryOpen, setIsEarlySummaryOpen] = useState(false);
   const [playbackController, setPlaybackController] =
     useState<VideoPlaybackController | null>(null);
   // An active session includes a pending seek and the gap between repetitions.
@@ -1126,6 +1132,10 @@ const VideoMain: React.ForwardRefRenderFunction<
       ? { ...item, language: channel?.language } : { ...item, language: channel?.language, userInput: "" });
     setSummaryRows(rows);
     setSummaryAnalysis(analyzeDictation(rows));
+    if (dictationProgress(transcript, channel?.language).completion < SUMMARY_FROM_COMPLETION) {
+      setIsEarlySummaryOpen(true);
+      return;
+    }
     setIsSummaryOpen(true);
     setSummaryViewed(true);
   };
@@ -1205,12 +1215,36 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   const semanticSummaryViewed =
     !!semanticSession?.summary?.content && semanticSession.summary.scored === semanticSession.answers.length;
+  // Answered and checked, as openSummary counts them
+  const checkedCount = transcript.filter((item, index) => item.userInput && revealedSentences.includes(index)).length;
   const summaryAvailable = !voiceSubmitRef.current &&
-    (semanticMode ? semanticSummaryAvailable : overallCompletion >= SUMMARY_FROM_COMPLETION);
+    (semanticMode ? semanticSummaryAvailable
+      : overallCompletion >= SUMMARY_FROM_COMPLETION || checkedCount >= EARLY_SUMMARY_FROM);
+  const summaryEarly = summaryAvailable && !semanticMode && overallCompletion < SUMMARY_FROM_COMPLETION;
   const summaryWasViewed = semanticMode ? semanticSummaryViewed : summaryViewed;
   useEffect(() => {
-    onSummaryStateChange?.({ available: summaryAvailable, viewed: summaryWasViewed });
-  }, [summaryAvailable, summaryWasViewed, onSummaryStateChange]);
+    onSummaryStateChange?.({ available: summaryAvailable, viewed: summaryWasViewed, early: summaryEarly });
+  }, [summaryAvailable, summaryWasViewed, summaryEarly, onSummaryStateChange]);
+
+  // The first time someone reaches ten sentences, the short summary opens by itself
+  const checkedBefore = useRef(checkedCount);
+  useEffect(() => {
+    const before = checkedBefore.current;
+    checkedBefore.current = checkedCount;
+    // One more answer, not saved answers coming in
+    if (checkedCount !== EARLY_SUMMARY_FROM || before !== EARLY_SUMMARY_FROM - 1 || guide || !summaryEarly) return;
+    if (!userInfo || userInfo.dictation_config?.early_summary_seen) return;
+    dispatch(updateDictationConfig({ early_summary_seen: true }));
+    void api.saveUserConfig({ dictation_config: { early_summary_seen: true } }).catch(() => undefined);
+    openSummaryRef.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkedCount, summaryEarly]);
+  // The next sentence may or may not have been reached when it opened
+  const leaveEarlySummary = () => {
+    setIsEarlySummaryOpen(false);
+    if (isAnswered(wordsSentenceIndex)) scheduleNextSentence();
+    else playCurrentSentence();
+  };
 
   // Every sentence retold: the summary opens by itself, once
   const semanticDoneRef = useRef<string | null>(null);
@@ -1835,7 +1869,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         className={`glass-btn glass-btn-accent !px-3 !py-1.5 !text-xs gap-1.5 whitespace-nowrap ${className}`}
       >
         <CheckCircleOutlined />
-        {summaryWasViewed ? t("viewSummary") : t("finishAndSummarize")}
+        {t(summaryEarly ? "earlySummary" : summaryWasViewed ? "viewSummary" : "finishAndSummarize")}
       </button>
     ) : null;
 
@@ -1860,6 +1894,15 @@ const VideoMain: React.ForwardRefRenderFunction<
           onPractice={retrySentences} onReplay={previewSentence}
           onDrill={skill => { pauseForExercise(); setPractice({minutes:5, skill, language:channel?.language}); }}
         />
+      )}
+      {summaryAnalysis && (
+        <EarlySummary open={isEarlySummaryOpen} analysis={summaryAnalysis} onContinue={leaveEarlySummary}
+          onRetry={(indexes) => {
+            setIsEarlySummaryOpen(false);
+            retrySentences(indexes);
+            // Dictation goes on with the next sentence afterwards
+            if (isAnswered(wordsSentenceIndex) && transcript[wordsSentenceIndex + 1]) setWordsSentenceIndex(wordsSentenceIndex + 1);
+          }} />
       )}
       {semanticMode && semanticSession && (
         <SemanticSummaryModal

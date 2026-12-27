@@ -60,6 +60,7 @@ import BillingManagement from "@/components/admin/BillingManagement";
 import AdminScope from "@/components/admin/AdminScope";
 import ListeningEffect from "@/components/admin/ListeningEffect";
 import GuideReset from "@/components/admin/GuideReset";
+import Visitors from "@/components/admin/Visitors";
 import UserVideoErrorReports from "@/components/profile/VideoErrorReports";
 import Reward from "@/components/profile/Reward";
 import RandomVideoModal from "@/components/RandomVideoModal";
@@ -93,7 +94,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const [currentVideoTitle, setCurrentVideoTitle] = useState("");
   const [currentChannelName, setCurrentChannelName] = useState("");
   const videoMainRef = useRef<VideoMainRef>(null);
-  const [summaryState, setSummaryState] = useState<SummaryButtonState>({ available: false, viewed: false });
+  const [summaryState, setSummaryState] = useState<SummaryButtonState>({ available: false, viewed: false, early: false });
   const { t } = useTranslation();
   const isDictationStarted = useSelector(
     (state: RootState) => state.user.isDictationStarted
@@ -669,11 +670,11 @@ const AppContent: React.FC<AppContentProps> = ({
                   onClick={() => videoMainRef.current?.openSummary()}
                   disabled={!summaryState.available}
                   className="glass-btn glass-btn-accent !p-2 lg:!px-4 lg:!py-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={summaryState.available ? undefined : t("summaryFromHalfway")}
+                  title={summaryState.available ? undefined : t("summaryFromTen")}
                 >
                   <CheckCircleOutlined className="lg:mr-2" />
                   <span className="hidden lg:inline">
-                    {summaryState.viewed ? t("viewSummary") : t("finishAndSummarize")}
+                    {t(summaryState.early ? "earlySummary" : summaryState.viewed ? "viewSummary" : "finishAndSummarize")}
                   </span>
                 </button>
                 <button
@@ -778,6 +779,7 @@ const AppContent: React.FC<AppContentProps> = ({
               <Route path="/admin/user" element={<AdminScope><UserManagement /></AdminScope>} />
               <Route path="/admin/feedback" element={<AdminScope><FeedbackManagement /></AdminScope>} />
               <Route path="/admin/listening" element={<AdminScope><ListeningEffect /></AdminScope>} />
+              <Route path="/admin/visitors" element={<AdminScope><Visitors /></AdminScope>} />
               <Route path="/admin/guide" element={<AdminScope><GuideReset /></AdminScope>} />
               <Route path="/admin/billing" element={<AdminScope><BillingManagement /></AdminScope>} />
               <Route

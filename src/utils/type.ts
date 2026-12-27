@@ -30,6 +30,8 @@ export interface DictationConfig {
   learning_language?: string;
   // The guide through the first sentence has been finished or skipped
   guide_seen?: boolean;
+  // Had the short summary after ten sentences open by itself
+  early_summary_seen?: boolean;
   playback_speed: number | 1;
   auto_repeat: number | 0;
   shortcuts:

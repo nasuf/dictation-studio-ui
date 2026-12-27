@@ -3,6 +3,7 @@ import type { SemanticReviewReceipt } from "@/utils/semanticReview";
 import type { AttemptMode, Evidence, ListeningOverview, ReportCounter, ReportMode, ReportRecommendation, StageReport, Trend } from "@/utils/listeningTypes";
 import type { JointInput, Measurement, Clip } from "@/utils/coach";
 import type { DifferenceCause } from "@/utils/differenceCauses";
+import type { Funnel } from "@/components/admin/Visitors";
 import type { ListeningAnalytics } from "@/components/admin/ListeningEffect";
 import type { CoachProfile } from "@/utils/pack";
 import type { AdminAuditEvent, SemanticSession, WaffoProducts, WaffoSubscription } from "@/utils/type";
@@ -183,7 +184,8 @@ export const api = {
     avatar: string,
     explanationLanguage?: string,
     inviteCode?: string,
-    language?: string
+    language?: string,
+    source?: string
   ) =>
     axiosInstance.post("/auth/login", {
       email,
@@ -191,6 +193,7 @@ export const api = {
       avatar,
       explanation_language: explanationLanguage,
       language,
+      source,
       invite_code: inviteCode || undefined,
       supabase_access_token: await getSupabaseAccessToken(),
     }),
@@ -291,7 +294,7 @@ export const api = {
     return response.data;
   },
   // Pass the token from onAuthStateChange: calling getSession() inside that callback can deadlock
-  updateUserInfo: (userInfo: Partial<UserInfo>, supabaseAccessToken: string) =>
+  updateUserInfo: (userInfo: Partial<UserInfo> & { source?: string }, supabaseAccessToken: string) =>
     axiosInstance.post("/auth/userinfo", {
       ...userInfo,
       supabase_access_token: supabaseAccessToken,
@@ -588,6 +591,8 @@ export const api = {
   getUserUsageStats: (days: number) =>
     axiosInstance.get(`/user/usage-stats`, { params: { days } }),
 
+  recordVisit: (visit: { source: string; known: boolean }) => axiosInstance.post("/service/visit", visit),
+  getFunnel: () => axiosInstance.get<Funnel>("/service/admin/analytics/funnel"),
   getListeningAnalytics: () => axiosInstance.get<ListeningAnalytics>("/service/admin/analytics/listening"),
   // Video analytics API
   getVideoAnalytics: () => axiosInstance.get("/service/admin/analytics/videos"),

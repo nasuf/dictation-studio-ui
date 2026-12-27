@@ -19,6 +19,7 @@ import {
   CrownOutlined,
   ExclamationCircleOutlined,
   CompassOutlined,
+  FunnelPlotOutlined,
   HeartOutlined,
   IdcardOutlined,
   MessageOutlined,
@@ -326,6 +327,12 @@ const AppSider: React.FC<AppSiderProps> = ({
       label: "Listening Reports",
       path: "/admin/listening",
       icon: <BarChartOutlined />,
+    },
+    {
+      key: "Visitors",
+      label: "Visitors",
+      path: "/admin/visitors",
+      icon: <FunnelPlotOutlined />,
     },
     {
       key: "GuideReset",

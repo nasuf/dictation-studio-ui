@@ -21,6 +21,7 @@ import { useThemeMode } from "@/hooks/useThemeMode";
 import { DEFAULT_EXPLANATION_LANGUAGE } from "@/hooks/useExplanationLanguage";
 import { inviteCodeForLogin, takeInviteResult } from "@/utils/invite";
 import { pickedUiLanguage, visitorUiLanguage } from "@/utils/uiLanguage";
+import { rememberSignIn, visitSource } from "@/utils/visit";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import WindowTooSmall from "@/components/WindowTooSmall";
 
@@ -63,6 +64,11 @@ const App: React.FC = () => {
     document.documentElement.lang = HTML_LANG[uiLanguage] ?? uiLanguage;
   }, [uiLanguage]);
 
+  const signedIn = useSelector((state: RootState) => !!state.user.userInfo);
+  useEffect(() => {
+    if (signedIn) rememberSignIn();
+  }, [signedIn]);
+
   // Access token of the Supabase session we last exchanged for our own JWT
   const syncedSessionTokenRef = useRef<string | null>(null);
 
@@ -95,6 +101,7 @@ const App: React.FC = () => {
               user_metadata.explanation_language ?? DEFAULT_EXPLANATION_LANGUAGE,
             // The interface as it was before signing up; only used when this creates the account
             language: pickedUiLanguage() ?? user_metadata.language ?? visitorUiLanguage(),
+            source: user_metadata.source ?? visitSource(),
             // Typed at email sign-up, or from an invite link
             invite_code: inviteCodeForLogin(user_metadata.invite_code),
           };

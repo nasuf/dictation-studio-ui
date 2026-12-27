@@ -4,6 +4,7 @@ import { TranscriptItem } from "./type";
 import { detectLanguage } from "./languageUtils";
 import { INVITE_CODE_KEY } from "./const";
 import { pickUiLanguage, pickedUiLanguage } from "./uiLanguage";
+import { rememberSignIn, signedInBefore } from "./visit";
 
 export const resetScrollPosition = (e: React.MouseEvent<HTMLDivElement>) => {
   const innerText = e.currentTarget.querySelector(".inner-text") as HTMLElement;
@@ -46,9 +47,11 @@ export function cn(...inputs: ClassValue[]) {
 export const localStorageCleanup = () => {
   const inviteCode = localStorage.getItem(INVITE_CODE_KEY);
   const picked = pickedUiLanguage();
+  const known = signedInBefore();
   localStorage.clear();
   if (inviteCode) localStorage.setItem(INVITE_CODE_KEY, inviteCode);
   if (picked) pickUiLanguage(picked);
+  if (known) rememberSignIn();
 };
 
 // Simplified sentence completion check based on punctuation

@@ -23,6 +23,7 @@ import { supabase } from "@/utils/supabaseClient";
 import { motion, AnimatePresence } from "framer-motion";
 import { AvatarGrid } from "@/components/dictation/video/Widget";
 import { pickedUiLanguage, visitorUiLanguage } from "@/utils/uiLanguage";
+import { signedInBefore, visitSource } from "@/utils/visit";
 import { localStorageCleanup } from "@/utils/util";
 import { encryptPasswordDeterministic } from "@/utils/encryption";
 import { inviteCodeForLogin, normalizeInviteCode, pendingInviteCode, takeInviteResult } from "@/utils/invite";
@@ -48,7 +49,8 @@ const VIEW_TEXT = {
 };
 
 const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }) => {
-  const [isRegistering, setIsRegistering] = useState(false);
+  // Someone new gets the sign-up form
+  const [isRegistering, setIsRegistering] = useState(() => !signedInBefore());
   // Asking for a reset link instead of signing in
   const [isForgot, setIsForgot] = useState(false);
   // Filled into the sign-in and reset forms when they open
@@ -117,6 +119,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
             avatar_url: avatar,
             explanation_language: explanationLanguage,
             language: visitorUiLanguage(),
+            source: visitSource(),
             // Applied at the first login, after the email is confirmed
             invite_code: normalizeInviteCode(values.inviteCode) ?? undefined,
           },
@@ -250,6 +253,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
           userData.explanation_language,
           inviteCode,
           pickedUiLanguage() ?? userData.language ?? visitorUiLanguage(),
+          userData.source ?? visitSource(),
         );
 
         if (response.status === 200) {

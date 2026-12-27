@@ -8,7 +8,7 @@ const SAMPLES = [
   { lang: "EN", transcript: "The quick brown fox jumps over the lazy dog.", answer: "The quick brwn fox jumps over the lazy dog" },
   { lang: "日本語", transcript: "今日はいい天気ですね。", answer: "今日はいい天気でした" },
   { lang: "한국어", transcript: "천천히 다시 들어 보세요.", answer: "천천히 다시 들어 보세요" },
-  { lang: "中文", transcript: "每天听写十分钟。", answer: "每天听写时分钟" },
+  { lang: "Español", transcript: "Escucha la frase otra vez.", answer: "Escucha la frace otra vez" },
 ];
 // Graded the way the dictation page grades an answer
 const GRADES = SAMPLES.map((sample) => gradeAnswer(sample.answer, sample.transcript));

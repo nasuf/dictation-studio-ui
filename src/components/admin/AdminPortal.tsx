@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { Spin } from "antd";
-import { ChartBarIcon, LightBulbIcon } from "@heroicons/react/24/outline";
+import { ChartBarIcon, FunnelIcon, LightBulbIcon } from "@heroicons/react/24/outline";
 import { RootState } from "@/redux/store";
 import { USER_ROLE } from "@/utils/const";
 
@@ -131,6 +131,13 @@ const AdminPortal: React.FC<AdminPortalProps> = () => {
       description: t("listeningEffectDesc"),
       icon: <ChartBarIcon className="h-5 w-5" />,
       path: "/admin/listening",
+    },
+    {
+      key: "visitors",
+      title: t("visitors"),
+      description: t("visitorsDesc"),
+      icon: <FunnelIcon className="h-5 w-5" />,
+      path: "/admin/visitors",
     },
     {
       key: "guide",
