@@ -46,6 +46,8 @@ interface VideoCardProps {
   // Shown when cards from several channels share one grid
   channelName?: string;
   channelImageUrl?: string;
+  // Why the video is suggested. It takes the place of the status, which is "not started" for these anyway
+  note?: string;
 }
 
 const VideoCard: React.FC<VideoCardProps> = ({
@@ -62,6 +64,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
   difficultyLevel,
   channelName,
   channelImageUrl,
+  note,
 }) => {
   const { t } = useTranslation();
   const showProgress = progress > 0;
@@ -207,7 +210,9 @@ const VideoCard: React.FC<VideoCardProps> = ({
           
           {/* Status indicator fixed at bottom-left */}
           <div className="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-4 flex items-center justify-between">
-            <div className="flex items-center space-x-2">
+            {note ? (
+              <span className="min-w-0 truncate text-[10px] md:text-xs font-medium text-indigo-700 dark:text-indigo-300">{note}</span>
+            ) : <div className="flex items-center space-x-2">
               <div
                 className="w-2 h-2 rounded-full group-hover:animate-pulse shadow-lg"
                 style={{
@@ -221,7 +226,7 @@ const VideoCard: React.FC<VideoCardProps> = ({
               >
                 {getStatusText(progress)}
               </span>
-            </div>
+            </div>}
             
             {/* Action indicator */}
             <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-x-2 group-hover:translate-x-0">

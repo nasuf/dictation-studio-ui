@@ -104,7 +104,8 @@ export function reportData(analysis: DictationAnalysis, rows: SentenceAttempt[],
     wrong: wrong.slice(0, 12).map(({ index, typed, correct, impact }) => ({ index, typed, correct, impact })),
     weakPoints: Object.fromEntries(analysis.weakPoints.map(w => [w.key, w.count])),
     weakPointsLeftOut: Object.fromEntries(analysis.weakPoints.map(w => [w.key, w.missed])),
-    leftOut: analysis.leftOut, writtenWrong: analysis.writtenWrong,
+    leftOut: analysis.leftOut, writtenWrong: analysis.writtenWrong, unfinished: analysis.unfinished,
+    causes: Object.fromEntries(analysis.causes.map(({ key, indexes }) => [key, indexes.length])),
   };
 }
 

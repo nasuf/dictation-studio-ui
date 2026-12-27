@@ -17,6 +17,7 @@ import { AbilityChart, TrendChart } from "./ReportCharts";
 import { MeaningPanel, ModeSelector, PairedPanel, Preliminary, Recommendations, Sources, StageTimeline } from "./ReportModes";
 import { tipKey } from "@/utils/weakPoints";
 import DiagnosisPanel from "./DiagnosisPanel";
+import ReportGuide, { EvidenceLadder } from "./ReportGuide";
 import AiNotice from "@/components/AiNotice";
 
 const panel = "min-w-0 rounded-2xl border border-slate-200/80 bg-white/80 p-4 lg:p-5 dark:border-white/10 dark:bg-white/[.04]";
@@ -38,7 +39,7 @@ function Failure({ retry }: { retry: () => void }) {
 
 function Progress({ overview, language, refresh }: { overview: ListeningOverview; language: string; refresh: () => void }) {
   const { t } = useTranslation();
-  const { filled, target, videos, left, sentencesLeft, first, sentences } = reportProgress(overview, language);
+  const { filled, target, videos, left, sentencesLeft, first } = reportProgress(overview, language);
   const row = overview.languages.find((l) => l.language === language);
   const locked = !overview.full && overview.trialUsed;
   const pending = overview.pending.includes(language);
@@ -69,8 +70,8 @@ function Progress({ overview, language, refresh }: { overview: ListeningOverview
           {pending && <button type="button" onClick={refresh} aria-label={t("reportRefresh")} className={chip}>
             <ArrowPathIcon className="h-3.5 w-3.5" />
           </button>}
-          {first && <span className={muted}>{t("reportEligibleLines", { sentences, min: overview.minSentences })}</span>}
         </div>
+        {row && <EvidenceLadder complete={row.complete ?? row.sentences} stages={overview.stages} />}
         {first && !row?.preliminary && !pending && (
           <p className={`${muted} mt-1.5`}>
             {t("reportQuickProgress", { videos: row?.semanticVideos ?? 0, count: row?.semanticEligible ?? 0 })}
@@ -78,7 +79,7 @@ function Progress({ overview, language, refresh }: { overview: ListeningOverview
         )}
       </div>
       <div className={muted}>
-        <p>{t("reportRule", { interval: overview.interval, min: overview.minSentences, per: overview.minPerVideo })} {t("reportRuleTiming")}</p>
+        <p>{t("reportRule", { interval: overview.interval, min: overview.minSentences, per: overview.minPerVideo })}</p>
         {!overview.full && <p className={`mt-1 font-medium ${accent}`}>{t(locked ? "reportTrialUsed" : "reportTrial")}</p>}
         {row && (
           <p className="mt-1.5 flex flex-wrap gap-x-3 tabular-nums">
@@ -596,6 +597,7 @@ export default function ListeningReports() {
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{t("listeningReports")}</h1>
             <CoachHistory language={options.length ? language : undefined} />
+            <ReportGuide rules={overview} className="glass-btn !px-3 !py-1.5 !text-xs" />
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {!!options.length && (

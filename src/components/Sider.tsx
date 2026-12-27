@@ -321,6 +321,12 @@ const AppSider: React.FC<AppSiderProps> = ({
       icon: <MessageOutlined />,
     },
     {
+      key: "ListeningEffect",
+      label: "Listening Reports",
+      path: "/admin/listening",
+      icon: <BarChartOutlined />,
+    },
+    {
       key: "VideoErrorReportManagement",
       label: "Video Error Reports",
       path: "/admin/video-error-reports",

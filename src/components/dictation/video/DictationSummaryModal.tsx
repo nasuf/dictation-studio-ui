@@ -16,6 +16,7 @@ import type { TranscriptItem } from "@/utils/type";
 import { type DictationAnalysis, tipKey } from "@/utils/weakPoints";
 import { AI_CARD_CLASS, AiGlow, QuotaDots, UpgradeLink } from "./InsightsPanel";
 import { DifficultyMeter } from "./VideoCard";
+import ReportGuide from "@/components/profile/ReportGuide";
 import AiNotice from "@/components/AiNotice";
 
 interface Props {
@@ -34,6 +35,8 @@ interface Props {
 }
 
 const MAX_REVIEW_SHOWN = 5;
+const MAX_CAUSES = 3;
+const MAX_CAUSE_PRACTICE = 5;
 
 const GROUPS = [
   { key: "easier", label: "recommendEasier", tone: "text-emerald-600 dark:text-emerald-400" },
@@ -48,10 +51,6 @@ const Stat: React.FC<{ value: React.ReactNode; label: string; tone?: string }> =
     <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{label}</div>
   </div>
 );
-
-// Which kind of mistake the attempt mostly made: words not heard, or heard but written wrong
-const mistakePattern = (leftOut: number, writtenWrong: number) =>
-  leftOut >= 2 * writtenWrong ? "missed" : writtenWrong >= 2 * leftOut ? "spelling" : "mixed";
 
 const accuracyTone = (accuracy: number) =>
   accuracy >= 90
@@ -287,12 +286,14 @@ const DictationSummaryModal: React.FC<Props> = ({
             {t("coachStart", {count:Math.min(focused.length,3)})}
           </button>}
           <CoachHistory language={language} level={level} />
+          <ReportGuide className="glass-btn !px-3 !py-1.5 !text-xs" />
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400">{t("coachNoDebit")}</p>
         {/* Observable differences, without inferring how the learner heard a word. */}
-        {analysis.leftOut + analysis.writtenWrong > 0 && (
-          <div className="glass rounded-xl px-3 py-2.5 text-sm">
-            <p className="text-gray-800 dark:text-gray-100">
+        {analysis.causes.length > 0 && (
+          <section className="glass rounded-xl px-3 py-2.5 text-sm">
+            <h3 className="font-semibold text-gray-800 dark:text-gray-100">{t("reportDiagnosis")}</h3>
+            <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400">
               {[
                 analysis.leftOut > 0 && t("sentenceDiagnosisMissedCount", { count: analysis.leftOut }),
                 analysis.writtenWrong > 0 && t("sentenceDiagnosisWrongCount", { count: analysis.writtenWrong }),
@@ -300,10 +301,34 @@ const DictationSummaryModal: React.FC<Props> = ({
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-              {t(`summaryPattern_${mistakePattern(analysis.leftOut, analysis.writtenWrong)}`)}
-            </p>
-          </div>
+            {analysis.unfinished > 0 && (
+              <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400">
+                {t("summaryUnfinished", { count: analysis.unfinished })}
+                {analysis.finishedAccuracy !== null && ` ${t("summaryFinished", { score: analysis.finishedAccuracy })}`}
+              </p>
+            )}
+            <ul className="mt-1 divide-y divide-gray-200/70 dark:divide-white/10">
+              {analysis.causes.slice(0, MAX_CAUSES).map(({ key, indexes }) => (
+                <li key={key} className="flex items-center justify-between gap-3 py-2 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="font-medium text-gray-800 dark:text-gray-100">
+                      {t("reportCause_" + key)}
+                      <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">
+                        {t("summaryCauseCount", { count: indexes.length })}
+                      </span>
+                    </p>
+                    <p className="text-xs text-gray-600 dark:text-gray-300">{t("reportCauseTip_" + key)}</p>
+                  </div>
+                  {key !== "spelling" && (
+                    <button type="button" onClick={() => onPractice(indexes.slice(0, MAX_CAUSE_PRACTICE))}
+                      className="flex-shrink-0 text-xs text-indigo-700 hover:underline dark:text-indigo-300">
+                      {t("sentencePractice")} →
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {/* AI review: AI pack */}

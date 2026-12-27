@@ -215,15 +215,31 @@ export type ListeningOverview = {
   minSentences: number;
   minPerVideo: number;
   interval: number;
+  stages?: { early: number; full: number };
   historyPending?: boolean;
   historyFailed?: boolean;
 };
 
 export type ReportRecommendation = {
   channelId: string;
+  channelName?: string;
+  channelImage?: string;
   videoId: string;
   title: string;
   level?: number;
   skill?: string;
   mode?: ReportMode;
+};
+
+// How far one video's language is from its next report
+export type ReportCounter = {
+  language: string;
+  videos: number;
+  next: number;
+  first: boolean;
+  complete: number;
+  minSentences: number;
+  minPerVideo: number;
+  here: number;
+  locked: boolean;
 };

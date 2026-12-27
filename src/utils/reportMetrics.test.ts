@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
+import { reportHint,
   abilityGroups, comparablePairs, completedPlan, evidenceExcerpt, nearestObservation, percent, pointBreakdown,
   reportLanguages, reportMode, reportProgress, skillKey, trendWindow,
 } from "./reportMetrics.ts";
@@ -110,4 +110,16 @@ test("all five report languages expose the same labels and interpolation variabl
       assert.ok(translations[skillKey(name, "semantic")]);
     }
   }
+});
+
+test("the counter beside a dictation names the one thing still missing", () => {
+  const counter = { language: "en", videos: 3, next: 5, first: true, complete: 30, minSentences: 50, minPerVideo: 5, here: 2, locked: false };
+  assert.deepEqual(reportHint(counter, 3), { key: "here", count: 2 });
+  // The fifth answer counts before the server is asked again
+  assert.deepEqual(reportHint(counter, 5), { key: "videos", count: 1 });
+  assert.deepEqual(reportHint({ ...counter, here: 6 }, 6), { key: "videos", count: 2 });
+  assert.deepEqual(reportHint({ ...counter, videos: 5, here: 6 }, 6), { key: "sentences", count: 20 });
+  assert.deepEqual(reportHint({ ...counter, videos: 5, here: 6, complete: 50 }, 6), { key: "ready", count: 0 });
+  assert.deepEqual(reportHint({ ...counter, videos: 10, next: 10, first: false, here: 6 }, 6), { key: "ready", count: 0 });
+  assert.equal(reportHint({ ...counter, locked: true }, 6), null);
 });

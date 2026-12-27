@@ -50,6 +50,7 @@ import Timer from "./Timer";
 import InsightsPanel from "./InsightsPanel";
 import { createProgressWriter } from "@/utils/progressWriter";
 import { coachEvent, type Clip } from "@/utils/coach";
+import ReportHint from "./ReportHint";
 import { CoachPractice, type Practice } from "./CoachPractice";
 import JointPractice from "./JointPractice";
 import DictationSummaryModal from "./DictationSummaryModal";
@@ -1991,6 +1992,12 @@ const VideoMain: React.ForwardRefRenderFunction<
                     <RedoOutlined />
                     {t("secondListen")}
                   </button>
+                )}
+                {channelId && videoId && userInfo?.email && loaded && !isLoadingTranscript && (
+                  <ReportHint key={`${channelId}:${videoId}`} channelId={channelId} videoId={videoId}
+                    answered={new Set([
+                      ...revealedSentences.filter((index) => transcript[index]?.userInput), ...semanticAnswers.keys(),
+                    ]).size} />
                 )}
                 {semanticMode && semanticSession && !semanticSession.quota.videoUnlocked && semanticSession.quota.limit <= 10 && (
                   <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">

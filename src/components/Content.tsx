@@ -56,6 +56,7 @@ import FeedbackManagement from "@/components/admin/FeedbackManagement";
 import VideoErrorReportManagement from "@/components/admin/VideoErrorReportManagement";
 import BillingManagement from "@/components/admin/BillingManagement";
 import AdminScope from "@/components/admin/AdminScope";
+import ListeningEffect from "@/components/admin/ListeningEffect";
 import UserVideoErrorReports from "@/components/profile/VideoErrorReports";
 import Reward from "@/components/profile/Reward";
 import RandomVideoModal from "@/components/RandomVideoModal";
@@ -744,6 +745,7 @@ const AppContent: React.FC<AppContentProps> = ({
               <Route path="/admin/video" element={<AdminScope><VideoManagement /></AdminScope>} />
               <Route path="/admin/user" element={<AdminScope><UserManagement /></AdminScope>} />
               <Route path="/admin/feedback" element={<AdminScope><FeedbackManagement /></AdminScope>} />
+              <Route path="/admin/listening" element={<AdminScope><ListeningEffect /></AdminScope>} />
               <Route path="/admin/billing" element={<AdminScope><BillingManagement /></AdminScope>} />
               <Route
                 path="/admin/video-error-reports"

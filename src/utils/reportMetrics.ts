@@ -1,4 +1,4 @@
-import type { Ability, AttemptMode, JointStats, ListeningOverview, PointCounts, ReportMode, StageContent, StageReport, Trend } from "./listeningTypes.ts";
+import type { Ability, AttemptMode, JointStats, ListeningOverview, PointCounts, ReportCounter, ReportMode, StageContent, StageReport, Trend } from "./listeningTypes.ts";
 
 // Milestones are per listening language, not the language of the written coaching.
 export function reportLanguages(overview: ListeningOverview) {
@@ -25,6 +25,20 @@ export function reportProgress(overview: ListeningOverview, language: string) {
     // Progress in the current interval. Do not roll back to 0 when a report is being written.
     filled: Math.max(0, Math.min(overview.interval, overview.interval - left)),
   };
+}
+
+// The one thing still missing for the next report. Nothing for an account that cannot get another.
+export function reportHint(counter: ReportCounter, answered: number): { key: "here" | "videos" | "sentences" | "ready"; count: number } | null {
+  if (counter.locked) return null;
+  const here = Math.max(counter.here, answered);
+  if (here < counter.minPerVideo) return { key: "here", count: counter.minPerVideo - here };
+  // This video qualified since the server was asked
+  const videos = counter.videos + Number(counter.here < counter.minPerVideo);
+  if (videos < counter.next) return { key: "videos", count: counter.next - videos };
+  if (counter.first && counter.complete < counter.minSentences) {
+    return { key: "sentences", count: counter.minSentences - counter.complete };
+  }
+  return { key: "ready", count: 0 };
 }
 
 const groups = {

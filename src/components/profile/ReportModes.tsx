@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { useDispatch } from "react-redux";
 import {
-  ArrowRightIcon, ChatBubbleLeftEllipsisIcon, CheckCircleIcon, ChevronDownIcon, DocumentTextIcon,
+  ChatBubbleLeftEllipsisIcon, CheckCircleIcon, ChevronDownIcon, DocumentTextIcon,
   RectangleGroupIcon, ScaleIcon, SpeakerWaveIcon,
 } from "@heroicons/react/24/outline";
 import { api } from "@/api/api";
@@ -13,6 +13,9 @@ import {
   comparablePairs, percent, pointBreakdown, reportDate, reportMode, skillKey, statuses,
 } from "@/utils/reportMetrics";
 import AiNotice from "@/components/AiNotice";
+import VideoCard from "@/components/dictation/video/VideoCard";
+import { VideoCardGrid } from "@/components/dictation/video/Widget";
+import { setChannelName, setVideoName } from "@/redux/navigationSlice";
 
 const panel = "min-w-0 rounded-2xl border border-slate-200/80 bg-white/80 p-4 lg:p-5 dark:border-white/10 dark:bg-white/[.04]";
 const muted = "text-xs leading-relaxed text-slate-600 dark:text-slate-400";
@@ -282,6 +285,8 @@ export function StageTimeline({ history, active, onSelect }: {
 // views must not start practice or consume a video allowance.
 export function Recommendations({ id, mode }: { id: number; mode: ReportMode }) {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
+  const [pictures, setPictures] = useState<Record<string, boolean>>({});
   const section = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
   const [items, setItems] = useState<Partial<Record<ReportMode, ReportRecommendation[]>>>({});
@@ -314,22 +319,27 @@ export function Recommendations({ id, mode }: { id: number; mode: ReportMode }) 
   return (
     <section ref={section} className={panel}>
       <h2 className="mb-2 text-base font-semibold">{t("recommendTitle")}</h2>
-      {videos?.length ? <div className="grid gap-2 lg:grid-cols-3">
-        {videos.map((item) => (
-          <Link key={`${item.channelId}-${item.videoId}`} to={`/dictation/video/${encodeURIComponent(item.channelId)}/${encodeURIComponent(item.videoId)}`}
-            className="flex items-center justify-between gap-2 rounded-xl bg-indigo-500/5 p-3 hover:bg-indigo-500/10">
-            <span className="min-w-0 space-y-1">
-              <strong className="line-clamp-2 text-sm text-slate-800 dark:text-slate-100">{item.title || item.videoId}</strong>
-              <span className={`flex flex-wrap gap-x-2 ${muted}`}>
-                {item.mode && <span>{t("reportMode_" + item.mode)}</span>}
-                {item.skill && <span>{t(skillKey(item.skill, item.mode === "semantic" ? "semantic" : "words"))}</span>}
-                {item.level != null && <span>{t("difficultyLevel", { level: item.level })}</span>}
-              </span>
-            </span>
-            <ArrowRightIcon className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
-          </Link>
-        ))}
-      </div> : !videos && failed
+      {videos?.length ? <VideoCardGrid>
+        {videos.map((item) => {
+          const title = item.title || item.videoId;
+          return (
+            <VideoCard key={`${item.channelId}-${item.videoId}`} videoId={item.videoId} videoTitle={title} progress={0}
+              linkPath={`/dictation/video/${encodeURIComponent(item.channelId)}/${encodeURIComponent(item.videoId)}`}
+              onVideoClick={() => {
+                dispatch(setChannelName(item.channelName ?? ""));
+                dispatch(setVideoName(title));
+              }}
+              isImageLoaded={pictures[item.videoId] ?? null}
+              onImageLoad={(key) => setPictures((prev) => ({ ...prev, [key]: true }))}
+              onImageFail={(key) => setPictures((prev) => ({ ...prev, [key]: false }))}
+              difficultyLevel={item.level} channelName={item.channelName} channelImageUrl={item.channelImage}
+              note={[
+                item.mode && t("reportMode_" + item.mode),
+                item.skill && t(skillKey(item.skill, item.mode === "semantic" ? "semantic" : "words")),
+              ].filter(Boolean).join(" · ")} />
+          );
+        })}
+      </VideoCardGrid> : !videos && failed
         ? <button className={action} type="button" onClick={() => setRetry(retry + 1)}>{t("aiSummaryRetry")}</button>
         : <p className={muted}>{t(videos ? "recommendNone" : "loading")}</p>}
     </section>

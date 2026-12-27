@@ -54,6 +54,7 @@ test("long missed words and Chinese near misses", () => {
 test("nothing answered", () => {
   assert.deepEqual(analyzeDictation([]), {
     answered: 0, accuracy: 0, skills: {}, weakPoints: [], leftOut: 0, writtenWrong: 0, wrong: [],
+    unfinished: 0, finishedAccuracy: null, causes: [],
   });
 });
 
@@ -78,7 +79,8 @@ test("a sentence's diagnosis agrees with the whole-video analysis", () => {
   const summed: Record<string, number> = {};
   attempts.forEach((a) => {
     const diagnosis = diagnoseSentence(a)!;
-    diagnosis.words.forEach((w) => w.key && (summed[w.key] = (summed[w.key] ?? 0) + 1));
+    // Words inside a stretch left out are shown on the sentence, not counted one by one
+    diagnosis.words.filter((w) => !w.gap).forEach((w) => w.key && (summed[w.key] = (summed[w.key] ?? 0) + 1));
     if (diagnosis.fast) summed.fastSentences = (summed.fastSentences ?? 0) + 1;
   });
   assert.deepEqual(summed, whole);
@@ -158,4 +160,19 @@ test("skill counts include fully correct opportunities and count each answered s
   assert.deepEqual(sentenceSkills(c).errors, []);
   assert.equal(sentenceSkills(c).impact, false);
   assert.deepEqual(result.wrong[0].keys, sentenceSkills(a).errors);
+});
+
+test("the review of one video tells unfinished sentences from single mistakes, as the reports do", () => {
+  const result = analyzeDictation([
+    sentence("As a BBC war correspondent, Fergal witnessed some of the most violent events in recent history.", "As a BBC."),
+    sentence("She walked to the station.", "she walked the station"),
+    sentence("It is late.", "it is late"),
+  ]);
+  assert.equal(result.unfinished, 1);
+  assert.equal(result.leftOut, 1);
+  assert.deepEqual(result.weakPoints.map(({ key, count }) => [key, count]), [["functionWords", 1]]);
+  // BBC was written; Fergal, inside the gap, was never tried
+  assert.deepEqual(result.skills.entities, { total: 1, errors: 0 });
+  assert.ok(result.finishedAccuracy! > result.accuracy);
+  assert.deepEqual(result.causes, [{ key: "gap", indexes: [0] }, { key: "weak", indexes: [1] }]);
 });

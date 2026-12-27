@@ -1,8 +1,9 @@
 import { REPORT_QUEUED, REPORTS_CHANGED } from "@/utils/reportBadge";
 import type { SemanticReviewReceipt } from "@/utils/semanticReview";
-import type { AttemptMode, Evidence, ListeningOverview, ReportMode, ReportRecommendation, StageReport, Trend } from "@/utils/listeningTypes";
+import type { AttemptMode, Evidence, ListeningOverview, ReportCounter, ReportMode, ReportRecommendation, StageReport, Trend } from "@/utils/listeningTypes";
 import type { JointInput, Measurement, Clip } from "@/utils/coach";
 import type { DifferenceCause } from "@/utils/differenceCauses";
+import type { ListeningAnalytics } from "@/components/admin/ListeningEffect";
 import type { CoachProfile } from "@/utils/pack";
 import type { SemanticSession, WaffoProducts } from "@/utils/type";
 import axios from "axios";
@@ -124,6 +125,8 @@ export const api = {
   // left: the learner has just left a video, so a report that is due need not wait any longer
   getReportBadge: (left = false) =>
     axiosInstance.get<{unread:boolean;pending:boolean}>(stages + "/badge", { params: left ? { left: 1 } : undefined }),
+  getReportCounter: (channelId: string, videoId: string) =>
+    axiosInstance.get<ReportCounter>(`${stages}/progress/${channelId}/${videoId}`),
   getListeningReport: (id: number) => axiosInstance.get<StageReport>(stages + "/" + id),
   readListeningReport: (id: number) => axiosInstance.post(stages + "/" + id + "/read"),
   retryListeningReport: (language: string) => axiosInstance.post(stages + "/retry", { language }),
@@ -575,6 +578,7 @@ export const api = {
   getUserUsageStats: (days: number) =>
     axiosInstance.get(`/user/usage-stats`, { params: { days } }),
 
+  getListeningAnalytics: () => axiosInstance.get<ListeningAnalytics>("/service/admin/analytics/listening"),
   // Video analytics API
   getVideoAnalytics: () => axiosInstance.get("/service/admin/analytics/videos"),
 

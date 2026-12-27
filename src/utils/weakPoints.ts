@@ -1,7 +1,7 @@
 // Diagnose differences in the submitted text. Listening, memory and spelling can all produce
 // the same difference, so no category claims to know the learner's cause.
 import { gradeAnswer, type Grade, type GradeEdit, type GradedToken } from "./grading.ts";
-import { diagnoseDifferences, inGap, type DifferenceCause } from "./differenceCauses.ts";
+import { DIFFERENCE_CAUSES, diagnoseDifferences, inGap, type DifferenceCause } from "./differenceCauses.ts";
 import { numericWord } from "./englishNumbers.ts";
 import {
   EUROPEAN, fold, isElided, isEuropean, isInflected, isNumberWord, sameEuropeanStem, type EuropeanLanguage,
@@ -37,9 +37,14 @@ export interface DictationAnalysis {
   weakPoints: { key: WeakPointKey; count: number; missed: number; examples: string[] }[];
   // Sentence counts. Each sentence contributes at most once per skill, including correct answers.
   skills: Record<string, { total: number; errors: number }>;
+  // Single words. Those inside a stretch left out are not among them.
   leftOut: number;
   writtenWrong: number;
   wrong: WrongSentence[];
+  // Sentences with a large part left out, and the accuracy of the others
+  unfinished: number;
+  finishedAccuracy: number | null;
+  causes: { key: DifferenceCause; indexes: number[] }[];
 }
 
 // What the reports measure about one answer. Words are counted only where the learner wrote something:
@@ -65,6 +70,8 @@ export interface SentenceDiagnosis {
     key: WeakPointKey | null;
     missed: boolean;
     impact: boolean;
+    // Inside a stretch left out
+    gap?: boolean;
   }[];
   fast: boolean;
 }
@@ -251,8 +258,9 @@ function inspect(sentence: SentenceAttempt, grade: Grade, answered: boolean) {
       const key = cue ?? category(word, typed, edit.kind, european);
       // A number or time replaced by another can look similar on the page.
       const kind = cue && edit.kind === "near" ? "replacement" : edit.kind;
-      words.push({ word, typed, key, kind, missed: kind === "missing", impact: !!cue });
-      if (edit.expected.length && edit.expected.every((index) => gaps.has(index))) continue;
+      const gap = edit.expected.length > 0 && edit.expected.every((index) => gaps.has(index));
+      words.push({ word, typed, key, kind, missed: kind === "missing", impact: !!cue, ...(gap && { gap }) });
+      if (gap) continue;
       if (key) errors.add(key);
       edit.expected.forEach((index) => {
         if (contrast) contrasts.set(index, contrast);
@@ -352,6 +360,10 @@ export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysi
   let credit = 0;
   const wrong: WrongSentence[] = [];
   const skills: DictationAnalysis["skills"] = {};
+  const causes = new Map<DifferenceCause, number[]>();
+  let unfinished = 0;
+  let finishedWords = 0;
+  let finishedCredit = 0;
 
   sentences.forEach((sentence, index) => {
     const typed = sentence.userInput?.trim();
@@ -361,8 +373,14 @@ export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysi
     const weight = Math.max(grade.units, 1);
     words += weight;
     credit += (weight * grade.completionPercentage) / 100;
-    const { diagnosis, skills: observed } = inspect(sentence, grade, true);
-    for (const key of observed.keys) {
+    const { diagnosis, skills: observed, details } = inspect(sentence, grade, true);
+    if (details.done) {
+      finishedWords += weight;
+      finishedCredit += (weight * grade.completionPercentage) / 100;
+    } else unfinished++;
+    details.causes.forEach((cause) => causes.set(cause, [...(causes.get(cause) ?? []), index]));
+    // Only skills the written part gave a chance to show
+    for (const key of new Set([...(Object.keys(details.skills) as WeakPointKey[]), ...observed.errors])) {
       const skill = (skills[key] ??= { total: 0, errors: 0 });
       skill.total++;
       if (observed.errors.includes(key)) skill.errors++;
@@ -370,7 +388,7 @@ export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysi
     if (grade.completionPercentage >= 100) return;
 
     wrong.push({ index, correct: sentence.transcript, typed, score: diagnosis.score, keys: observed.errors, impact: observed.impact });
-    diagnosis.words.forEach(({ key, word, missed }) => {
+    diagnosis.words.filter(({ gap }) => !gap).forEach(({ key, word, missed }) => {
       if (missed) leftOut++;
       else writtenWrong++;
       if (key) add(key, word, missed);
@@ -388,5 +406,9 @@ export const analyzeDictation = (sentences: SentenceAttempt[]): DictationAnalysi
     leftOut,
     writtenWrong,
     wrong: wrong.sort((a, b) => a.score - b.score),
+    unfinished,
+    finishedAccuracy: finishedWords ? Math.round((finishedCredit / finishedWords) * 100) : null,
+    causes: DIFFERENCE_CAUSES.flatMap((key) => causes.has(key) ? [{ key, indexes: causes.get(key)! }] : [])
+      .sort((a, b) => b.indexes.length - a.indexes.length),
   };
 };
