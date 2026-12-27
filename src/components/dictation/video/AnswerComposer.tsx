@@ -306,7 +306,7 @@ const AnswerComposer: React.FC<Props> = ({
               </span>
             ) : (
               <span className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300">
-                <Switch size="small" checked={auto} onChange={toggleAuto} />
+                <Switch size="small" aria-label={t("voiceInputAuto")} checked={auto} onChange={toggleAuto} />
                 <span className="cursor-pointer select-none whitespace-nowrap" onClick={() => toggleAuto(!auto)}>
                   {t("voiceInputAuto")}
                 </span>

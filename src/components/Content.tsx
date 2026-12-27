@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Dropdown, Layout, message, Modal } from "antd";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Dropdown, Layout, message, Modal, Spin } from "antd";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
   CloudUploadOutlined,
@@ -21,27 +21,14 @@ import { store, RootState } from "@/redux/store";
 import { resetNavigation, setLanguageChosen, setSelectedLanguage } from "@/redux/navigationSlice";
 import AppSider from "@/components/Sider";
 import AppRail from "@/components/AppRail";
-import { Word } from "@/components/dictation/word/WordMain";
-import VideoMain, {
-  SummaryButtonState,
-  VideoMainRef,
-} from "@/components/dictation/video/VideoMain";
-import Radio from "@/components/dictation/radio/RadioMain";
+import type { SummaryButtonState, VideoMainRef } from "@/components/dictation/video/VideoMain";
 import ChannelList from "@/components/dictation/video/ChannelList";
 import VideoList from "@/components/dictation/video/VideoList";
-import ChannelManagement from "@/components/admin/ChannelManagement";
-import VideoManagement from "@/components/admin/VideoManagement";
-import AdminPortal from "@/components/admin/AdminPortal";
 import { useTranslation } from "react-i18next";
-import UserManagement from "@/components/admin/UserManagement";
-import UserProgress from "@/components/profile/Progress";
-import ListeningReports from "@/components/profile/ListeningReports";
 import AccountGate from "@/components/AccountGate";
 import { OpenReportsContext } from "@/hooks/useOpenReports";
 import { REPORTS_PATH } from "@/utils/reportBadge";
-import Information from "@/components/profile/Information";
 import { COMPONENT_STYLE } from "@/utils/const";
-import { UpgradePlan } from "@/components/profile/UpgradePlan";
 import VocabularyModal from "@/components/dictation/video/VocabularyModal";
 import VideoErrorReportModal from "@/components/dictation/video/VideoErrorReportModal";
 import SettingsModal from "@/components/dictation/video/SettingsModal";
@@ -52,20 +39,34 @@ import LanguageChooser from "@/components/dictation/video/LanguageChooser";
 import { clearVideoCache, setCachedChannels } from "@/redux/videoCacheSlice";
 import { DEFAULT_LANGUAGE, LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
 import { Channel } from "@/utils/type";
-import ChannelRecommendation from "@/components/profile/ChannelRecommendation";
-import Feedback from "@/components/profile/Feedback";
-import FeedbackManagement from "@/components/admin/FeedbackManagement";
-import VideoErrorReportManagement from "@/components/admin/VideoErrorReportManagement";
-import BillingManagement from "@/components/admin/BillingManagement";
 import AdminScope from "@/components/admin/AdminScope";
-import ListeningEffect from "@/components/admin/ListeningEffect";
-import GuideReset from "@/components/admin/GuideReset";
-import Visitors from "@/components/admin/Visitors";
-import UserVideoErrorReports from "@/components/profile/VideoErrorReports";
-import Reward from "@/components/profile/Reward";
 import RandomVideoModal from "@/components/RandomVideoModal";
 import SignInGate from "@/components/dictation/video/SignInGate";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+
+// Loaded when their page is opened, so a visitor doesn't download the admin pages and their charts
+const loadVideoMain = () => import("@/components/dictation/video/VideoMain");
+const VideoMain = lazy(loadVideoMain);
+const Word = lazy(() => import("@/components/dictation/word/WordMain").then(({ Word }) => ({ default: Word })));
+const UpgradePlan = lazy(() => import("@/components/profile/UpgradePlan").then(({ UpgradePlan }) => ({ default: UpgradePlan })));
+const ChannelManagement = lazy(() => import("@/components/admin/ChannelManagement"));
+const VideoManagement = lazy(() => import("@/components/admin/VideoManagement"));
+const AdminPortal = lazy(() => import("@/components/admin/AdminPortal"));
+const UserManagement = lazy(() => import("@/components/admin/UserManagement"));
+const UserProgress = lazy(() => import("@/components/profile/Progress"));
+const ListeningReports = lazy(() => import("@/components/profile/ListeningReports"));
+const Information = lazy(() => import("@/components/profile/Information"));
+const ChannelRecommendation = lazy(() => import("@/components/profile/ChannelRecommendation"));
+const Feedback = lazy(() => import("@/components/profile/Feedback"));
+const FeedbackManagement = lazy(() => import("@/components/admin/FeedbackManagement"));
+const VideoErrorReportManagement = lazy(() => import("@/components/admin/VideoErrorReportManagement"));
+const BillingManagement = lazy(() => import("@/components/admin/BillingManagement"));
+const ListeningEffect = lazy(() => import("@/components/admin/ListeningEffect"));
+const GuideReset = lazy(() => import("@/components/admin/GuideReset"));
+const Visitors = lazy(() => import("@/components/admin/Visitors"));
+const UserVideoErrorReports = lazy(() => import("@/components/profile/VideoErrorReports"));
+const Reward = lazy(() => import("@/components/profile/Reward"));
+const Radio = lazy(() => import("@/components/dictation/radio/RadioMain"));
 
 const DEFAULT_SHORTCUTS = { repeat: "Tab", prev: "ControlLeft", next: "Enter" };
 
@@ -427,6 +428,13 @@ const AppContent: React.FC<AppContentProps> = ({
     void api.saveUserConfig({ dictation_config: { learning_language: value } }).catch(() => undefined);
   };
 
+  // Someone looking through the videos opens one next: have its page ready
+  useEffect(() => {
+    if (!isChannelListPage && !isVideoListPage) return;
+    const timer = setTimeout(() => void loadVideoMain().catch(() => undefined), 2000);
+    return () => clearTimeout(timer);
+  }, [isChannelListPage, isVideoListPage]);
+
   // The account's choice counts on every device. One made before signing in goes to the account.
   const accountEmail = userInfo?.email;
   useEffect(() => {
@@ -703,6 +711,7 @@ const AppContent: React.FC<AppContentProps> = ({
           {/* The channel list scrolls in its own container, which reaches past this edge (see ChannelList) */}
           <Content className={`${isProgressPage || isChannelListPage ? "overflow-visible" : "overflow-hidden"} bg-transparent custom-scrollbar`}>
             <OpenReportsContext.Provider value={openReports}>
+            <Suspense fallback={<div className="grid h-full place-items-center"><Spin size="large" /></div>}>
             <Routes>
               <Route
                 path="/"
@@ -801,6 +810,7 @@ const AppContent: React.FC<AppContentProps> = ({
               />
               <Route path="/profile/reward-developer" element={<Reward />} />
             </Routes>
+            </Suspense>
             </OpenReportsContext.Provider>
           </Content>
         </Layout>
@@ -826,6 +836,7 @@ const AppContent: React.FC<AppContentProps> = ({
           visible={isSettingsModalVisible}
           onClose={() => setIsSettingsModalVisible(false)}
           playbackSpeed={dictationConfig?.playback_speed || 1}
+          stopOnMistake={!!dictationConfig?.stop_on_mistake}
           autoRepeat={dictationConfig?.auto_repeat || 0}
           shortcuts={dictationConfig?.shortcuts || DEFAULT_SHORTCUTS}
           handleSpeedChange={(speed) => videoMainRef.current?.updateSpeedSetting(speed)}

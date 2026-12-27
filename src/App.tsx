@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Route, BrowserRouter as Router, Routes, useLocation } from "react-router-dom";
-import { Layout, message } from "antd";
+import { Layout, Spin, message } from "antd";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -9,14 +9,13 @@ import {
   setIsLoginModalVisible,
 } from "./redux/userSlice";
 import i18n, { openingLanguage } from "./utils/i18n";
-import AppContent from "@/components/Content";
 import LoginModal from "@/components/LoginModal";
+import AntdLocale from "@/components/AntdLocale";
 import { api } from "@/api/api";
 import "../global.css";
 import HomePage from "@/components/HomePage";
 import { RootState } from "@/redux/store";
 import { supabase } from "@/utils/supabaseClient";
-import PaymentSuccess from "@/components/PaymentSuccess";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { DEFAULT_EXPLANATION_LANGUAGE } from "@/hooks/useExplanationLanguage";
 import { inviteCodeForLogin, takeInviteResult } from "@/utils/invite";
@@ -26,6 +25,10 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import WindowTooSmall from "@/components/WindowTooSmall";
 
 const { Content } = Layout;
+
+// The home page opens without the rest of the app
+const AppContent = lazy(() => import("@/components/Content"));
+const PaymentSuccess = lazy(() => import("@/components/PaymentSuccess"));
 
 // The server names the page that was opened (server/pages.mjs); that title is only right for that address
 const OPENED = { path: window.location.pathname, title: document.title };
@@ -144,6 +147,7 @@ const App: React.FC = () => {
 
   return (
     <div className={`${isDarkMode ? "dark" : ""} h-screen flex flex-col overflow-hidden`}>
+      <Suspense fallback={<div className="grid h-full place-items-center"><Spin size="large" /></div>}>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/signup-confirmation" element={<HomePage />} />
@@ -181,6 +185,7 @@ const App: React.FC = () => {
           }
         />
       </Routes>
+      </Suspense>
       {(tooNarrow || phoneLandscape) && <WindowTooSmall />}
     </div>
   );
@@ -189,9 +194,11 @@ const App: React.FC = () => {
 const AppWithProviders: React.FC = () => {
   return (
     <I18nextProvider i18n={i18n}>
-      <Router>
-        <App />
-      </Router>
+      <AntdLocale>
+        <Router>
+          <App />
+        </Router>
+      </AntdLocale>
     </I18nextProvider>
   );
 };

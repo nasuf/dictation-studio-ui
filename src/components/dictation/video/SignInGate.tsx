@@ -1,42 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { ArrowRightOutlined, LockOutlined } from "@ant-design/icons";
-import { api } from "@/api/api";
 import { useChannel } from "@/hooks/useChannel";
+import { useChannelVideos } from "@/hooks/useChannelVideos";
 import { RootState } from "@/redux/store";
 import { setIsLoginModalVisible } from "@/redux/userSlice";
-import { VISIBILITY_OPTIONS } from "@/utils/const";
 import { CARD_THUMBNAIL, fallbackThumbnail, thumbnailUrl } from "@/utils/image";
-import { Video } from "@/utils/type";
 import ChannelBadge from "./ChannelBadge";
 import { DifficultyMeter } from "./VideoCard";
-
-// The channel's videos: from the list the visitor came from, or loaded when the page is opened directly
-function useChannelVideos(channelId?: string): Video[] | undefined {
-  const cached = useSelector((state: RootState) =>
-    channelId ? state.videoCache.channelVideos[channelId]?.videos : undefined
-  );
-  const [loaded, setLoaded] = useState<{ channelId: string; videos: Video[] } | null>(null);
-  const missing = !!channelId && !cached;
-
-  useEffect(() => {
-    if (!missing) return;
-    let cancelled = false;
-    api
-      .getVideoList(channelId, VISIBILITY_OPTIONS.Public)
-      .then((response) => {
-        if (!cancelled && Array.isArray(response.data?.videos)) setLoaded({ channelId, videos: response.data.videos });
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [missing, channelId]);
-
-  return cached ?? (loaded?.channelId === channelId ? loaded?.videos : undefined);
-}
+import VideoUnavailable from "./VideoUnavailable";
 
 // Shown in place of the dictation page to signed-out visitors: they may browse the video lists,
 // but dictating a video needs an account. Says what the video is, for people deciding whether to
@@ -47,13 +21,17 @@ const SignInGate: React.FC = () => {
   const dispatch = useDispatch();
   const videoName = useSelector((state: RootState) => state.navigation.videoName);
   const channel = useChannel(channelId);
-  const video = useChannelVideos(channelId)?.find((v) => v.video_id === videoId);
+  const { videos, missing } = useChannelVideos(channelId, videoId);
+  const video = videos?.find((v) => v.video_id === videoId);
   const title = video?.title || videoName;
   const { level, wpm } = video?.difficulty ?? {};
   const tags = video?.tags ?? [];
   const chip =
     "inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium bg-black/5 dark:bg-white/10 text-gray-700 dark:text-gray-200";
 
+  const signIn = () => dispatch(setIsLoginModalVisible(true));
+  // Nobody should sign up for a video that isn't there
+  if (missing) return <VideoUnavailable channelId={channelId} signIn={signIn} />;
   return (
     <div className="h-full overflow-y-auto flex p-4">
       <div className="glass glass-card w-full max-w-md m-auto rounded-3xl overflow-hidden">
@@ -104,7 +82,7 @@ const SignInGate: React.FC = () => {
           <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">{t("signInToDictate")}</p>
           <button
             type="button"
-            onClick={() => dispatch(setIsLoginModalVisible(true))}
+            onClick={signIn}
             className="glass-btn glass-btn-accent mt-4 !h-11 !px-6 gap-2"
           >
             {t("signIn")} / {t("signUp")}

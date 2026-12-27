@@ -1508,6 +1508,20 @@ const es: Record<string, string> = {
   visitorsSource_articles: "Artículos del sitio",
   visitorsSource_other: "Otros",
   visitorsSource_unknown: "Sin registrar",
+  stopOnMistake: "Parar tras un error",
+  stopOnMistakeHint: "Al escribir: mira el resultado y sigue cuando quieras.",
+  stopOnMistakePrompt: "Hay diferencias. Pulsa {{key}} para la siguiente frase.",
+  pauseSentence: "Pausar",
+  videoGone: "Este video ya no está disponible",
+  videoGoneText: "Se ha eliminado o el enlace no es correcto.",
+  videoGoneOthers: "Se ha eliminado o el enlace no es correcto. Puedes practicar con estos videos de {{channel}}.",
+  videoGoneChannel: "Todos los videos del canal",
+  videoGoneSignIn: "¿Ya lo practicaste?",
+  loginWrongPassword: "Correo o contraseña incorrectos",
+  authOr: "o",
+  paymentUnconfirmed: "No se pudo confirmar el pago. Si te lo cobraron, escríbenos.",
+  codeActivated: "Código aplicado. Tu membresía está activa.",
+  codeFailed: "No se pudo usar el código. Revísalo e inténtalo de nuevo.",
 };
 
 export default es;

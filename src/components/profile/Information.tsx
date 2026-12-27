@@ -151,7 +151,7 @@ const Information: React.FC = () => {
             <div className="relative h-40 flex items-center justify-center">
               <img
                 src={userInfo?.avatar}
-                alt="User Avatar"
+                alt=""
                 className="w-24 h-24 rounded-full border-4 shadow-lg absolute
                 border-purple-300 shadow-purple-600
                 dark:border-orange-500 dark:shadow-orange-500"

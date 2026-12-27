@@ -263,6 +263,38 @@ const messages: Record<string, [string,string,string,string,string]> = {
   visitorsSource_articles: ["Our own articles","站内文章页","站內文章頁","サイト内の記事","사이트 글"],
   visitorsSource_other: ["Other","其他","其他","その他","기타"],
   visitorsSource_unknown: ["Not recorded","未记录","未記錄","記録なし","기록 없음"],
+  stopOnMistake: ["Stop after a mistake","写错时停下来","寫錯時停下來","間違えたら止める","틀리면 멈추기"],
+  stopOnMistakeHint: ["For typed answers. Look at the result, then go on yourself.","打字作答时，先看结果，再自己继续下一句。","打字作答時，先看結果，再自己繼續下一句。","入力で答えたとき、結果を確認してから自分で次へ進みます。","입력으로 답할 때 결과를 확인한 뒤 직접 다음으로 넘어가요."],
+  stopOnMistakePrompt: [
+    "Not quite. Press {{key}} for the next sentence.",
+    "有不同的地方，看完按 {{key}} 继续下一句。",
+    "有不同的地方，看完按 {{key}} 繼續下一句。",
+    "違いがあります。確認したら {{key}} で次の文へ。",
+    "다른 부분이 있어요. 확인한 뒤 {{key}} 키로 다음 문장으로 가세요.",
+  ],
+  pauseSentence: ["Pause","暂停","暫停","一時停止","일시정지"],
+  videoGone: ["This video is no longer available","这个视频已经不可用","這部影片已經無法使用","この動画は利用できなくなりました","이 영상은 더 이상 볼 수 없어요"],
+  videoGoneText: ["It has been removed, or the link is wrong.","它可能已被移除，或者链接有误。","它可能已被移除，或者連結有誤。","削除されたか、リンクが正しくない可能性があります。","삭제되었거나 링크가 잘못되었을 수 있어요."],
+  videoGoneOthers: [
+    "It has been removed, or the link is wrong. You can practise with these videos by {{channel}} instead.",
+    "它可能已被移除，或者链接有误。可以试试 {{channel}} 的其他视频。",
+    "它可能已被移除，或者連結有誤。可以試試 {{channel}} 的其他影片。",
+    "削除されたか、リンクが正しくない可能性があります。{{channel}} のほかの動画で練習できます。",
+    "삭제되었거나 링크가 잘못되었을 수 있어요. {{channel}}의 다른 영상으로 연습해 보세요.",
+  ],
+  videoGoneChannel: ["All videos of the channel","查看这个频道的全部视频","查看這個頻道的全部影片","このチャンネルの動画をすべて見る","이 채널의 모든 영상 보기"],
+  videoGoneSignIn: ["Practised it before?","以前练过这个视频？","以前練過這部影片？","以前に練習したことがありますか？","전에 연습한 영상인가요?"],
+  loginWrongPassword: ["Wrong email or password","邮箱或密码不正确","電子郵件或密碼不正確","メールアドレスまたはパスワードが違います","이메일 또는 비밀번호가 올바르지 않아요"],
+  authOr: ["or","或","或","または","또는"],
+  paymentUnconfirmed: [
+    "The payment could not be confirmed. If you were charged, write to us.",
+    "无法确认付款。如果已经扣款，请联系我们。",
+    "無法確認付款。如果已經扣款，請聯絡我們。",
+    "お支払いを確認できませんでした。請求されている場合はご連絡ください。",
+    "결제를 확인하지 못했어요. 결제가 되었다면 문의해 주세요.",
+  ],
+  codeActivated: ["Code applied. Your membership is active.","验证码已生效，会员已开通。","驗證碼已生效，會員已開通。","コードを適用しました。メンバー特典が有効です。","코드가 적용되어 멤버십이 활성화됐어요."],
+  codeFailed: ["The code could not be used. Check it and try again.","验证码无法使用，请检查后重试。","驗證碼無法使用，請檢查後重試。","コードを使用できませんでした。確認してもう一度お試しください。","코드를 사용할 수 없어요. 확인하고 다시 시도해 주세요."],
 };
 const language = (i:number) => Object.fromEntries(Object.entries(messages).map(([key, text]) => [key,text[i]]));
 export const coachI18n = {en:language(0),zh:language(1),zhTraditional:language(2),ja:language(3),ko:language(4)};

@@ -24,7 +24,7 @@ import YouTube, { YouTubePlayer } from "react-youtube";
 import { useParams, useNavigate } from "react-router-dom";
 import { DifficultyMeter } from "./VideoCard";
 import ScrollingText from "@/components/ScrollingText";
-import { baseKey, sameKey } from "@/utils/shortcutKeys";
+import { baseKey, keyCodeToDisplayName, sameKey } from "@/utils/shortcutKeys";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import {
@@ -59,6 +59,7 @@ import { CoachPractice, type Practice } from "./CoachPractice";
 import JointPractice from "./JointPractice";
 import DictationSummaryModal from "./DictationSummaryModal";
 import EarlySummary from "./EarlySummary";
+import VideoUnavailable from "./VideoUnavailable";
 import { analyzeDictation, DictationAnalysis, diagnoseSentence, sentenceSkills } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
@@ -163,6 +164,7 @@ type ShortcutAction = (typeof SHORTCUT_ACTIONS)[number];
 export const SUMMARY_FROM_COMPLETION = 50;
 // Before that, a short one from this many answered sentences
 const EARLY_SUMMARY_FROM = 10;
+const isMissing = (error: unknown) => (error as { response?: { status?: number } })?.response?.status === 404;
 // Opening a video asks first from this many free videos left; before that the page only says how many there are
 const QUOTA_ASK_FROM_LEFT = 2;
 // The timer keeps running this long after the last keystroke (or the end of a sentence)
@@ -251,6 +253,12 @@ const VideoMain: React.ForwardRefRenderFunction<
   // Seen since the last answer
   const [summaryViewed, setSummaryViewed] = useState(false);
   const [isEarlySummaryOpen, setIsEarlySummaryOpen] = useState(false);
+  const stopOnMistake = useSelector((state: RootState) => !!state.user.userInfo?.dictation_config?.stop_on_mistake);
+  // The sentence whose result is being looked at, with that setting on
+  const [pausedAt, setPausedAt] = useState<number | null>(null);
+  useEffect(() => setPausedAt(null), [currentSentenceIndex, mode, channelId, videoId]);
+  // Removed, or made private for good
+  const [unavailable, setUnavailable] = useState(false);
   const [playbackController, setPlaybackController] =
     useState<VideoPlaybackController | null>(null);
   // An active session includes a pending seek and the gap between repetitions.
@@ -490,6 +498,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       setIsLoadingTranscript(true);
       setIsCheckingQuota(true);
       setHasAccess(false);
+      setUnavailable(false);
       setHasRegisteredVideo(false);
       // The component stays mounted from one video to the next
       setIsCompleted(false);
@@ -519,6 +528,8 @@ const VideoMain: React.ForwardRefRenderFunction<
             // The lists show it as opened, not locked, once they are next shown
             dispatch(markVideoOpened({ channelId: channelId!, videoId: videoId! }));
           } catch (error) {
+            if (cancelled) return;
+            if (isMissing(error)) return setUnavailable(true);
             console.error("Error registering video:", error);
             message.error(t("failedToRegisterVideo"));
             backToVideoList();
@@ -578,7 +589,9 @@ const VideoMain: React.ForwardRefRenderFunction<
           else handleQuotaExceeded(quota);
           return;
         }
+        if (isMissing(error)) return setUnavailable(true);
         console.error("Error fetching progress:", error);
+        message.error(t("failedToLoadDictation"));
       } finally {
         if (!cancelled) {
           setIsLoadingTranscript(false);
@@ -1095,6 +1108,13 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // The typed answer: on to the next sentence, unless this one gets a second listen first
   const submitTyped = () => {
+    // The result has been looked at: this is only to go on
+    if (pausedAt === currentSentenceIndex) {
+      setPausedAt(null);
+      setUserInput("");
+      scheduleNextSentence();
+      return;
+    }
     if (holdForSecondListen()) return;
     if (firstAnswer && !userInput.trim()) keepFirstAnswer();
     else saveUserInput();
@@ -1102,7 +1122,11 @@ const VideoMain: React.ForwardRefRenderFunction<
     if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
     // The guide explains the result first; closing it plays the next sentence
     if (guide) stopCurrentSentence();
-    else scheduleNextSentence();
+    else if (stopOnMistake && !semanticMode &&
+      compareInputWithTranscript(userInput.trim() || firstAnswer?.text || "", transcript[currentSentenceIndex].transcript).completionPercentage < 100) {
+      stopCurrentSentence();
+      setPausedAt(currentSentenceIndex);
+    } else scheduleNextSentence();
   };
 
   const compareInputWithTranscript = (input: string, transcript: string) =>
@@ -1873,6 +1897,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       </button>
     ) : null;
 
+  if (unavailable) return <VideoUnavailable channelId={channelId} />;
   return (
     <>
       {guideCard()}
@@ -2183,6 +2208,8 @@ const VideoMain: React.ForwardRefRenderFunction<
                     playPreviousSentence();
                   }}
                   disabled={currentSentenceIndex === 0}
+                  aria-label={t("playPreviousSentence")}
+                  title={t("playPreviousSentence")}
                   className="glass-round-btn"
                 >
                   <StepBackwardOutlined className="text-lg" />
@@ -2196,6 +2223,8 @@ const VideoMain: React.ForwardRefRenderFunction<
                       playCurrentSentence();
                     }
                   }}
+                  aria-label={t(sessionActive ? "pauseSentence" : "repeatCurrentSentence")}
+                  title={t(sessionActive ? "pauseSentence" : "repeatCurrentSentence")}
                   className="glass-round-btn"
                 >
                   {sessionActive ? (
@@ -2214,6 +2243,8 @@ const VideoMain: React.ForwardRefRenderFunction<
                     playNextSentence();
                   }}
                   disabled={currentSentenceIndex === transcript.length - 1}
+                  aria-label={t("playNextSentence")}
+                  title={t("playNextSentence")}
                   className="glass-round-btn"
                 >
                   <StepForwardOutlined className="text-lg" />
@@ -2231,6 +2262,11 @@ const VideoMain: React.ForwardRefRenderFunction<
                     {t("secondListenShow")}
                   </button>
                 </div>
+              )}
+              {pausedAt === currentSentenceIndex && (
+                <p role="status" className="rounded-xl bg-indigo-500/10 px-4 py-2 text-center text-sm text-indigo-900 dark:text-indigo-100">
+                  {t("stopOnMistakePrompt", { key: keyCodeToDisplayName(shortcuts.next) })}
+                </p>
               )}
               <div ref={composerRef}>
               <AnswerComposer

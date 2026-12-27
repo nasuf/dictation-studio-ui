@@ -232,14 +232,14 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
         return;
       }
       if (!loginSuccess) {
-        message.error("Invalid email or password");
+        message.error(t("loginWrongPassword"));
         setIsLoading(false);
         return;
       }
 
       // Continue with successful login
       if (!userData) {
-        message.error("Login data is missing");
+        message.error(t("loginFormErrorMessage"));
         setIsLoading(false);
         return;
       }
@@ -469,7 +469,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ onDone, afterSignIn, redirectPath }
               </Button>
               <div className="flex items-center gap-3 my-5 text-xs text-gray-400 dark:text-gray-500">
                 <span className="flex-1 h-px bg-gray-200 dark:bg-gray-700" />
-                {t("OR")}
+                {t("authOr")}
                 <span className="flex-1 h-px bg-gray-200 dark:bg-gray-700" />
               </div>
             </>

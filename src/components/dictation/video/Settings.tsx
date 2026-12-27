@@ -1,5 +1,5 @@
 import React from "react";
-import { Select, Slider, Tooltip } from "antd";
+import { Select, Slider, Switch, Tooltip } from "antd";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { ShortcutKeys } from "@/utils/type";
@@ -18,6 +18,8 @@ interface SettingsProps {
   shortcuts: ShortcutKeys;
   handleSpeedChange: (newSpeed: number) => void;
   handleAutoRepeatChange: (value: number) => void;
+  stopOnMistake: boolean;
+  onStopOnMistakeChange: (on: boolean) => void;
   // Picking a key changes only this draft; the modal applies it when it closes
   onShortcutsChange: (shortcuts: ShortcutKeys) => void;
 }
@@ -48,6 +50,8 @@ const Settings: React.FC<SettingsProps> = ({
   shortcuts,
   handleSpeedChange,
   handleAutoRepeatChange,
+  stopOnMistake,
+  onStopOnMistakeChange,
   onShortcutsChange,
 }) => {
   const { t } = useTranslation();
@@ -112,6 +116,15 @@ const Settings: React.FC<SettingsProps> = ({
           ))}
         </div>
       </div>
+
+      {/* After a typed answer */}
+      <label className="flex cursor-pointer items-center justify-between gap-4">
+        <span>
+          <span className="block text-sm font-semibold text-gray-800 dark:text-gray-200">{t("stopOnMistake")}</span>
+          <span className="block text-xs text-gray-500 dark:text-gray-400">{t("stopOnMistakeHint")}</span>
+        </span>
+        <Switch checked={stopOnMistake} onChange={onStopOnMistakeChange} />
+      </label>
 
       {/* Shortcuts */}
       <div>

@@ -12,6 +12,7 @@ import ScrollingText from "@/components/ScrollingText";
 import GlideHighlight from "@/components/GlideHighlight";
 import { api } from "@/api/api";
 import { VISIBILITY_OPTIONS, LANGUAGES } from "@/utils/const";
+import { byLanguage } from "@/utils/learningLanguage";
 import {
   BarChartOutlined,
   BookOutlined,
@@ -524,7 +525,7 @@ const AppSider: React.FC<AppSiderProps> = ({
   const filteredChannels = useMemo(() => {
     if (!Array.isArray(channels)) return [];
     const inLanguage = selectedLanguage === LANGUAGES.All
-      ? channels
+      ? [...channels].sort(byLanguage)
       : channels.filter((channel) => channel.language === selectedLanguage || channel.id === currentChannelId);
     if (!searchTerm) return inLanguage;
     return inLanguage.filter((channel) =>

@@ -614,15 +614,15 @@ const MemberPlans: React.FC = () => {
     try {
       const response = await api.verifyPaymentSession(sessionId);
       if (response.data.status === "paid") {
-        message.success("Payment successful!");
+        message.success(t("paymentSuccessful"));
         const user = response.data.userInfo;
         dispatch(setUser(user));
       } else {
-        message.error("Payment verification failed");
+        message.error(t("paymentUnconfirmed"));
       }
     } catch (error) {
       console.error("Error verifying payment:", error);
-      message.error("Failed to verify payment");
+      message.error(t("paymentUnconfirmed"));
     } finally {
       // Clear the session_id parameter from the URL
       navigate(location.pathname, { replace: true });
@@ -703,7 +703,7 @@ const MemberPlans: React.FC = () => {
       const response = await api.verifyMembershipCode(values.code);
 
       if (response.data && response.data.plan) {
-        message.success("Membership activated successfully!");
+        message.success(t("codeActivated"));
         // Refresh user information
         await fetchUserInfo();
       }
@@ -711,9 +711,9 @@ const MemberPlans: React.FC = () => {
       console.error("Error verifying code:", error);
       const detail = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
       if (detail) {
-        message.error(`Verification failed: ${detail}`);
+        message.error(`${t("codeFailed")} (${detail})`);
       } else {
-        message.error("Failed to verify code. Please try again.");
+        message.error(t("codeFailed"));
       }
     } finally {
       setIsVerifying(false);
