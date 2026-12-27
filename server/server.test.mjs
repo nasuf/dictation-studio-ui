@@ -152,6 +152,7 @@ test("the policies link to each other, say how to reach us and match in both lan
 test("the prices are open to everyone, name the AI models and match in both languages", () => {
   const lastOfferDay = Date.parse("2027-02-28T23:59:00+08:00");
   const cells = (body) => (body.match(/<t[hd][ >]/g) || []).length;
+  const inYuan = (graph) => graph[0].mainEntity.offers.filter((offer) => offer.priceCurrency === "CNY").map((offer) => offer.price);
   const [en, zh] = ["/pricing", "/zh/pricing"].map((address) => articlePage(SITE, address, null, lastOfferDay));
   for (const [{ body, jsonLd: graph }, prefix] of [[en, ""], [zh, "/zh"]]) {
     for (const price of ["¥0", "¥239", "¥369", "¥499", "¥79", "¥169", "¥229"]) assert.ok(body.includes(price), price);
@@ -163,12 +164,12 @@ test("the prices are open to everyone, name the AI models and match in both lang
     assert.match(body, /<h2 id="ai-models">/);
     for (const path of ["/terms", "/privacy", "/refunds", "/about"]) assert.ok(body.includes(`href="${prefix}${path}"`), path);
     assert.ok(body.includes(`href="${BUY_PATH}"`));
-    assert.deepEqual(graph[0].mainEntity.offers.map((offer) => offer.price), ["0", "239", "369"]);
+    assert.deepEqual(inYuan(graph), ["0", "239", "369"]);
   }
   assert.equal(cells(en.body), cells(zh.body));
   const later = articlePage(SITE, "/pricing", null, lastOfferDay + 60_000);
   assert.doesNotMatch(later.body, /¥369|¥169/);
-  assert.equal(later.jsonLd[0].mainEntity.offers.at(-1).price, "499");
+  assert.equal(inYuan(later.jsonLd).at(-1), "499");
 });
 
 test("prices in US dollars, and that they renew, are told once everyone can pay them", () => {
