@@ -1,5 +1,6 @@
 import { gradeAnswer, type Grade, type GradedToken } from "./grading.ts";
-import { sentenceSkills, type DictationAnalysis, type SentenceAttempt, type WrongSentence } from "./weakPoints.ts";
+import { inGap } from "./differenceCauses.ts";
+import { measureAnswer, type DictationAnalysis, type SentenceAttempt, type WrongSentence } from "./weakPoints.ts";
 
 export interface Clip extends SentenceAttempt {
   videoId: string;
@@ -32,7 +33,10 @@ function wordContrasts(grade: Grade) {
     return text.length <= 56 && !/[@:/]/.test(text) ? text : "";
   };
   const words = new Map<string, {word:string;typed?:string}>();
+  const gaps = inGap(grade);
   for (const edit of grade.edits) {
+    // Every small word of a stretch left out would otherwise become a "frequent mistake"
+    if (edit.expected.length && edit.expected.every(i => gaps.has(i))) continue;
     const word = phrase(grade.transcriptResult, edit.expected);
     const typed = phrase(grade.originalInputResult, edit.actual);
     if (!word || words.has(word) || word === typed) continue;
@@ -42,16 +46,26 @@ function wordContrasts(grade: Grade) {
   return [...words.values()];
 }
 
-export const coachEvent = (index: number, sentence: SentenceAttempt, review: boolean) => {
+// How the answer was reached. `second` is another try before the subtitle was shown: not a first
+// attempt, and not a review of a known sentence either.
+export interface Listening {
+  plays?: number;
+  rate?: number;
+  second?: boolean;
+}
+
+export const coachEvent = (index: number, sentence: SentenceAttempt, review: boolean, listening: Listening = {}) => {
   const grade = gradeAnswer(sentence.userInput ?? "", sentence.transcript, sentence.language);
+  const { details, ...skills } = measureAnswer(sentence, grade);
   return {
     id: measurementId(),
     index,
     score: Math.min(grade.edits.length ? 99 : 100, Math.round(grade.completionPercentage)),
     units: Math.max(1, grade.units),
-    review,
+    review: review || !!listening.second,
     wrongWords: wordContrasts(grade),
-    ...sentenceSkills(sentence),
+    ...skills,
+    details: { ...details, ...listening },
   };
 };
 

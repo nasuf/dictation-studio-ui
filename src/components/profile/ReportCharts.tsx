@@ -113,11 +113,14 @@ export function AbilityChart({ abilities, measured }: { abilities: Ability[]; me
       <p className="rounded-xl bg-slate-100/80 p-2.5 text-xs leading-relaxed dark:bg-black/20" aria-live="polite">
         <strong>{label(axis.key)} · {percent(axis.score)}</strong>
         {axis.previous != null && <> · {t("reportPrevious")} {percent(axis.previous)}</>}
-        <br />{t(group.key === "semantic" ? "reportSemanticSample" : group.key === "semanticDetails" ? "reportSemanticAxis" : measured ? "reportMeasuredAxis" : "reportAxisSample", {
+        <br />{axis.sentences != null ? t("reportWordAxis", {
+          total: axis.total, errors: axis.errors, videos: axis.videos, sentences: axis.sentences,
+        }) : t(group.key === "semantic" ? "reportSemanticSample" : group.key === "semanticDetails" ? "reportSemanticAxis" : measured ? "reportMeasuredAxis" : "reportAxisSample", {
           total: axis.total, errors: axis.errors, videos: axis.videos,
         })}
+        {axis.low != null && axis.high != null && <> {t("reportRange", { low: axis.low, high: axis.high })}</>}
       </p>
-      <p className={`${muted} mt-2`}>{t("reportSample")}</p>
+      <p className={`${muted} mt-2`}>{t(axis.sentences != null ? "reportWordSample" : "reportSample")}</p>
     </section>
   );
 }

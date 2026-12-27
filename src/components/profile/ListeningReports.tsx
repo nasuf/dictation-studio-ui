@@ -16,6 +16,7 @@ import { REPORTS_CHANGED, REPORT_QUEUED } from "@/utils/reportBadge";
 import { AbilityChart, TrendChart } from "./ReportCharts";
 import { MeaningPanel, ModeSelector, PairedPanel, Preliminary, Recommendations, Sources, StageTimeline } from "./ReportModes";
 import { tipKey } from "@/utils/weakPoints";
+import DiagnosisPanel from "./DiagnosisPanel";
 import AiNotice from "@/components/AiNotice";
 
 const panel = "min-w-0 rounded-2xl border border-slate-200/80 bg-white/80 p-4 lg:p-5 dark:border-white/10 dark:bg-white/[.04]";
@@ -77,7 +78,7 @@ function Progress({ overview, language, refresh }: { overview: ListeningOverview
         )}
       </div>
       <div className={muted}>
-        <p>{t("reportRule", { interval: overview.interval, min: overview.minSentences, per: overview.minPerVideo })}</p>
+        <p>{t("reportRule", { interval: overview.interval, min: overview.minSentences, per: overview.minPerVideo })} {t("reportRuleTiming")}</p>
         {!overview.full && <p className={`mt-1 font-medium ${accent}`}>{t(locked ? "reportTrialUsed" : "reportTrial")}</p>}
         {row && (
           <p className="mt-1.5 flex flex-wrap gap-x-3 tabular-nums">
@@ -141,6 +142,7 @@ function Summary({ report, mode }: { report: StageReport; mode?: ReportMode }) {
   const first = c.sourceCounts;
   const comparison = mode === "semantic" ? semantic?.comparison : c.comparison;
   const locale = report.explanationLanguage === "zhTraditional" ? "zh-Hant" : report.explanationLanguage;
+  const ai = c.ai && !alternate;
   const measures: [string, string | number][] = mode === "semantic" ? [
     ["reportMeaningScore", percent(semantic?.score)], ["reportMeaningReview", percent(semantic?.reviewScore)],
     ["reportFixed", semantic?.repeated ? `${semantic.recovered}/${semantic.repeated}` : "–"],
@@ -149,9 +151,11 @@ function Summary({ report, mode }: { report: StageReport; mode?: ReportMode }) {
     ["reportSampleCount", c.sampleCount ?? "–"],
   ] : [
     [first ? "reportWordScore" : "reportFirst", percent(c.accuracy)], ["reportReview", percent(c.reviewAccuracy)],
-    ["reportFixed", c.repeated ? `${c.recovered}/${c.repeated}` : "–"],
+    c.complete != null ? ["reportComplete", `${c.complete}/${c.sentences}`]
+      : ["reportFixed", c.repeated ? `${c.recovered}/${c.repeated}` : "–"],
   ];
-  const ai = c.ai && !alternate;
+  // The measured summary says it already
+  const status = mode !== "semantic" && c.stage && (c.stage === "early" || (c.stage === "collecting" && ai)) ? c.stage : undefined;
   return (
     <section className="relative overflow-hidden rounded-2xl border border-indigo-200/70 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-5 dark:border-indigo-500/25 dark:from-indigo-950/80 dark:via-neutral-900 dark:to-violet-950/40">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -182,8 +186,13 @@ function Summary({ report, mode }: { report: StageReport; mode?: ReportMode }) {
         </dl>
       </div>
       <Sources content={c} />
+      {status && (
+        <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+          {t("reportStage_" + status, { needed: c.needed })}
+        </p>
+      )}
       {/* The meaning scores come from AI also when the text around them doesn't */}
-      {(c.ai || semantic) && <AiNotice className="mt-2" />}
+      {(ai || (mode && mode !== "words")) && <AiNotice className="mt-2" />}
       {view && !view.adequate && (
         <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
           {t(mode === "combined" ? "reportSparseCombined" : "reportSparse")}
@@ -191,10 +200,10 @@ function Summary({ report, mode }: { report: StageReport; mode?: ReportMode }) {
       )}
       <details className={`mt-3 ${muted}`}>
         <summary className={`cursor-pointer font-medium ${accent}`}>{t("reportHow")}</summary>
-        <p className="mt-1">{t(first ? "reportSampleRules" : "reportMeasures")}</p>
+        <p className="mt-1">{c.complete != null && t("reportWeightRule") + " "}{t(first ? "reportSampleRules" : "reportMeasures")}</p>
         <p className="mt-1">{comparison
           ? t(mode === "semantic" ? "reportCompareMeaning" : "reportCompare", comparison)
-          : t("reportNoCompare")}</p>
+          : t("reportNoCompare")}{comparison?.changed === false && " " + t("reportWithinNoise", { margin: comparison.margin })}</p>
         {mode === "combined" && semantic?.comparison && <p className="mt-1">{t("reportCompareMeaning", semantic.comparison)}</p>}
         {alternate && c.ai && <p className="mt-2" lang={locale}><strong>{t("reportCoach")} · </strong>{c.summary}</p>}
       </details>
@@ -293,9 +302,13 @@ function Activities({ report, mode, onSync, pin, onComplete }: {
         <button type="button" aria-label={t("closeModal")} onClick={() => setFailure("")}>×</button>
       </div>}
       {mode === "combined" && <PairedPanel joint={content.joint} open={(evidence) => open({ evidence })} busy={busy} />}
+      {mode !== "semantic" && content.diagnosis && <DiagnosisPanel diagnosis={content.diagnosis} busy={busy}
+        examples={(evidence) => <Examples evidence={evidence} open={open} busy={busy} />}
+        practise={(cause) => open({ cause, view: mode })} />}
       {(focus.length > 0 || !view || view.adequate) && <section className={panel}>
         <h2 className="flex items-center gap-2 text-base font-semibold"><ChartBarIcon className={icon} />{t("reportFocus")}</h2>
-        {!focus.length ? <p className={`mt-2 ${muted}`}>{t("reportNoFocus")}</p> : (
+        {!focus.length ? <p className={`mt-2 ${muted}`}>{content.stage === "collecting" ? t("reportStage_collecting", { needed: content.needed })
+          : t(content.stage && mode !== "semantic" ? "reportEven" : "reportNoFocus")}</p> : (
           <ol className="mt-2 divide-y divide-slate-200 dark:divide-white/10">
             {focus.slice(0, 3).map((item, i) => (
               <li key={`${item.mode}-${item.key}`} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3 last:pb-0">
@@ -304,7 +317,7 @@ function Activities({ report, mode, onSync, pin, onComplete }: {
                   <div className="flex flex-wrap items-baseline gap-x-3">
                     {item.mode && <span className={`rounded-md bg-slate-500/10 px-1.5 py-0.5 ${muted}`}>{t("reportMode_" + item.mode)}</span>}
                     <h3 className="font-semibold">{t(skillKey(item.key, item.mode))}</h3>
-                    <span className={muted}>{t("reportErrorRate", { total: item.total, errors: item.errors, videos: item.videos })}</span>
+                    <span className={muted}>{t(item.sentences != null ? "reportWordErrors" : "reportErrorRate", { total: item.total, errors: item.errors, videos: item.videos })}</span>
                   </div>
                   <p className="break-words text-sm leading-relaxed">{item.note ||
                     (item.mode === "semantic" ? t("reportMeaningTip", { skill: t(skillKey(item.key, item.mode)) }) : t(tipKey(item.key, report.language)))}</p>
@@ -381,7 +394,7 @@ function Activities({ report, mode, onSync, pin, onComplete }: {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="sr-only">{t("reportDay", { day: item.day })} </span>
-                      <span className="block font-medium">{item.skill ? t(skillKey(item.skill, item.mode)) : t("packMixed")}</span>
+                      <span className="block font-medium">{item.cause ? t("reportCause_" + item.cause) : item.skill ? t(skillKey(item.skill, item.mode)) : t("packMixed")}</span>
                       <span className={muted}>{item.mode && t("reportMode_" + item.mode) + " · "}{t("reportKind_" + item.kind)}</span>
                     </span>
                     <span className={muted}>~{item.minutes} {t("minutes")}</span>

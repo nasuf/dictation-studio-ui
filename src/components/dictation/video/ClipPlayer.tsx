@@ -6,7 +6,11 @@ import type { TranscriptItem } from "@/utils/type";
 
 const opts = { width: "100%", height: "100%", playerVars: { controls: 0, disablekb: 1, cc_load_policy: 0, playsinline: 1, rel: 0 } } as const;
 
-export default function ClipPlayer({ videoId, item }: {videoId: string; item: TranscriptItem}) {
+export default function ClipPlayer({ videoId, item, onListen }: {
+  videoId: string;
+  item: TranscriptItem;
+  onListen?: (speed: number) => void;
+}) {
   const { t } = useTranslation();
   const controller = useRef<VideoPlaybackController | null>(null);
   const active = useRef(true);
@@ -32,6 +36,7 @@ export default function ClipPlayer({ videoId, item }: {videoId: string; item: Tr
     if (!player) return;
     setFailure(false);
     player.setPlaybackSpeed(speed);
+    onListen?.(speed);
     void player.playSegment(item).catch(() => {
       if (active.current && controller.current === player) setFailure(true);
     });

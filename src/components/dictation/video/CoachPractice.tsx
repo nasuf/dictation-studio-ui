@@ -35,6 +35,7 @@ export function CoachPractice({ plan, onClose, onComplete }: {
   const [syncing, setSyncing] = useState(false);
   const done = useRef(false);
   const eventRef = useRef<ReturnType<typeof coachEvent>>();
+  const heard = useRef<{ plays: number; rate: number }>();
   const [tally, setTally] = useState({ right: 0, total: 0 });
   const [retold, setRetold] = useState({ score: 0, total: 0 });
   useEffect(() => {
@@ -59,6 +60,7 @@ export function CoachPractice({ plan, onClose, onComplete }: {
       setRetold((prev) => ({ score: prev.score + score, total: prev.total + 1 }));
     }
     eventRef.current = undefined;
+    heard.current = undefined;
     if (clips && index + 1 === clips.length && accepted) {
       done.current = true;
       onComplete?.();
@@ -67,7 +69,7 @@ export function CoachPractice({ plan, onClose, onComplete }: {
   };
   const check = async () => {
     if (!clip || !attempt || !text.trim() || graded || syncing) return;
-    const event = eventRef.current ?? coachEvent(clip.index, attempt, !clip.fresh);
+    const event = eventRef.current ?? coachEvent(clip.index, attempt, !clip.fresh, heard.current);
     eventRef.current = event;
     if (onComplete) setSyncing(true);
     const saved = api.recordPractice(clip.channelId, clip.videoId, clip.transcriptVersion, [event])
@@ -100,7 +102,9 @@ export function CoachPractice({ plan, onClose, onComplete }: {
           <span className="shrink-0">{t(semantic ? "reviewRetell" : clip.fresh ? "coachNew" : "coachAgain")}</span>
           <span className="truncate text-gray-500 dark:text-gray-400">{clip.title}</span>
         </div>
-        <ClipPlayer key={index} videoId={clip.videoId} item={clip}/>
+        <ClipPlayer key={index} videoId={clip.videoId} item={clip} onListen={(speed) => {
+          heard.current = { plays: (heard.current?.plays ?? 0) + 1, rate: Math.min(heard.current?.rate ?? speed, speed) };
+        }}/>
         {semantic ? (
           <SemanticReview key={`retell-${index}`} clip={clip} reportId={"clips" in plan ? plan.reportId : undefined}
             last={index+1 === clips.length} onNext={next} onSkip={onComplete ? undefined : () => next()} />

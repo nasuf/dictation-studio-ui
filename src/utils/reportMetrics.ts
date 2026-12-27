@@ -14,7 +14,8 @@ export function reportLanguages(overview: ListeningOverview) {
 export function reportProgress(overview: ListeningOverview, language: string) {
   const row = overview.languages.find((l) => l.language === language);
   const videos = row?.videos ?? 0;
-  const sentences = row?.sentences ?? 0;
+  // Sentences with a large part left out do not count towards the first report
+  const sentences = row?.complete ?? row?.sentences ?? 0;
   const target = row?.next ?? overview.interval;
   const first = !overview.history.some((h) => h.language === language);
   const left = Math.max(0, target - videos);

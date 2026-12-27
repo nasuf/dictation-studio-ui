@@ -68,6 +68,7 @@ const VOICE_AUTO_KEY = "voiceInputAuto";
 const DICTATION_MODE_KEY = "dictationMode";
 type DictationMode = "words" | "semantic";
 // Docked beside the subtitles, or floating over the page with the subtitles and answer box in one column
+const SECOND_LISTEN_KEY = "dictationSecondListen";
 const VIDEO_LAYOUT_KEY = "dictationVideoLayout";
 const RESIZE_CORNERS: { corner: ResizeCorner; className: string }[] = [
   { corner: "nw", className: "top-0 left-0 cursor-nwse-resize" },
@@ -284,6 +285,16 @@ const VideoMain: React.ForwardRefRenderFunction<
   const writer = loaded ? edition.writer : undefined;
   const isImeComposingRef = useRef(false);
   const [autoSaveInputCount, setAutoSaveInputCount] = useState(0);
+  // How often each sentence was played, and the slowest speed, since its last recorded answer
+  const listensRef = useRef(new Map<number, { plays: number; rate: number }>());
+  const playbackSpeedRef = useRef(playbackSpeed);
+  playbackSpeedRef.current = playbackSpeed;
+  // Optional: hear a sentence once more, and correct the answer, before the subtitle is shown. The first
+  // answer is recorded by then; it waits here until the second one is in.
+  const [secondListen, setSecondListen] = useState(() => localStorage.getItem(SECOND_LISTEN_KEY) === "1");
+  const [firstAnswer, setFirstAnswer] = useState<{ index: number; text: string } | null>(null);
+  const firstAnswerRef = useRef(firstAnswer);
+  firstAnswerRef.current = firstAnswer;
   const [revision, setRevision] = useState(0);
   const autoSaveProgressRef = useRef<() => Promise<void>>();
   const [quotaInfo, setQuotaInfo] = useState<QuotaResponse | null>(null);
@@ -827,6 +838,10 @@ const VideoMain: React.ForwardRefRenderFunction<
     async (sentence: TranscriptItem, onComplete?: () => void) => {
       if (!playbackController || controllerRef.current !== playbackController || !sentence) return;
       setSessionActive(true);
+      const heard = listensRef.current.get(sentence.start) ?? { plays: 0, rate: playbackSpeedRef.current };
+      listensRef.current.set(sentence.start, {
+        plays: heard.plays + 1, rate: Math.min(heard.rate, playbackSpeedRef.current),
+      });
 
       // Capture current session ID
       const sessionId = playbackSessionIdRef.current;
@@ -969,13 +984,31 @@ const VideoMain: React.ForwardRefRenderFunction<
     setCurrentSentenceIndex,
   ]);
 
+  const isKnown = (index: number) => !!transcript[index]?.userInput || revealedSentencesRef.current.includes(index);
+
+  // Only final recognition text is a measurement. Never block a normal save on analytics.
+  const recordAnswer = (index: number, text: string, review: boolean) => {
+    const item = transcript[index];
+    if (!item || !channelId || !videoId || !transcriptVersion) return;
+    const heard = listensRef.current.get(item.start);
+    listensRef.current.delete(item.start);
+    const observation = coachEvent(index, { ...item, language: channel?.language, userInput: text }, review, {
+      ...heard, ...(firstAnswerRef.current?.index === index && { second: true }),
+    });
+    void api.recordPractice(channelId, videoId, transcriptVersion, [observation]).catch(() => {
+      if (!syncWarning.current && fullAI) message.warning(t("coachUnsaved"));
+      syncWarning.current = true;
+    });
+  };
+
   // Voice answers are saved for the sentence they were spoken for, which may no longer be the
   // current one, and must not clear what the user has started on the next sentence
   const saveUserInput = (
     text = userInput,
     index = currentSentenceIndex,
     clearInput = true,
-    review = !!transcript[index]?.userInput || revealedSentencesRef.current.includes(index)
+    review = isKnown(index),
+    measured = true
   ) => {
     if (text.trim() !== "" && semanticMode) {
       semantic.submit(index, text);
@@ -983,15 +1016,8 @@ const VideoMain: React.ForwardRefRenderFunction<
       // Practice time is still saved with the word-by-word progress (whose answers stay as they were)
       setRevision((value) => value + 1);
     } else if (text.trim() !== "") {
-      // Only final recognition text is a measurement. Never block a normal save on analytics.
-      const item = transcript[index];
-      if (item && channelId && videoId && transcriptVersion) {
-        const observation = coachEvent(index, { ...item, language: channel?.language, userInput: text }, review);
-        void api.recordPractice(channelId, videoId, transcriptVersion, [observation]).catch(() => {
-          if (!syncWarning.current && fullAI) message.warning(t("coachUnsaved"));
-          syncWarning.current = true;
-        });
-      }
+      if (measured) recordAnswer(index, text, review);
+      if (firstAnswerRef.current?.index === index) setFirstAnswer(null);
       setTranscript((prevTranscript) => {
         const newTranscript = [...prevTranscript];
         newTranscript[index] = {
@@ -1027,6 +1053,50 @@ const VideoMain: React.ForwardRefRenderFunction<
     setRevealedSentences((prev) =>
       prev.includes(currentSentenceIndex) ? prev : [...prev, currentSentenceIndex]
     );
+  };
+
+  // The first answer stands when no second one is given
+  const keepFirstAnswer = () => {
+    const first = firstAnswerRef.current;
+    if (first) saveUserInput(first.text, first.index, true, false, false);
+  };
+  const keepFirstAnswerRef = useRef(keepFirstAnswer);
+  keepFirstAnswerRef.current = keepFirstAnswer;
+  // Moving on without a second answer. One that is still being recognized will replace the first.
+  useEffect(() => {
+    const first = firstAnswerRef.current;
+    if (first && voiceSubmitRef.current?.index !== first.index) keepFirstAnswerRef.current();
+  }, [currentSentenceIndex, mode]);
+  useEffect(() => {
+    listensRef.current.clear();
+    setFirstAnswer(null);
+  }, [channelId, videoId]);
+
+  const toggleSecondListen = () => {
+    localStorage.setItem(SECOND_LISTEN_KEY, secondListen ? "0" : "1");
+    setSecondListen(!secondListen);
+  };
+
+  // Records a first answer that differs and plays the sentence again instead of revealing it
+  const holdForSecondListen = () => {
+    const index = currentSentenceIndex;
+    if (!secondListen || semanticMode || firstAnswer || !userInput.trim() || isKnown(index)) return false;
+    if (!compareInputWithTranscript(userInput, transcript[index].transcript).edits.length) return false;
+    recordAnswer(index, userInput, false);
+    setFirstAnswer({ index, text: userInput });
+    setRevision((value) => value + 1);
+    playCurrentSentence();
+    return true;
+  };
+
+  // The typed answer: on to the next sentence, unless this one gets a second listen first
+  const submitTyped = () => {
+    if (holdForSecondListen()) return;
+    if (firstAnswer && !userInput.trim()) keepFirstAnswer();
+    else saveUserInput();
+    revealCurrentSentence();
+    if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
+    scheduleNextSentence();
   };
 
   const compareInputWithTranscript = (input: string, transcript: string) =>
@@ -1093,6 +1163,8 @@ const VideoMain: React.ForwardRefRenderFunction<
       const answer = item.userInput?.trim();
       if (answer) userInput[index] = answer;
     });
+    const first = firstAnswerRef.current;
+    if (first && !userInput[first.index]) userInput[first.index] = first.text.trim();
     if (automatic && !Object.keys(userInput).length) return;
     const currentTime = Date.now();
     lastActivityRef.current = currentTime;
@@ -1296,10 +1368,7 @@ const VideoMain: React.ForwardRefRenderFunction<
           sendVoiceRef.current();
           break;
         }
-        saveUserInput();
-        revealCurrentSentence();
-        if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
-        scheduleNextSentence();
+        submitTyped();
         break;
     }
   };
@@ -1431,6 +1500,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         voiceSubmitRef.current = null;
         const answer = joinVoiceText(submitted.base, text);
         if (answer.trim()) saveUserInput(answer, submitted.index, false, submitted.review);
+        else keepFirstAnswer();
         return;
       }
       const answer = joinVoiceText(voiceBaseRef.current, text);
@@ -1501,10 +1571,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       voice.cancel();
       autoAnswerRef.current = null;
       if (!userInput.trim()) return;
-      saveUserInput();
-      revealCurrentSentence();
-      if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
-      scheduleNextSentence();
+      submitTyped();
       return;
     }
     autoAnswerRef.current = null;
@@ -1529,10 +1596,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     if (voiceActive) return sendVoiceAnswer();
     if (!userInput.trim()) return;
     lastActivityRef.current = Date.now();
-    saveUserInput();
-    revealCurrentSentence();
-    if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
-    scheduleNextSentence();
+    submitTyped();
   };
 
   // An auto-mode answer has finished: grade it and play the next sentence
@@ -1912,6 +1976,22 @@ const VideoMain: React.ForwardRefRenderFunction<
                     {t("coachJoint")}
                   </button>
                 )}
+                {!semanticMode && (
+                  <button
+                    type="button"
+                    onClick={toggleSecondListen}
+                    aria-pressed={secondListen}
+                    title={t("secondListenHint")}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass transition-colors ${
+                      secondListen
+                        ? "text-blue-600 dark:text-blue-300"
+                        : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                    }`}
+                  >
+                    <RedoOutlined />
+                    {t("secondListen")}
+                  </button>
+                )}
                 {semanticMode && semanticSession && !semanticSession.quota.videoUnlocked && semanticSession.quota.limit <= 10 && (
                   <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
                     <QuotaDots used={semanticSession.quota.used} limit={semanticSession.quota.limit} />
@@ -1974,6 +2054,19 @@ const VideoMain: React.ForwardRefRenderFunction<
                   <StepForwardOutlined className="text-lg" />
                 </button>
               </div>
+              {firstAnswer?.index === currentSentenceIndex && (
+                <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-500/10 px-4 py-2 text-sm text-indigo-900 dark:text-indigo-100">
+                  <span>{t("secondListenPrompt")}</span>
+                  <button type="button" className="glass-btn !px-3 !py-1 !text-xs" onClick={() => {
+                    keepFirstAnswer();
+                    revealCurrentSentence();
+                    if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
+                    stopCurrentSentence();
+                  }}>
+                    {t("secondListenShow")}
+                  </button>
+                </div>
+              )}
               <AnswerComposer
                 value={userInput}
                 onChange={handleUserInput}

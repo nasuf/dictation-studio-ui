@@ -6,6 +6,7 @@ import { leftDictation, reportBadgeWatcher, REPORTS_CHANGED } from "@/utils/repo
 export function useReportBadge(email?: string) {
   const { pathname } = useLocation();
   const previousPath = useRef(pathname);
+  const left = useRef(false);
   const watcher = useRef<ReturnType<typeof reportBadgeWatcher>>();
   const [unreadFor, setUnreadFor] = useState<string>();
 
@@ -13,7 +14,11 @@ export function useReportBadge(email?: string) {
     setUnreadFor(undefined);
     if (!email) return;
     const badge = reportBadgeWatcher({
-      load: async () => (await api.getReportBadge()).data,
+      load: async () => {
+        const { data } = await api.getReportBadge(left.current);
+        left.current = false;
+        return data;
+      },
       update: (unread) => setUnreadFor(unread ? email : undefined),
       visible: () => !document.hidden,
     });
@@ -31,7 +36,10 @@ export function useReportBadge(email?: string) {
   }, [email]);
 
   useEffect(() => {
-    if (leftDictation(previousPath.current, pathname)) watcher.current?.changed();
+    if (leftDictation(previousPath.current, pathname)) {
+      left.current = true;
+      watcher.current?.changed();
+    }
     previousPath.current = pathname;
   }, [pathname]);
 

@@ -1,3 +1,5 @@
+import type { DifferenceCause } from "./differenceCauses.ts";
+
 // Old archived reports predate the three views. Only fields present on those reports are required.
 export type ReportMode = "words" | "semantic" | "combined";
 export type AttemptMode = Exclude<ReportMode, "combined">;
@@ -24,6 +26,10 @@ export type Ability = {
   score: number | null;
   videos: number;
   previous?: number | null;
+  // Newer word skills count words. `sentences` marks them, and low..high is the likely range of the score.
+  sentences?: number;
+  low?: number | null;
+  high?: number | null;
 };
 
 export type Focus = {
@@ -34,6 +40,22 @@ export type Focus = {
   videos: number;
   evidence: Evidence[];
   note?: string;
+  sentences?: number;
+  tentative?: boolean;
+};
+
+export type Diagnosis = {
+  count: number;
+  differing: number;
+  causes: { key: DifferenceCause; sentences: number; videos: number; share: number; evidence: Evidence[] }[];
+  length: { limit: number; short: { total: number; gaps: number }; long: { total: number; gaps: number } } | null;
+  listens: { count: number; average: number; once: number; slowed: number } | null;
+  second: {
+    count: number;
+    solved: number;
+    improved: number;
+    persistent: { key: DifferenceCause; sentences: number }[];
+  } | null;
 };
 
 export type MistakeWord = {
@@ -48,6 +70,7 @@ export type TrainingDay = {
   day: number;
   minutes: number;
   skill: string | null;
+  cause?: DifferenceCause;
   kind: "review" | "transfer" | "test" | "mixed";
   mode?: AttemptMode;
 };
@@ -68,6 +91,8 @@ export type ReportComparison = {
   level: number;
   sentences: number;
   previousSentences: number;
+  margin?: number;
+  changed?: boolean;
 };
 
 export type PointCounts = Record<"covered" | "partial" | "missed" | "wrong", number>;
@@ -130,6 +155,13 @@ export type StageContent = {
   sampleCount?: number;
   sourceCounts?: { firstWords: number; savedWords: number; firstSemantic: number; savedSemantic: number };
   preliminary?: boolean;
+  // Since the reports separate unfinished sentences
+  stage?: "collecting" | "early" | "full" | null;
+  needed?: number | null;
+  complete?: number;
+  incomplete?: number;
+  reviewCount?: number;
+  diagnosis?: Diagnosis | null;
 };
 
 export type StageMeta = {
@@ -158,6 +190,7 @@ export type LanguageProgress = {
   practiceSentences?: number;
   videos: number;
   sentences: number;
+  complete?: number;
   next: number;
   accuracy: number | null;
   minutes: number | null;

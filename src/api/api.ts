@@ -2,6 +2,7 @@ import { REPORT_QUEUED, REPORTS_CHANGED } from "@/utils/reportBadge";
 import type { SemanticReviewReceipt } from "@/utils/semanticReview";
 import type { AttemptMode, Evidence, ListeningOverview, ReportMode, ReportRecommendation, StageReport, Trend } from "@/utils/listeningTypes";
 import type { JointInput, Measurement, Clip } from "@/utils/coach";
+import type { DifferenceCause } from "@/utils/differenceCauses";
 import type { CoachProfile } from "@/utils/pack";
 import type { SemanticSession, WaffoProducts } from "@/utils/type";
 import axios from "axios";
@@ -120,7 +121,9 @@ function notifyStage<T extends {data: unknown}>(response: T) {
 const stages = "/ai/listening-reports";
 export const api = {
   getListeningReports: () => axiosInstance.get<ListeningOverview>(stages),
-  getReportBadge: () => axiosInstance.get<{unread:boolean;pending:boolean}>(stages + "/badge"),
+  // left: the learner has just left a video, so a report that is due need not wait any longer
+  getReportBadge: (left = false) =>
+    axiosInstance.get<{unread:boolean;pending:boolean}>(stages + "/badge", { params: left ? { left: 1 } : undefined }),
   getListeningReport: (id: number) => axiosInstance.get<StageReport>(stages + "/" + id),
   readListeningReport: (id: number) => axiosInstance.post(stages + "/" + id + "/read"),
   retryListeningReport: (language: string) => axiosInstance.post(stages + "/retry", { language }),
@@ -135,7 +138,7 @@ export const api = {
     }),
   getSemanticReview: (id: number) => axiosInstance.get<SemanticReviewReceipt>(stages + "/retell/" + id),
   getReportClips: (id: number, params: {
-    day?: number; skill?: string; word?: string; evidence?: Evidence; view?: ReportMode; mode?: AttemptMode;
+    day?: number; skill?: string; cause?: DifferenceCause; word?: string; evidence?: Evidence; view?: ReportMode; mode?: AttemptMode;
   }) => axiosInstance.post<{ items: Clip[] }>(stages + "/" + id + "/clips", params),
   completeReportDay: (id: number, day: number, view?: ReportMode) =>
     axiosInstance.post<{ completedDays: number[] }>(stages + "/" + id + "/complete", { day, view }),

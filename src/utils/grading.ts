@@ -314,6 +314,22 @@ function collectEdits(expected: Side, actual: Side, pairs: AlignedPair[], europe
   return { edits, insertions };
 }
 
+// "front line" and "frontline" sound the same. When one side writes as one word exactly what the other
+// writes as two, compare them as two, so the space costs nothing.
+const splitJoined = (units: Unit[], other: Unit[]): Unit[] => {
+  const written = new Set(other.map((unit) => unit.key));
+  const joined = new Map<string, [string, string]>();
+  other.forEach((unit, i) => {
+    const next = other[i + 1];
+    if (!next || next.token === unit.token) return;
+    if (/^[a-z]{2,}$/.test(unit.key) && /^[a-z]{2,}$/.test(next.key)) joined.set(unit.key + next.key, [unit.key, next.key]);
+  });
+  return units.flatMap((unit) => {
+    const parts = written.has(unit.key) ? undefined : joined.get(unit.key);
+    return parts ? parts.map((key) => ({ key, token: unit.token })) : [unit];
+  });
+};
+
 // A token is correct when all its units are, wrong when none are close, near otherwise
 const tokenResults = (tokens: string[], units: Unit[], statuses: GradeStatus[], wrong: GradeStatus) => {
   const perToken = tokens.map(() => [] as GradeStatus[]);
@@ -335,6 +351,12 @@ export const gradeAnswer = (input: string, transcript: string, language?: string
   const european = isEuropean(language) ? language : undefined;
   const expected = tokenize(transcript, european);
   const actual = tokenize(input, european);
+  // German compounds are a spelling rule of their own
+  if (!european) {
+    const [left, right] = [expected.units, actual.units];
+    expected.units = splitJoined(left, right);
+    actual.units = splitJoined(right, left);
+  }
   const { expectedStatus, actualStatus, pairs } = align(
     expected.units.map((u) => u.key),
     actual.units.map((u) => u.key),
