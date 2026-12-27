@@ -476,8 +476,9 @@ const MemberPlans: React.FC = () => {
   const [waffo, setWaffo] = useState<WaffoProducts | null>(null);
   const [subscriptions, setSubscriptions] = useState<WaffoSubscription[]>([]);
   // Alipay is for people in China; everyone else pays in USD, once that is on for them
-  const [wantsUsd, setWantsUsd] = useState(() => i18n.language !== "zh");
-  const currency = waffo && wantsUsd ? "USD" : "CNY";
+  // (the language may still change after this mounts, when the login brings the user's own)
+  const [chosenCurrency, setChosenCurrency] = useState<"CNY" | "USD" | null>(null);
+  const currency = waffo ? chosenCurrency ?? (i18n.language === "zh" ? "CNY" : "USD") : "CNY";
   const [productsFailed, setProductsFailed] = useState(false);
   const aiPackExpireTime = access?.aiPackExpireTime;
   const limits = packLimits(access);
@@ -595,7 +596,7 @@ const MemberPlans: React.FC = () => {
             key={value}
             type="button"
             aria-pressed={currency === value}
-            onClick={() => setWantsUsd(value === "USD")}
+            onClick={() => setChosenCurrency(value)}
             className={`rounded-md px-4 py-1.5 transition-colors ${
               currency === value
                 ? "bg-white font-medium text-slate-900 shadow-sm dark:bg-gray-700 dark:text-white"
