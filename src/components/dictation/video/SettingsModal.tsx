@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import { setDictationShortcutKeys, updateDictationConfig } from "@/redux/userSlice";
 import { ShortcutKeys } from "@/utils/type";
+import type { AfterMistake } from "@/utils/afterMistake";
 import Settings from "./Settings";
 
 interface SettingsModalProps {
@@ -12,7 +13,7 @@ interface SettingsModalProps {
   onClose: () => void;
   playbackSpeed: number;
   autoRepeat: number;
-  stopOnMistake: boolean;
+  onMistake: AfterMistake;
   shortcuts: ShortcutKeys;
   handleSpeedChange: (newSpeed: number) => void;
   handleAutoRepeatChange: (value: number) => void;
@@ -24,7 +25,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
   playbackSpeed,
   autoRepeat,
-  stopOnMistake,
+  onMistake,
   shortcuts,
   handleSpeedChange,
   handleAutoRepeatChange,
@@ -40,18 +41,18 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   useEffect(() => {
     if (!visible) return;
     setDraftShortcuts(shortcuts);
-    openedWith.current = JSON.stringify({ playbackSpeed, autoRepeat, stopOnMistake, shortcuts });
+    openedWith.current = JSON.stringify({ playbackSpeed, autoRepeat, onMistake, shortcuts });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
   const handleModalClose = async () => {
     onClose();
-    if (openedWith.current === JSON.stringify({ playbackSpeed, autoRepeat, stopOnMistake, shortcuts: draftShortcuts })) return;
+    if (openedWith.current === JSON.stringify({ playbackSpeed, autoRepeat, onMistake, shortcuts: draftShortcuts })) return;
     dispatch(setDictationShortcutKeys(draftShortcuts));
     try {
       await api.saveUserConfig({
         dictation_config: {
-          playback_speed: playbackSpeed, auto_repeat: autoRepeat, stop_on_mistake: stopOnMistake, shortcuts: draftShortcuts,
+          playback_speed: playbackSpeed, auto_repeat: autoRepeat, after_mistake: onMistake, shortcuts: draftShortcuts,
         },
       });
       message.success(t("dictationConfigUpdated"));
@@ -84,8 +85,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         shortcuts={draftShortcuts}
         handleSpeedChange={handleSpeedChange}
         handleAutoRepeatChange={handleAutoRepeatChange}
-        stopOnMistake={stopOnMistake}
-        onStopOnMistakeChange={(on) => dispatch(updateDictationConfig({ stop_on_mistake: on }))}
+        onMistake={onMistake}
+        onMistakeChange={(after_mistake) => dispatch(updateDictationConfig({ after_mistake }))}
         onShortcutsChange={setDraftShortcuts}
       />
       <button

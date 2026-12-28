@@ -400,11 +400,11 @@ const labels: Record<string, [string, string, string, string, string]> = {
     "두 번째에도 차이가 남은 부분: {{causes}}. 소리 구별과 어휘부터 연습하세요.",
   ],
   reportSecondHint: [
-    "Turn on “{{option}}” while dictating. It shows which differences a second listen solves, and which need practice.",
-    "听写时开启“{{option}}”，就能分清哪些再听一遍能写对，哪些需要专门练。",
-    "聽寫時開啟「{{option}}」，就能分清哪些再聽一遍能寫對，哪些需要專門練。",
-    "書き取り中に「{{option}}」をオンにすると、聴き直せば解ける違いと、練習が必要な違いを区別できます。",
-    "받아쓰기할 때 ‘{{option}}’을 켜면 다시 들으면 풀리는 차이와 연습이 필요한 차이를 구분할 수 있어요.",
+    "In the settings of the dictation page, set “{{setting}}” to “{{option}}”. It shows which differences a second listen solves, and which need practice.",
+    "在听写页的设置里，把“{{setting}}”选为“{{option}}”，就能看出哪些差异再听一遍就能解决，哪些需要练习。",
+    "在聽寫頁的設定裡，把「{{setting}}」選為「{{option}}」，就能看出哪些差異再聽一遍就能解決，哪些需要練習。",
+    "書き取りページの設定で「{{setting}}」を「{{option}}」にすると、もう一度聴けば解決する違いと、練習が必要な違いが分かります。",
+    "받아쓰기 페이지 설정에서 ‘{{setting}}’을(를) ‘{{option}}’(으)로 바꾸면, 다시 들으면 해결되는 차이와 연습이 필요한 차이를 알 수 있어요.",
   ],
   reportComplete: ["Complete answers", "完整作答", "完整作答", "書き取れた文", "끝까지 쓴 문장"],
   reportStage_collecting: [
@@ -470,14 +470,6 @@ const labels: Record<string, [string, string, string, string, string]> = {
     "逐詞比對只計算完整作答的句子，單部影片的權重有上限。",
     "語の一致率は書き取れた文だけで計算し、1 本の長い動画に偏らないよう重みに上限があります。",
     "단어 일치율은 끝까지 쓴 문장만 계산하고, 긴 영상 하나의 비중에는 상한이 있어요.",
-  ],
-  secondListen: ["Second listen before reveal", "揭晓前再听一次", "揭曉前再聽一次", "字幕を見る前にもう一度聴く", "공개 전에 한 번 더 듣기"],
-  secondListenHint: [
-    "If the first answer differs, the sentence plays again and you can correct it before the subtitle appears. Both tries are recorded separately.",
-    "第一次没写对时，会重播一遍让你修改，再显示原文。两次作答分开记录。",
-    "第一次沒寫對時，會重播一遍讓你修改，再顯示原文。兩次作答分開記錄。",
-    "最初の答えに違いがあると、字幕を表示する前にもう一度再生され、直せます。2 回の答えは別々に記録します。",
-    "첫 답이 다르면 자막을 보여주기 전에 다시 재생되어 고칠 수 있어요. 두 번의 답은 따로 기록돼요.",
   ],
   secondListenPrompt: [
     "First answer saved. Something is still different: listen again, correct it, then submit.",

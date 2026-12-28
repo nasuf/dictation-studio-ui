@@ -1,3 +1,4 @@
+import type { AfterMistake } from "./afterMistake";
 import type { VideoTag } from "./const";
 export interface UserInfo {
   username: string;
@@ -30,7 +31,8 @@ export interface DictationConfig {
   learning_language?: string;
   // The guide through the first sentence has been finished or skipped
   guide_seen?: boolean;
-  // Wait after a typed answer that isn't fully right, instead of playing on
+  // See utils/afterMistake.ts; the second is what an earlier version kept
+  after_mistake?: AfterMistake;
   stop_on_mistake?: boolean;
   // Had the short summary after ten sentences open by itself
   early_summary_seen?: boolean;

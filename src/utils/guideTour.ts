@@ -4,7 +4,7 @@ export const TOUR = [
   // What the finished sentence and the video offer
   "sentence", "overview", "vocabulary",
   // Other ways to practise
-  "semantic", "joint", "voice", "secondListen",
+  "semantic", "joint", "voice",
   // Afterwards
   "summary", "settings",
   // The rail

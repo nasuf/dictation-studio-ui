@@ -1,8 +1,9 @@
 import React from "react";
-import { Select, Slider, Switch, Tooltip } from "antd";
+import { Select, Slider, Tooltip } from "antd";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { ShortcutKeys } from "@/utils/type";
+import { AFTER_MISTAKE, type AfterMistake } from "@/utils/afterMistake";
 import { SHORTCUT_OPTIONS, keyCodeToDisplayName, sameKey } from "@/utils/shortcutKeys";
 import {
   PlayCircleOutlined,
@@ -18,8 +19,8 @@ interface SettingsProps {
   shortcuts: ShortcutKeys;
   handleSpeedChange: (newSpeed: number) => void;
   handleAutoRepeatChange: (value: number) => void;
-  stopOnMistake: boolean;
-  onStopOnMistakeChange: (on: boolean) => void;
+  onMistake: AfterMistake;
+  onMistakeChange: (option: AfterMistake) => void;
   // Picking a key changes only this draft; the modal applies it when it closes
   onShortcutsChange: (shortcuts: ShortcutKeys) => void;
 }
@@ -50,8 +51,8 @@ const Settings: React.FC<SettingsProps> = ({
   shortcuts,
   handleSpeedChange,
   handleAutoRepeatChange,
-  stopOnMistake,
-  onStopOnMistakeChange,
+  onMistake,
+  onMistakeChange,
   onShortcutsChange,
 }) => {
   const { t } = useTranslation();
@@ -117,14 +118,33 @@ const Settings: React.FC<SettingsProps> = ({
         </div>
       </div>
 
-      {/* After a typed answer */}
-      <label className="flex cursor-pointer items-center justify-between gap-4">
-        <span>
-          <span className="block text-sm font-semibold text-gray-800 dark:text-gray-200">{t("stopOnMistake")}</span>
-          <span className="block text-xs text-gray-500 dark:text-gray-400">{t("stopOnMistakeHint")}</span>
-        </span>
-        <Switch checked={stopOnMistake} onChange={onStopOnMistakeChange} />
-      </label>
+      {/* After a typed answer that isn't fully right */}
+      <div>
+        <h6 id="after-mistake" className="text-sm font-semibold mb-2 text-gray-800 dark:text-gray-200">{t("afterMistake")}</h6>
+        <div role="radiogroup" aria-labelledby="after-mistake" className="glass-segmented w-full !flex">
+          {AFTER_MISTAKE.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="radio"
+              aria-checked={onMistake === option}
+              onClick={() => onMistakeChange(option)}
+              className="glass-segmented-item flex-1"
+              data-active={onMistake === option}
+            >
+              {onMistake === option && (
+                <motion.span
+                  layoutId="after-mistake"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  className="glass-segmented-pill"
+                />
+              )}
+              <span className="relative">{t(`afterMistake_${option}`)}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t(`afterMistakeHint_${onMistake}`)}</p>
+      </div>
 
       {/* Shortcuts */}
       <div>

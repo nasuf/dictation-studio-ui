@@ -59,7 +59,7 @@ export default function DiagnosisPanel({ diagnosis, examples, practise, busy }: 
           {second.persistent.length > 0 && <p>{t("reportSecondKept", {
             causes: second.persistent.map(({ key }) => t("reportCause_" + key)).join(" · "),
           })}</p>}
-        </> : <p>{t("reportSecondHint", { option: t("secondListen") })}</p>}
+        </> : <p>{t("reportSecondHint", { setting: t("afterMistake"), option: t("afterMistake_listen") })}</p>}
       </div>
     </section>
   );

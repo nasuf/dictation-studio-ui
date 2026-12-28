@@ -61,6 +61,7 @@ import DictationSummaryModal from "./DictationSummaryModal";
 import EarlySummary from "./EarlySummary";
 import VideoUnavailable from "./VideoUnavailable";
 import ShortcutHints from "./ShortcutHints";
+import { afterMistake, hadListenOn } from "@/utils/afterMistake";
 import { analyzeDictation, DictationAnalysis, diagnoseSentence, sentenceSkills } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
@@ -76,7 +77,6 @@ const VOICE_AUTO_KEY = "voiceInputAuto";
 const DICTATION_MODE_KEY = "dictationMode";
 type DictationMode = "words" | "semantic";
 // Docked beside the subtitles, or floating over the page with the subtitles and answer box in one column
-const SECOND_LISTEN_KEY = "dictationSecondListen";
 const VIDEO_LAYOUT_KEY = "dictationVideoLayout";
 const RESIZE_CORNERS: { corner: ResizeCorner; className: string }[] = [
   { corner: "nw", className: "top-0 left-0 cursor-nwse-resize" },
@@ -254,7 +254,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   // Seen since the last answer
   const [summaryViewed, setSummaryViewed] = useState(false);
   const [isEarlySummaryOpen, setIsEarlySummaryOpen] = useState(false);
-  const stopOnMistake = useSelector((state: RootState) => !!state.user.userInfo?.dictation_config?.stop_on_mistake);
+  const onMistake = useSelector((state: RootState) => afterMistake(state.user.userInfo?.dictation_config, hadListenOn()));
   // The sentence whose result is being looked at, with that setting on
   const [pausedAt, setPausedAt] = useState<number | null>(null);
   useEffect(() => setPausedAt(null), [currentSentenceIndex, mode, channelId, videoId]);
@@ -311,7 +311,6 @@ const VideoMain: React.ForwardRefRenderFunction<
   playbackSpeedRef.current = playbackSpeed;
   // Optional: hear a sentence once more, and correct the answer, before the subtitle is shown. The first
   // answer is recorded by then; it waits here until the second one is in.
-  const [secondListen, setSecondListen] = useState(() => localStorage.getItem(SECOND_LISTEN_KEY) === "1");
   const [firstAnswer, setFirstAnswer] = useState<{ index: number; text: string } | null>(null);
   const firstAnswerRef = useRef(firstAnswer);
   firstAnswerRef.current = firstAnswer;
@@ -1090,15 +1089,10 @@ const VideoMain: React.ForwardRefRenderFunction<
     setFirstAnswer(null);
   }, [channelId, videoId]);
 
-  const toggleSecondListen = () => {
-    localStorage.setItem(SECOND_LISTEN_KEY, secondListen ? "0" : "1");
-    setSecondListen(!secondListen);
-  };
-
   // Records a first answer that differs and plays the sentence again instead of revealing it
   const holdForSecondListen = () => {
     const index = currentSentenceIndex;
-    if (guide || !secondListen || semanticMode || firstAnswer || !userInput.trim() || isKnown(index)) return false;
+    if (guide || onMistake !== "listen" || semanticMode || firstAnswer || !userInput.trim() || isKnown(index)) return false;
     if (!compareInputWithTranscript(userInput, transcript[index].transcript).edits.length) return false;
     recordAnswer(index, userInput, false);
     setFirstAnswer({ index, text: userInput });
@@ -1123,7 +1117,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
     // The guide explains the result first; closing it plays the next sentence
     if (guide) stopCurrentSentence();
-    else if (stopOnMistake && !semanticMode &&
+    else if (onMistake === "stop" && !semanticMode &&
       compareInputWithTranscript(userInput.trim() || firstAnswer?.text || "", transcript[currentSentenceIndex].transcript).completionPercentage < 100) {
       stopCurrentSentence();
       setPausedAt(currentSentenceIndex);
@@ -2176,23 +2170,6 @@ const VideoMain: React.ForwardRefRenderFunction<
                   <button type="button" data-guide="joint" className="glass-btn !px-3 !py-1.5 !text-xs text-indigo-700 dark:text-indigo-300"
                     onClick={() => {pauseForExercise(); setJointOpen(true);}}>
                     {t("coachJoint")}
-                  </button>
-                )}
-                {!semanticMode && (
-                  <button
-                    type="button"
-                    data-guide="secondListen"
-                    onClick={toggleSecondListen}
-                    aria-pressed={secondListen}
-                    title={t("secondListenHint")}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass transition-colors ${
-                      secondListen
-                        ? "text-blue-600 dark:text-blue-300"
-                        : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
-                    }`}
-                  >
-                    <RedoOutlined />
-                    {t("secondListen")}
                   </button>
                 )}
                 {channelId && videoId && userInfo?.email && loaded && !isLoadingTranscript && (

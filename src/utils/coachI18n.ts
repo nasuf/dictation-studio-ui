@@ -148,14 +148,6 @@ const messages: Record<string, [string,string,string,string,string]> = {
     "マイクを押して聴こえた内容を話すと文字になります。自動モードでは文の再生後にマイクが開き、間を置くと送信されます。",
     "마이크를 누르고 들은 내용을 말하면 글자로 바뀌어요. 자동 모드에서는 문장이 끝나면 마이크가 켜지고 멈추면 제출돼요.",
   ],
-  tourHead_secondListen: ["Second listen before reveal","揭晓前再听一次","揭曉前再聽一次","字幕を見る前にもう一度聴く","공개 전에 한 번 더 듣기"],
-  tourText_secondListen: [
-    "Turn it on for one more chance: if your answer differs, the sentence plays again before the original appears.",
-    "打开后多一次机会：第一次没写对，会先重播一遍让你改，再显示原文。",
-    "開啟後多一次機會：第一次沒寫對，會先重播一遍讓你改，再顯示原文。",
-    "オンにするともう一度挑戦できます。違いがあると、原文を見せる前に再生し直します。",
-    "켜면 기회가 한 번 더 생겨요. 답이 다르면 원문을 보여주기 전에 다시 들려줘요.",
-  ],
   tourHead_summary: ["Review of this video","听写总结","聽寫總結","まとめ","받아쓰기 총평"],
   tourText_summary: [
     "Write 10 sentences for a first look back, and half the video for the full summary: accuracy, kinds of mistakes, an AI review and what to practise again.",
@@ -263,8 +255,6 @@ const messages: Record<string, [string,string,string,string,string]> = {
   visitorsSource_articles: ["Our own articles","站内文章页","站內文章頁","サイト内の記事","사이트 글"],
   visitorsSource_other: ["Other","其他","其他","その他","기타"],
   visitorsSource_unknown: ["Not recorded","未记录","未記錄","記録なし","기록 없음"],
-  stopOnMistake: ["Stop after a mistake","写错时停下来","寫錯時停下來","間違えたら止める","틀리면 멈추기"],
-  stopOnMistakeHint: ["For typed answers. Look at the result, then go on yourself.","打字作答时，先看结果，再自己继续下一句。","打字作答時，先看結果，再自己繼續下一句。","入力で答えたとき、結果を確認してから自分で次へ進みます。","입력으로 답할 때 결과를 확인한 뒤 직접 다음으로 넘어가요."],
   stopOnMistakePrompt: [
     "Not quite. Press {{key}} for the next sentence.",
     "有不同的地方，看完按 {{key}} 继续下一句。",
@@ -295,6 +285,25 @@ const messages: Record<string, [string,string,string,string,string]> = {
   ],
   codeActivated: ["Code applied. Your membership is active.","验证码已生效，会员已开通。","驗證碼已生效，會員已開通。","コードを適用しました。メンバー特典が有効です。","코드가 적용되어 멤버십이 활성화됐어요."],
   codeFailed: ["The code could not be used. Check it and try again.","验证码无法使用，请检查后重试。","驗證碼無法使用，請檢查後重試。","コードを使用できませんでした。確認してもう一度お試しください。","코드를 사용할 수 없어요. 확인하고 다시 시도해 주세요."],
+  afterMistake: ["After a mistake","写错时","寫錯時","間違えたとき","틀렸을 때"],
+  afterMistake_next: ["Play on","继续播放","繼續播放","次へ進む","계속 재생"],
+  afterMistake_stop: ["Show result","停下看结果","停下看結果","結果を見る","결과 보기"],
+  afterMistake_listen: ["Listen again","再听一次","再聽一次","もう一度聴く","다시 듣기"],
+  afterMistakeHint_next: ["The next sentence plays at once.","直接播放下一句。","直接播放下一句。","すぐに次の文を再生します。","바로 다음 문장을 재생해요."],
+  afterMistakeHint_stop: [
+    "For typed answers: playback waits while you look at the result.",
+    "打字作答时，先停下来看结果，再自己继续下一句。",
+    "打字作答時，先停下來看結果，再自己繼續下一句。",
+    "入力で答えたとき、再生を止めて結果を確認できます。",
+    "입력으로 답할 때 멈춰서 결과를 확인할 수 있어요.",
+  ],
+  afterMistakeHint_listen: [
+    "For typed answers: the sentence plays again and you can correct it before the text appears.",
+    "打字作答时，先重播这句让你改一次，再显示原文。",
+    "打字作答時，先重播這句讓你改一次，再顯示原文。",
+    "入力で答えたとき、原文を表示する前にもう一度再生され、直せます。",
+    "입력으로 답할 때 원문을 보여주기 전에 다시 재생되어 한 번 고칠 수 있어요.",
+  ],
 };
 const language = (i:number) => Object.fromEntries(Object.entries(messages).map(([key, text]) => [key,text[i]]));
 export const coachI18n = {en:language(0),zh:language(1),zhTraditional:language(2),ja:language(3),ko:language(4)};
