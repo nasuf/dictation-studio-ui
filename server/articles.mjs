@@ -22,12 +22,11 @@ import {
   TAG_NAMES,
   TAG_NAMES_ZH,
   totalVideos,
-  USD_OPEN,
 } from "./shared.mjs";
 import { languageArticles, languagePath } from "./languageChannels.mjs";
 import { PRIVACY, privacyEn, privacyZh, REFUNDS, refundsEn, refundsZh, TERMS, termsEn, termsZh } from "./policies.mjs";
 import { channelLinks, channelList, channelTable, EASY_BELOW, median, rankedChannels } from "./ranking.mjs";
-import { application, plansEn, plansZh, PRICING, pricingEn, pricingZh } from "./pricing.mjs";
+import { application, DEFAULT_PRICES, plansEn, plansZh, pricesEn, pricesZh, SHOW_ONE, PRICING, pricingEn, pricingZh } from "./pricing.mjs";
 
 const HTML_LANG = { en: "en", zh: "zh-CN" };
 
@@ -40,16 +39,16 @@ export const ARTICLES = [
   { path: CHANNELS.en, lang: "en", paths: CHANNELS, updated: "2026-12-26", label: "YouTube channels by level", page: channelsEn },
   { path: CHANNELS.zh, lang: "zh", paths: CHANNELS, updated: "2026-12-26", label: "按难度选频道", page: channelsZh },
   ...languageArticles,
-  { path: ABOUT.en, lang: "en", paths: ABOUT, updated: "2026-12-27", label: `About ${NAME}`, page: aboutEn },
-  { path: ABOUT.zh, lang: "zh", paths: ABOUT, updated: "2026-12-27", label: `关于 ${NAME}`, page: aboutZh },
-  { path: PRICING.en, lang: "en", paths: PRICING, updated: "2026-12-27", plain: true, label: "Pricing", page: pricingEn },
-  { path: PRICING.zh, lang: "zh", paths: PRICING, updated: "2026-12-27", plain: true, label: "价格", page: pricingZh },
-  { path: TERMS.en, lang: "en", paths: TERMS, updated: "2026-12-27", plain: true, label: "Terms", page: termsEn },
-  { path: TERMS.zh, lang: "zh", paths: TERMS, updated: "2026-12-27", plain: true, label: "服务条款", page: termsZh },
-  { path: PRIVACY.en, lang: "en", paths: PRIVACY, updated: "2026-12-27", plain: true, label: "Privacy", page: privacyEn },
-  { path: PRIVACY.zh, lang: "zh", paths: PRIVACY, updated: "2026-12-27", plain: true, label: "隐私政策", page: privacyZh },
-  { path: REFUNDS.en, lang: "en", paths: REFUNDS, updated: "2026-12-27", plain: true, label: "Refunds", page: refundsEn },
-  { path: REFUNDS.zh, lang: "zh", paths: REFUNDS, updated: "2026-12-27", plain: true, label: "退款政策", page: refundsZh },
+  { path: ABOUT.en, lang: "en", paths: ABOUT, updated: "2026-12-28", label: `About ${NAME}`, page: aboutEn },
+  { path: ABOUT.zh, lang: "zh", paths: ABOUT, updated: "2026-12-28", label: `关于 ${NAME}`, page: aboutZh },
+  { path: PRICING.en, lang: "en", paths: PRICING, updated: "2026-12-28", plain: true, label: "Pricing", page: pricingEn },
+  { path: PRICING.zh, lang: "zh", paths: PRICING, updated: "2026-12-28", plain: true, label: "价格", page: pricingZh },
+  { path: TERMS.en, lang: "en", paths: TERMS, updated: "2026-12-28", plain: true, label: "Terms", page: termsEn },
+  { path: TERMS.zh, lang: "zh", paths: TERMS, updated: "2026-12-28", plain: true, label: "服务条款", page: termsZh },
+  { path: PRIVACY.en, lang: "en", paths: PRIVACY, updated: "2026-12-28", plain: true, label: "Privacy", page: privacyEn },
+  { path: PRIVACY.zh, lang: "zh", paths: PRIVACY, updated: "2026-12-28", plain: true, label: "隐私政策", page: privacyZh },
+  { path: REFUNDS.en, lang: "en", paths: REFUNDS, updated: "2026-12-28", plain: true, label: "Refunds", page: refundsEn },
+  { path: REFUNDS.zh, lang: "zh", paths: REFUNDS, updated: "2026-12-28", plain: true, label: "退款政策", page: refundsZh },
 ];
 const PUBLISHED = "2026-12-24";
 const PLAIN_PUBLISHED = "2026-12-25";
@@ -498,7 +497,7 @@ ${
 }
 ${reading}`;
 
-function aboutEn({ catalog, now, usd }) {
+function aboutEn({ catalog, now, prices }) {
   const languages = joinNames("en", languagesOf(catalog).map(englishName));
   return {
     title: `What is ${NAME}? Features, prices and who it is for`,
@@ -544,8 +543,10 @@ ${languageSection(
 </ul>
 
 <h2>How much does it cost?</h2>
-${plansEn(now)}
-<p>You can browse every channel and video without signing in. Dictating needs a free account, with no card. Repeating a video you have already dictated doesn’t use up your allowance. ${usd ? "These prices are in Chinese yuan, paid once by Alipay. You can also pay in US dollars by card, once or by subscription. You can get" : "Prices are in Chinese yuan, paid by Alipay. You pay once, and can get"} a refund under the ${link(REFUNDS.en, "refund policy")}. ${link(PRICING.en, "Pricing")} has the details, and names the AI models we use.</p>
+${pricesEn(now, prices)}
+${plansEn()}
+${SHOW_ONE}
+<p>You can browse every channel and video without signing in. Dictating needs a free account, with no card. Repeating a video you have already dictated doesn’t use up your allowance. Membership is paid once or by subscription. You can get a refund under the ${link(REFUNDS.en, "refund policy")}. ${link(PRICING.en, "Pricing")} has the details, and names the AI models we use.</p>
 
 <h2>How is it different from other ways to practise?</h2>
 ${table(
@@ -565,7 +566,7 @@ ${table(
   };
 }
 
-function aboutZh({ catalog, now, usd }) {
+function aboutZh({ catalog, now, prices }) {
   const languages = joinNames("zh-CN", languagesOf(catalog).map(chineseName));
   return {
     title: `${NAME} 是什么：功能、价格和适合的人`,
@@ -611,8 +612,10 @@ ${languageSection(
 </ul>
 
 <h2>价格是多少？</h2>
-${plansZh(now)}
-<p>不登录就能浏览所有频道和视频，开始听写需要免费账号，不需要绑定银行卡。已经听写过的视频可以重复练，不再占用次数。${usd ? "上表是人民币价格，用支付宝一次性付款；也可以用银行卡付美元，一次性付款或按月、按年订阅。退款见" : "会员用支付宝支付，一次性付款，退款见"}${link(REFUNDS.zh, "退款政策")}。更多说明和使用的 AI 模型见${link(PRICING.zh, "价格")}页。</p>
+${pricesZh(now, prices)}
+${plansZh()}
+${SHOW_ONE}
+<p>不登录就能浏览所有频道和视频，开始听写需要免费账号，不需要绑定银行卡。已经听写过的视频可以重复练，不再占用次数。会员可以单次付款，也可以连续包月、包年。退款见${link(REFUNDS.zh, "退款政策")}。更多说明和使用的 AI 模型见${link(PRICING.zh, "价格")}页。</p>
 
 <h2>和其他方法比，有什么区别？</h2>
 ${table(
@@ -633,10 +636,10 @@ ${table(
 }
 
 /** The article at a path, as a page for renderHtml, or null. */
-export function articlePage(site, path, catalog, now, usd = USD_OPEN) {
+export function articlePage(site, path, catalog, now, prices = DEFAULT_PRICES) {
   const article = ARTICLES.find((candidate) => candidate.path === path);
   if (!article) return null;
-  const { title, description, heading, about, mainEntity, html } = article.page({ catalog, now, usd });
+  const { title, description, heading, about, mainEntity, html } = article.page({ catalog, now, prices });
   const organization = { "@type": "Organization", name: NAME, url: `${site}/` };
   return {
     standalone: true,
@@ -659,7 +662,7 @@ export function articlePage(site, path, catalog, now, usd = USD_OPEN) {
         datePublished: article.published || (article.plain ? PLAIN_PUBLISHED : PUBLISHED),
         dateModified: article.updated,
         ...(about
-          ? { mainEntity: about(site, now, description), publisher: organization }
+          ? { mainEntity: about(site, now, description, prices), publisher: organization }
           : article.plain
           ? { publisher: organization }
           : { author: organization, publisher: organization, image: `${site}/og-image.png` }),

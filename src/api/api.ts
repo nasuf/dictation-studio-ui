@@ -6,7 +6,8 @@ import type { DifferenceCause } from "@/utils/differenceCauses";
 import type { Funnel } from "@/components/admin/Visitors";
 import type { ListeningAnalytics } from "@/components/admin/ListeningEffect";
 import type { CoachProfile } from "@/utils/pack";
-import type { AdminAuditEvent, SemanticSession, WaffoProducts, WaffoSubscription } from "@/utils/type";
+import type { AdminAuditEvent, AdminPrice, AdminPrices, PaymentMethodState, PaymentOrder, PlansOnSale, SemanticSession, Subscription } from "@/utils/type";
+import type { PayMethod } from "@/utils/plans";
 import axios from "axios";
 import {
   DictationConfig,
@@ -299,21 +300,12 @@ export const api = {
       ...userInfo,
       supabase_access_token: supabaseAccessToken,
     }),
-  createStripeSession: (plan: string, duration: number, isRecurring: boolean) =>
-    axiosInstance.post("/payment/create-session", {
-      plan,
-      duration,
-      isRecurring,
-    }),
-  verifyPaymentSession: (sessionId: string) =>
-    axiosInstance.post(`/payment/verify-session/${sessionId}`),
   saveMissedWords: (words: string[], context?: NotebookContext) => {
     return axiosInstance.post("/user/missed-words", { words, context });
   },
   getMissedWords: () => axiosInstance.get("/user/missed-words"),
   deleteMissedWords: (words: string[]) =>
     axiosInstance.delete("/user/missed-words", { data: { words } }),
-  cancelSubscription: () => axiosInstance.post("/payment/cancel-subscription"),
   generateVerificationCode: (duration: string) => {
     return axiosInstance.post("/payment/generate-code", { duration });
   },
@@ -383,26 +375,21 @@ export const api = {
   getVideoRecommendations: (channelId: string, videoId: string, skill?: string) =>
     axiosInstance.get(`/service/recommendations/${channelId}/${videoId}`, { params: { skill } }),
 
-  // ZPAY payment APIs
-  createZPayOrder: (plan: string, duration: number, payType: string) =>
-    axiosInstance.post("/payment/zpay/create-order", {
-      plan,
-      duration,
-      payType,
-    }),
-  getZPayOrderStatus: (orderId: string) =>
-    axiosInstance.get(`/payment/zpay/order-status/${orderId}`),
-  getZPayUserOrders: () => axiosInstance.get("/payment/zpay/orders"),
-  getZPayProducts: () => axiosInstance.get("/payment/zpay/products"),
-
-  // Waffo payment APIs: USD on Waffo's checkout page. Off (enabled: false) until it is set up
-  getWaffoProducts: () => axiosInstance.get<WaffoProducts>("/payment/waffo/products"),
-  createWaffoOrder: (plan: string, duration: number, language: string) =>
-    axiosInstance.post("/payment/waffo/create-order", { plan, duration, language }),
-  getWaffoOrderStatus: (orderId: string) =>
-    axiosInstance.get(`/payment/waffo/order-status/${orderId}`),
-  cancelWaffoSubscription: (id: string) =>
-    axiosInstance.post<{ subscriptions: WaffoSubscription[] }>(`/payment/waffo/subscriptions/${encodeURIComponent(id)}/cancel`),
+  // Plans and orders. Paying happens on the page at paymentUrl
+  getPlans: () => axiosInstance.get<PlansOnSale>("/payment/plans"),
+  // price: what the user was shown. The server refuses (409, reason price_changed) if it isn't that any more
+  createOrder: (plan: string, duration: number, method: PayMethod, price: string, language: string) =>
+    axiosInstance.post<{ orderId: string; paymentUrl: string }>("/payment/orders", { plan, duration, method, price, language }),
+  getOrderStatus: (orderId: string) => axiosInstance.get<PaymentOrder>(`/payment/orders/${encodeURIComponent(orderId)}`),
+  getOrders: () => axiosInstance.get<{ orders: PaymentOrder[] }>("/payment/orders"),
+  cancelSubscription: (id: string) =>
+    axiosInstance.post<{ subscriptions: Subscription[] }>(`/payment/waffo/subscriptions/${encodeURIComponent(id)}/cancel`),
+  getAdminPrices: () => axiosInstance.get<AdminPrices>("/payment/admin/prices"),
+  setPrice: (change: Pick<AdminPrice, "list" | "plan" | "duration" | "price" | "offerPrice">) =>
+    axiosInstance.put<AdminPrices>("/payment/admin/prices", change),
+  getPaymentMethods: () => axiosInstance.get<{ methods: PaymentMethodState[] }>("/payment/admin/methods"),
+  switchPaymentMethod: (method: PayMethod, isOpen: boolean) =>
+    axiosInstance.put<{ methods: PaymentMethodState[] }>("/payment/admin/methods", { method, isOpen }),
 
   // Invite codes
   getInvite: () => axiosInstance.get("/payment/invite"),
@@ -495,7 +482,6 @@ export const api = {
     }
     return axiosInstance.post(`/user/feedback/admin`, formData);
   },
-  getZPayPaymentHistory: () => axiosInstance.get("/payment/zpay/history"),
   batchRestoreTranscripts: async (
     channelId: string,
     videos: Array<{ video_id: string }>

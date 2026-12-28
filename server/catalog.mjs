@@ -1,9 +1,12 @@
 // The public channels and videos, read from the same API the app uses for signed-out visitors.
-// Kept in memory and refreshed in the background, so new videos show up without a deploy.
+// Kept in memory and refreshed in the background, so new videos and prices show up without a deploy.
 import http from "node:http";
 import https from "node:https";
+import { checkedPrices } from "./pricing.mjs";
 
 const MAX_AGE_MS = 60 * 60 * 1000;
+// A price an admin changes should be on the pricing page soon
+export const PRICES_MAX_AGE_MS = 60 * 1000;
 const RETRY_AFTER_MS = 60 * 1000;
 const REQUEST_TIMEOUT_MS = 20 * 1000;
 const PARALLEL_REQUESTS = 3;
@@ -67,7 +70,10 @@ export async function loadCatalog(apiBase) {
   return { channels: channels.filter((channel) => channel.videos.length > 0) };
 }
 
-export function createCatalogStore(load, now = Date.now) {
+export const loadPrices = async (apiBase) => checkedPrices(await getJson(`${apiBase}/payment/prices`));
+
+/** Also keeps the prices, which are smaller and must be newer. */
+export function createCatalogStore(load, now = Date.now, { maxAge = MAX_AGE_MS, name = "public catalog" } = {}) {
   let catalog = null;
   let loadedAt = 0;
   let failedAt = -Infinity;
@@ -83,7 +89,7 @@ export function createCatalogStore(load, now = Date.now) {
       .catch((error) => {
         // Keep serving the previous one
         failedAt = now();
-        console.error("Could not load the public catalog:", error.message);
+        console.error(`Could not load the ${name}:`, error.message);
       })
       .then(() => {
         loading = null;
@@ -94,7 +100,7 @@ export function createCatalogStore(load, now = Date.now) {
   return {
     /** The catalog, or null if it has never loaded. Waits at most waitMs, and only for the first load. */
     async get(waitMs = 0) {
-      const stale = !catalog || now() - loadedAt > MAX_AGE_MS;
+      const stale = !catalog || now() - loadedAt > maxAge;
       if (stale && now() - failedAt > RETRY_AFTER_MS) refresh();
       if (!catalog && loading && waitMs > 0) {
         let timer;

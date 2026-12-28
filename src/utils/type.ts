@@ -1,5 +1,7 @@
 import type { AfterMistake } from "./afterMistake";
 import type { VideoTag } from "./const";
+import type { Currency, PayMethod, SalePlan } from "./plans";
+
 export interface UserInfo {
   username: string;
   email: string;
@@ -171,43 +173,6 @@ export interface Message {
   timestamp: number;
 }
 
-export interface PlanFeature {
-  feature: string;
-  included: boolean;
-  isCurrent?: boolean;
-}
-
-export interface PlanProps {
-  id: string;
-  title: string;
-  price: number;
-  duration: string;
-  features: PlanFeature[];
-  // Price before the invite code discount
-  regularPrice?: number;
-  // The invite code discount in price (e.g. "0.80"), if any
-  discount?: string;
-  // A limited-time offer: when it ends (ms), and the price after that
-  promoEndsAt?: number;
-  priceAfter?: number;
-  // What a yearly plan comes to per month
-  perMonth?: number | string;
-  // CNY by default
-  currency?: "CNY" | "USD";
-  // Renews by itself; with an invite discount, price is the first payment and regularPrice every later one
-  recurring?: boolean;
-  // Shown in place of the button when it can't be bought now
-  unavailable?: string;
-  // Sold to this user (from /payment/zpay/products), so it can always be bought or renewed
-  purchasable?: boolean;
-  isCurrent?: boolean;
-  toBeCanceled?: boolean;
-  currentPlan?: Plan;
-  onSelect: () => void;
-  onCancel: () => void;
-  onCancelSubscription: () => void;
-}
-
 export interface StructuredMissedWords {
   [key: string]: string[]; // language code as key, array of words as value
 }
@@ -255,24 +220,19 @@ export interface VideoErrorReport {
   resolvedAt?: number;
 }
 
-// ZPAY related types
-export interface ZPayOrderResponse {
-  orderId: string;
-  paymentUrl: string;
-  amount: string;
-  currency: string;
-}
-
-export interface ZPayOrderStatus {
+// An order, from GET /payment/orders
+export interface PaymentOrder {
   orderId: string;
   status: "pending" | "paid" | "failed" | "expired";
   tradeNo?: string;
   amount: string;
-  currency?: "CNY" | "USD";
+  currency: Currency;
+  payType: string;
   planName: string;
   duration: number;
-  createdAt: string;
-  paidAt?: string;
+  createdAt: number;
+  paidAt?: number;
+  // With GET /payment/orders/<id>, once it is paid
   userInfo?: UserInfo;
 }
 
@@ -348,32 +308,41 @@ export interface VideoInsights {
   outputLanguage?: "zh" | "en" | "ja" | "ko" | "es" | "fr" | "de";
 }
 
-// A plan the user can buy, from GET /payment/zpay/products
-export interface ZPayProduct {
-  plan: string; // Basic, Premium, or AI for the AI pack
-  duration: number;
-  price: string;
-  kind: "membership" | "ai_pack";
-  regularPrice?: string;
-  // A subscription (USD only)
-  recurring?: "monthly" | "yearly";
-  // A lifetime option, at its offer price until endsAt (ms) and at priceAfter from then on
-  lifetime?: boolean;
-  endsAt?: number;
-  priceAfter?: string;
-  // Set when an invite code discounts this product (e.g. "0.80"); regularPrice is then the undiscounted price
-  discount?: string;
-}
-
-// What the user can buy in USD, from GET /payment/waffo/products. Prices are before tax
-export interface WaffoProducts {
-  enabled: boolean;
+// The plans page, from GET /payment/plans
+export interface PlansOnSale {
+  plans: SalePlan[];
+  // A lifetime member, who is sold the AI pack; no plans once their AI is lifetime too
+  lifetime: boolean;
   // Test mode: no real payment, admins only
   test: boolean;
-  currency: "USD";
-  products: ZPayProduct[];
-  // The user's own, also when nothing is sold in USD
-  subscriptions: WaffoSubscription[];
+  subscriptions: Subscription[];
+}
+
+// A price as the admin page shows it. USD_RENEWING: a subscription's
+export interface AdminPrice {
+  list: "CNY" | "USD" | "USD_RENEWING";
+  plan: string;
+  duration: number;
+  price: string;
+  // Lifetime plans only: the price until the offer ends
+  offerPrice?: string;
+  defaultPrice: string;
+  defaultOfferPrice?: string;
+  updatedAt: number | null;
+  updatedBy: string | null;
+}
+
+export interface AdminPrices {
+  offerEndsAt: number;
+  prices: AdminPrice[];
+}
+
+// A way to pay, which an admin can close and open again
+export interface PaymentMethodState {
+  method: PayMethod;
+  isOpen: boolean;
+  updatedAt: number | null;
+  updatedBy: string | null;
 }
 
 export interface AdminAuditEvent {
@@ -390,7 +359,7 @@ export interface AdminAuditEvent {
   detail: Record<string, string | number | boolean>;
 }
 
-export interface WaffoSubscription {
+export interface Subscription {
   id: string;
   plan: string;
   duration: number;

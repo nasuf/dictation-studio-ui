@@ -2,29 +2,29 @@ import { useState } from "react";
 import { Modal, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
-import { PRODUCT_CARDS } from "@/utils/const";
-import type { WaffoSubscription } from "@/utils/type";
+import { PLAN_TITLES } from "@/utils/const";
+import type { Subscription } from "@/utils/type";
 import { formatTimestamp } from "@/utils/util";
 
 // Where buyers change their card or resume a cancelled subscription; they sign in with the email they paid with
 const BUYER_PORTAL = "https://pancake.waffo.ai/consumer/portal/login";
 
 interface Props {
-  subscriptions: WaffoSubscription[];
-  onChange: (subscriptions: WaffoSubscription[]) => void;
+  subscriptions: Subscription[];
+  onChange: (subscriptions: Subscription[]) => void;
 }
 
 /** The user's renewing payments in USD: when the next one is due, and a way to stop them. */
 export default function Subscriptions({ subscriptions, onChange }: Props) {
   const { t } = useTranslation();
-  const [cancelling, setCancelling] = useState<WaffoSubscription | null>(null);
+  const [cancelling, setCancelling] = useState<Subscription | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   if (!subscriptions.length) return null;
 
   const cancel = async () => {
     setIsSaving(true);
     try {
-      const response = await api.cancelWaffoSubscription(cancelling!.id);
+      const response = await api.cancelSubscription(cancelling!.id);
       onChange(response.data.subscriptions);
       message.success(t("subscriptionCanceledSuccessfully"));
       setCancelling(null);
@@ -37,9 +37,8 @@ export default function Subscriptions({ subscriptions, onChange }: Props) {
   };
 
   return (
-    <section aria-label={t("subscriptions")} className="max-w-3xl mx-auto mt-3 space-y-2">
+    <section aria-label={t("subscriptions")} className="max-w-5xl mx-auto mt-3 space-y-2">
       {subscriptions.map((subscription) => {
-        const card = PRODUCT_CARDS[`${subscription.plan}:${subscription.duration}`];
         const date = subscription.periodEnd ? formatTimestamp(subscription.periodEnd, "date") : "–";
         return (
           <div
@@ -48,7 +47,7 @@ export default function Subscriptions({ subscriptions, onChange }: Props) {
           >
             <div className="min-w-[200px] flex-1 text-sm">
               <p className="font-semibold text-slate-900 dark:text-white">
-                {t(card.title)} · ${subscription.price}/{t(card.duration)}
+                {t(PLAN_TITLES[`${subscription.plan}:${subscription.duration}`])} · ${subscription.price}/{t(subscription.duration === 30 ? "monthUnit" : "oneYear")}
               </p>
               <p className={subscription.status === "past_due"
                 ? "text-rose-700 dark:text-rose-300"

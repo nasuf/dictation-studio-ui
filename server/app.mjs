@@ -41,7 +41,7 @@ const FULL_LOAD_WAIT_MS = 20_000;
 
 const etagOf = (body) => `"${createHash("sha1").update(body).digest("hex")}"`;
 
-export function createApp({ dist, site, store }) {
+export function createApp({ dist, site, store, prices }) {
   const template = readFileSync(path.join(dist, "index.html"), "utf8");
   // dist doesn't change while the server runs, so each file is read and compressed once
   const files = new Map();
@@ -122,7 +122,9 @@ export function createApp({ dist, site, store }) {
     const isPublic = pagePath === "/" || pagePath.startsWith("/dictation") || isArticle(pagePath);
     const listsCatalog = isCatalogArticle(pagePath);
     const catalog = await store.get(listsCatalog ? FULL_LOAD_WAIT_MS : isPublic ? FIRST_LOAD_WAIT_MS : 0);
-    const page = findPage(site, pagePath, catalog);
+    // Without an answer the pages say the prices the site was built with (DEFAULT_PRICES)
+    const current = prices && isArticle(pagePath) ? await prices.get(FIRST_LOAD_WAIT_MS) : null;
+    const page = findPage(site, pagePath, catalog, Date.now(), current || undefined);
     // Without the catalog a channel or video may well be public, so don't tell anyone to drop it
     const index = Boolean(page) || (!catalog && needsCatalog(pagePath));
     // Still readable without the list, but not what a crawler should keep

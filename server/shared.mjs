@@ -1,9 +1,6 @@
 // What the pages in pages.mjs and articles.mjs are both built from
 export const NAME = "Dictation Studio";
 export const LEVELS = 5;
-// Whether everyone can pay in US dollars (WAFFO_OPEN in the backend). While only admins can, the pages don't
-// mention it. When it changes, so do the `updated` dates of these pages in articles.mjs
-export const USD_OPEN = true;
 export const LIST_PATH = "/dictation/video";
 // The articles that link to each other, by the language they are written in
 export const GUIDE = { en: "/guide/dictation", zh: "/zh/guide/dictation" };

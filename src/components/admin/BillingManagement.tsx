@@ -32,8 +32,11 @@ import {
 import { formatTimestamp } from "@/utils/util";
 import { discountParams } from "@/utils/invite";
 import { AuditTab, OrderTrace } from "./BillingAudit";
+import MethodsTab from "./BillingMethods";
+import PricesTab from "./BillingPrices";
 
-// Read-only billing pages: orders, members, invite codes, bindings and the referral audit trail.
+// Billing pages: orders, members, invite codes, bindings and the audit trail, all read-only; the prices, and the ways
+// to pay, which can be changed.
 // Clicking an email opens everything billing knows about that user.
 
 const PAGE_SIZE = 50;
@@ -157,6 +160,8 @@ const BillingManagement: React.FC = () => {
             { key: "members", label: t("billingTabMembers"), children: <MembersTab {...shared} /> },
             { key: "inviters", label: t("billingTabInviters"), children: <InvitersTab {...shared} /> },
             { key: "referrals", label: t("billingTabReferrals"), children: <ReferralsTab {...shared} /> },
+            { key: "prices", label: t("pricesTab"), children: <PricesTab reloadKey={reloadKey} /> },
+            { key: "methods", label: t("methodsTab"), children: <MethodsTab reloadKey={reloadKey} /> },
             { key: "audit", label: t("auditTab"), children: <AuditTab emailLink={emailLink} onTrace={setTraceId} reloadKey={reloadKey} /> },
           ]}
         />
@@ -231,7 +236,7 @@ const OrdersTab: React.FC<SharedProps> = ({ t, emailLink, orderLink, referralCel
       dataIndex: "status",
       render: (s) => <Tag color={ORDER_STATUS_COLORS[s]}>{t(`billingOrderStatus_${s}`)}</Tag>,
     },
-    { title: t("billingPayType"), dataIndex: "payType" },
+    { title: t("billingPayType"), dataIndex: "payType", render: (type) => t(`payType_${type}`) },
     { title: t("billingInviteDiscount"), dataIndex: "referral", render: referralCell },
     { title: t("billingCreatedAt"), dataIndex: "createdAt", render: time },
     { title: t("billingPaidAt"), dataIndex: "paidAt", render: time },

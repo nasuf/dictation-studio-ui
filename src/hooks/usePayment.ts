@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/api/api";
-import type { ZPayOrderStatus } from "@/utils/type";
+import type { PayMethod } from "@/utils/plans";
+import type { PaymentOrder } from "@/utils/type";
 
 const POLL_MS = 3000;
 // Then the page stops asking. A later payment is still granted, by the provider's message to the server
@@ -18,17 +19,19 @@ export type PaymentPhase =
   | "paid"
   | "failed"
   | "timeout"
+  | "repriced" // an admin has just changed the price: no order, the user has to see the new one
   | "error"; // no order could be created
 
 export interface PaymentRequest {
   plan: string;
   duration: number;
-  provider: "alipay" | "waffo";
+  method: PayMethod;
+  price: string;
   language: string;
 }
 
 /** One order, from opening the provider's page in a window of its own to the moment the server has granted it. */
-export function usePayment(onPaid: (status: ZPayOrderStatus) => void) {
+export function usePayment(onPaid: (status: PaymentOrder) => void) {
   const [phase, setPhase] = useState<PaymentPhase>("idle");
   const [order, setOrder] = useState<{ id: string; url: string } | null>(null);
   const paidRef = useRef(onPaid);
@@ -59,7 +62,7 @@ export function usePayment(onPaid: (status: ZPayOrderStatus) => void) {
     };
   }, [stop]);
 
-  const track = (orderId: string, getStatus: (id: string) => Promise<{ data: ZPayOrderStatus }>) => {
+  const track = (orderId: string) => {
     let stopped = false;
     let asking = false;
     let poll: ReturnType<typeof setTimeout>;
@@ -82,7 +85,7 @@ export function usePayment(onPaid: (status: ZPayOrderStatus) => void) {
       asking = true;
       clearTimeout(poll);
       try {
-        const { data } = await getStatus(orderId);
+        const { data } = await api.getOrderStatus(orderId);
         if (stopped) return;
         if (data.status === "paid") {
           end("paid");
@@ -124,24 +127,19 @@ export function usePayment(onPaid: (status: ZPayOrderStatus) => void) {
     poll = setTimeout(check, POLL_MS);
   };
 
-  const openWindow = (provider: PaymentRequest["provider"], url = "") => {
-    const size = provider === "waffo" ? "width=1100,height=800" : "width=800,height=600";
-    return window.open(url, "ds_payment", `${size},scrollbars=yes,resizable=yes`);
-  };
+  const openWindow = (url = "") =>
+    window.open(url, "ds_payment", "width=1100,height=800,scrollbars=yes,resizable=yes");
 
   /** Call it straight from a click: a window opened after waiting for the server would be blocked. */
-  const start = async ({ plan, duration, provider, language }: PaymentRequest) => {
+  const start = async ({ plan, duration, method, price, language }: PaymentRequest) => {
     stop();
     setOrder(null);
     setPhase("opening");
-    const popup = openWindow(provider);
+    const popup = openWindow();
     try {
-      const { data } =
-        provider === "waffo"
-          ? await api.createWaffoOrder(plan, duration, language)
-          : await api.createZPayOrder(plan, duration, provider);
+      const { data } = await api.createOrder(plan, duration, method, price, language);
       setOrder({ id: data.orderId, url: data.paymentUrl });
-      track(data.orderId, provider === "waffo" ? api.getWaffoOrderStatus : api.getZPayOrderStatus);
+      track(data.orderId);
       if (popup && !popup.closed) {
         // The payment page can't reach back into this one
         popup.opener = null;
@@ -151,14 +149,15 @@ export function usePayment(onPaid: (status: ZPayOrderStatus) => void) {
     } catch (error) {
       console.error("Error creating the order:", error);
       popup?.close();
-      setPhase("error");
+      const { reason } = (error as { response?: { data?: { reason?: string } } }).response?.data ?? {};
+      setPhase(reason === "price_changed" ? "repriced" : "error");
     }
   };
 
   /** Open the same order's page again. Call it straight from a click. */
-  const reopen = (provider: PaymentRequest["provider"]) => {
+  const reopen = () => {
     if (!order || !running.current) return;
-    const popup = openWindow(provider, order.url);
+    const popup = openWindow(order.url);
     if (popup) popup.opener = null;
     running.current.watch(popup);
   };

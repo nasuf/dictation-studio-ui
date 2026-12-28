@@ -8,11 +8,11 @@ import { gunzipSync } from "node:zlib";
 import { createApp } from "./app.mjs";
 import { articlePage, ARTICLES } from "./articles.mjs";
 import { findPage } from "./pages.mjs";
-import { BUY_PATH } from "./pricing.mjs";
+import { BUY_PATH, checkedPrices, DEFAULT_PRICES } from "./pricing.mjs";
 import { READING_LANGUAGES } from "./shared.mjs";
 import { AI_MODEL } from "../src/utils/const.ts";
 import { gradeAnswer } from "../src/utils/grading.ts";
-import { createCatalogStore, loadCatalog } from "./catalog.mjs";
+import { createCatalogStore, loadCatalog, loadPrices } from "./catalog.mjs";
 
 const SITE = "https://www.example.com";
 const TITLE = `Cats & "Dogs" </script><b>$&`;
@@ -155,7 +155,7 @@ test("the prices are open to everyone, name the AI models and match in both lang
   const inYuan = (graph) => graph[0].mainEntity.offers.filter((offer) => offer.priceCurrency === "CNY").map((offer) => offer.price);
   const [en, zh] = ["/pricing", "/zh/pricing"].map((address) => articlePage(SITE, address, null, lastOfferDay));
   for (const [{ body, jsonLd: graph }, prefix] of [[en, ""], [zh, "/zh"]]) {
-    for (const price of ["¥0", "¥239", "¥369", "¥499", "¥79", "¥169", "¥229"]) assert.ok(body.includes(price), price);
+    for (const price of ["¥39", "¥239", "¥369", "¥499", "¥19", "¥79", "¥169", "¥229"]) assert.ok(body.includes(price), price);
     for (const model of [AI_MODEL, "qwen3-asr-flash-realtime"]) {
       for (const text of [body, ...["/terms", "/privacy"].map((path) => articlePage(SITE, prefix + path, null, 0).body)]) {
         assert.ok(text.includes(`<code>${model}</code>`), model);
@@ -164,7 +164,7 @@ test("the prices are open to everyone, name the AI models and match in both lang
     assert.match(body, /<h2 id="ai-models">/);
     for (const path of ["/terms", "/privacy", "/refunds", "/about"]) assert.ok(body.includes(`href="${prefix}${path}"`), path);
     assert.ok(body.includes(`href="${BUY_PATH}"`));
-    assert.deepEqual(inYuan(graph), ["0", "239", "369"]);
+    assert.deepEqual(inYuan(graph), ["0", "39", "239", "369"]);
   }
   assert.equal(cells(en.body), cells(zh.body));
   const later = articlePage(SITE, "/pricing", null, lastOfferDay + 60_000);
@@ -172,25 +172,55 @@ test("the prices are open to everyone, name the AI models and match in both lang
   assert.equal(inYuan(later.jsonLd).at(-1), "499");
 });
 
-test("prices in US dollars, and that they renew, are told once everyone can pay them", () => {
+test("both currencies are in the page, one payment and subscriptions, and a script shows the reader's", () => {
   const lastOfferDay = Date.parse("2027-02-28T23:59:00+08:00");
-  const page = (address, usd, now = lastOfferDay) => articlePage(SITE, address, null, now, usd);
-  const cells = (body) => (body.match(/<t[hd][ >]/g) || []).length;
+  const page = (address, now = lastOfferDay) => articlePage(SITE, address, null, now);
   for (const prefix of ["", "/zh"]) {
-    for (const path of ["/pricing", "/terms", "/refunds", "/about"]) {
-      assert.doesNotMatch(page(prefix + path, false).body, /\$\d|US dollars|美元|undefined/, path);
-      assert.match(page(prefix + path, true).body, /US dollars|美元/, path);
-      assert.doesNotMatch(page(prefix + path, true).body, /undefined|\$\{/, path);
+    const { body, jsonLd: graph } = page(`${prefix}/pricing`);
+    for (const price of ["$4.99", "$32", "$6.99", "$45", "$59", "$79", "$2.49", "$10", "$3.99", "$15", "$29"]) assert.ok(body.includes(price), price);
+    const inDollars = graph[0].mainEntity.offers.filter((offer) => offer.priceCurrency === "USD").map((offer) => offer.price);
+    assert.deepEqual(inDollars, ["6.99", "45", "59"]);
+    assert.doesNotMatch(page(`${prefix}/pricing`, lastOfferDay + 60_000).body, /\$59|\$29/);
+    for (const [address, sections] of [["/pricing", 4], ["/about", 2]]) {
+      const { body: text } = page(prefix + address);
+      assert.equal(text.match(/<section data-currency="(CNY|USD)">/g).length, sections, address);
+      // It finds every section, so it has to come after them
+      assert.equal(text.match(/<script>/g).length, 1, address);
+      assert.ok(text.indexOf("<script>") > text.lastIndexOf("<section data-currency"), address);
     }
-    const { body, jsonLd: graph } = page(`${prefix}/pricing`, true);
-    for (const price of ["$5.99", "$39", "$59", "$79", "$2.99", "$13", "$29", "¥239"]) assert.ok(body.includes(price), price);
-    assert.deepEqual(graph[0].mainEntity.offers.filter((offer) => offer.priceCurrency === "USD").map((offer) => offer.price), ["5.99", "39", "59"]);
-    assert.doesNotMatch(page(`${prefix}/pricing`, true, lastOfferDay + 60_000).body, /\$59|\$29/);
+    for (const path of ["/pricing", "/about", "/terms", "/refunds", "/privacy"]) {
+      assert.doesNotMatch(page(prefix + path).body, /undefined|\$\{|ZPAY/, path);
+    }
   }
-  assert.equal(cells(page("/pricing", true).body), cells(page("/zh/pricing", true).body));
-  // Nothing may still say that no payment renews
-  assert.doesNotMatch(page("/terms", true).body, /They don’t renew by themselves/);
-  assert.doesNotMatch(page("/zh/refunds", true).body, /会员是一次性付款/);
+  // What the script takes for China is what the app does (src/utils/plans.ts)
+  const zones = (text) => text.match(/"Asia\/Shanghai"[^\]]*/)[0];
+  assert.equal(zones(page("/pricing").body), zones(readFileSync(new URL("../src/utils/plans.ts", import.meta.url), "utf8")));
+  assert.match(page("/terms").body, /subscriptions renew/);
+  assert.match(page("/zh/terms").body, /自动续费/);
+});
+
+test("the pages say the prices an admin has set, and never half an answer", async () => {
+  const now = Date.parse("2027-01-10T00:00:00+08:00");
+  const changed = structuredClone(DEFAULT_PRICES);
+  const set = (list, plan, duration, values) =>
+    Object.assign(changed.prices.find((p) => p.list === list && p.plan === plan && p.duration === duration), values);
+  set("CNY", "Premium", 30, { price: "45.00" });
+  set("USD_RENEWING", "Premium", 30, { price: "5.49" });
+  set("CNY", "Premium", 36500, { price: "599.00", offerPrice: "399.50" });
+  for (const path of ["/pricing", "/zh/pricing", "/about", "/zh/about"]) {
+    const { body } = articlePage(SITE, path, null, now, changed);
+    for (const price of ["¥45 ", "$5.49", "¥399.50", "¥599"]) assert.ok(body.includes(price), `${path} ${price}`);
+    assert.doesNotMatch(body, /¥39 |\$4\.99|¥369/, path);
+  }
+  const offers = articlePage(SITE, "/pricing", null, now, changed).jsonLd[0].mainEntity.offers;
+  assert.deepEqual(offers.slice(1, 4).map((offer) => offer.price), ["45", "239", "399.50"]);
+  assert.throws(() => checkedPrices({ ...changed, prices: changed.prices.slice(1) }), /No price/);
+  assert.throws(() => checkedPrices({ prices: changed.prices }), /offer/);
+
+  const api = http.createServer((request, response) => response.end(request.url === "/payment/prices" ? JSON.stringify(changed) : "{}"));
+  await new Promise((resolve) => api.listen(0, resolve));
+  assert.deepEqual(await loadPrices(`http://127.0.0.1:${api.address().port}`), JSON.parse(JSON.stringify(changed)));
+  api.close();
 });
 
 test("the articles take their numbers from the catalog, and the price from the date", () => {
@@ -213,7 +243,7 @@ test("the articles take their numbers from the catalog, and the price from the d
   assert.match(page("/zh/about").body, /3 个频道的 35 个视频，语言是英语和日语/);
 
   const lastOfferDay = Date.parse("2027-02-28T23:59:00+08:00");
-  const priceOf = (now) => page("/about", now).jsonLd[0].mainEntity.offers.at(-1).price;
+  const priceOf = (now) => page("/about", now).jsonLd[0].mainEntity.offers.filter((offer) => offer.priceCurrency === "CNY").at(-1).price;
   assert.match(page("/about", lastOfferDay).body, /¥369 until 28 February 2027, then ¥499/);
   assert.equal(priceOf(lastOfferDay), "369");
   const later = page("/about", lastOfferDay + 60_000);

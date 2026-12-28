@@ -14,7 +14,7 @@ export const REFUND_DAYS = 7;
 const SITE_NAME = "www.dictationstudio.com";
 const mail = link(`mailto:${SUPPORT_EMAIL}`, SUPPORT_EMAIL);
 
-export function termsEn({ usd }) {
+export function termsEn() {
   return {
     title: "Terms of Service",
     description: `The terms for using ${NAME}: accounts, memberships and payment, AI features, YouTube videos, acceptable use and how to contact us.`,
@@ -39,14 +39,12 @@ export function termsEn({ usd }) {
 <h2>Memberships and payment</h2>
 <ul>
 <li>The price, what is included and how long it lasts are shown before you pay.</li>
-${usd
-    ? `<li>What you buy in Chinese yuan, and anything lifetime, is paid once and doesn’t renew.</li>
-<li><strong>The monthly and yearly plans in US dollars are subscriptions.</strong> They renew by themselves, at the price shown when you bought them, every month or year until you cancel. An invite discount applies to the first payment only.</li>
+<li>A plan you pay once doesn’t renew. That is every lifetime plan, and a month or a year when you choose to pay once.</li>
+<li><strong>Monthly and yearly subscriptions renew.</strong> They are charged in US dollars, and renew by themselves, at the price shown when you bought them, every month or year until you cancel. An invite discount applies to the first payment only.</li>
 <li>You can cancel at any time on the page where you bought the subscription. You keep access until the end of the period you have paid for, and aren’t charged again.</li>
 <li>If a renewal fails, it is tried once more. If that fails too, the subscription ends.</li>
-<li>Payments in US dollars are handled by Waffo, which sells to you as our reseller. Its terms for buyers apply to the payment as well, and it may add tax.</li>`
-    : `<li>Memberships are paid once. They don’t renew by themselves, and we don’t charge you again.</li>`}
-<li>A yearly membership ${usd ? "paid once " : ""}lasts 365 days. A lifetime membership lasts for as long as we run ${NAME}, not for your own lifetime.</li>
+<li>Payments are handled by Waffo, which sells to you as our reseller. Its terms for buyers apply to the payment as well, and it may add tax.</li>
+<li>A yearly membership paid once lasts 365 days. A lifetime membership lasts for as long as we run ${NAME}, not for your own lifetime.</li>
 <li>Some AI features have an allowance for every 30 days, also with a membership. The allowances are shown with the prices.</li>
 <li>Prices can change. A change doesn’t affect a membership you have already paid for.</li>
 <li>Refunds are covered by the ${link(REFUNDS.en, "Refund Policy")}.</li>
@@ -100,7 +98,7 @@ ${usd
   };
 }
 
-export function termsZh({ usd }) {
+export function termsZh() {
   return {
     title: "服务条款",
     description: `使用 ${NAME} 的条款：账号、会员与付款、AI 功能、YouTube 视频、使用规范和联系方式。`,
@@ -125,14 +123,12 @@ export function termsZh({ usd }) {
 <h2>会员与付款</h2>
 <ul>
 <li>付款前会显示价格、包含的内容和有效期。</li>
-${usd
-    ? `<li>用人民币购买的方案，以及所有永久方案，都是一次性付款，不会自动续费。</li>
-<li><strong>用美元购买的按月和按年方案是订阅。</strong>它们会按你购买时显示的价格，每月或每年自动续费，直到你取消。邀请码折扣只用于首次付款。</li>
+<li>单次付款的方案不会自动续费，包括所有永久方案，以及选择单次付款的 30 天和 365 天方案。</li>
+<li><strong>连续包月和连续包年会自动续费。</strong>它们以美元扣款，按你购买时显示的价格，每月或每年自动续费，直到你取消。邀请码折扣只用于首次付款。</li>
 <li>你可以随时在购买页取消订阅。取消后仍可使用到已付款的周期结束，之后不再扣款。</li>
 <li>续费扣款失败时会再试一次，仍失败则订阅结束。</li>
-<li>美元付款由 Waffo 处理，它作为我们的经销商向你销售。付款同时适用 Waffo 的买家条款，也可能加收税费。</li>`
-    : `<li>会员是一次性付款，不会自动续费，我们也不会再次扣款。</li>`}
-<li>${usd ? "一次性付款的" : ""}年度会员有效期为 365 天。永久会员在 ${NAME} 运营期间一直有效，不是指你的终身。</li>
+<li>付款由 Waffo 处理，它作为我们的经销商向你销售。付款同时适用 Waffo 的买家条款，也可能加收税费。</li>
+<li>单次付款的年度会员有效期为 365 天。永久会员在 ${NAME} 运营期间一直有效，不是指你的终身。</li>
 <li>部分 AI 功能每 30 天有使用额度，会员也一样。额度和价格列在一起。</li>
 <li>价格可能调整，但不影响你已经付款的会员。</li>
 <li>退款按${link(REFUNDS.zh, "退款政策")}处理。</li>
@@ -221,9 +217,8 @@ export function privacyEn() {
 <li><strong>Google:</strong> if you choose to sign in with Google.</li>
 <li><strong>YouTube:</strong> plays the videos. YouTube receives your IP address and may use cookies, under the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
 <li><strong>DeepSeek:</strong> creates AI feedback from the practice text, your answers and your practice results, with the model <code>deepseek-flash</code>. We don’t add your name or email address.</li>
-<li><strong>Waffo:</strong> checks the text you write for AI features before it goes to DeepSeek, and the AI text that comes back, for unsafe content, without keeping them. It also handles payments in US dollars, where we offer them.</li>
+<li><strong>Waffo:</strong> checks the text you write for AI features before it goes to DeepSeek, and the AI text that comes back, for unsafe content, without keeping them. It also handles your payment, as our reseller, with the payment method you choose, such as Alipay, WeChat Pay or a card.</li>
 <li><strong>Alibaba Cloud:</strong> turns your speech into text when you use the microphone, with the model <code>qwen3-asr-flash-realtime</code>.</li>
-<li><strong>ZPAY, and Alipay or WeChat Pay:</strong> process your payment.</li>
 </ul>
 <p>We may also share data when the law requires it. These services work in different countries, including mainland China and the United States, so your data may be processed outside your own country.</p>
 
@@ -282,9 +277,8 @@ export function privacyZh() {
 <li><strong>Google：</strong>在你选择用 Google 登录时。</li>
 <li><strong>YouTube：</strong>播放视频。YouTube 会收到你的 IP 地址，并可能使用 Cookie，适用 <a href="https://policies.google.com/privacy">Google 隐私政策</a>。</li>
 <li><strong>DeepSeek：</strong>用 <code>deepseek-flash</code> 模型，根据练习文本、你的答案和练习结果生成 AI 反馈。我们不会附上你的名字或邮箱。</li>
-<li><strong>Waffo：</strong>检查你为 AI 功能写的文字（在发给 DeepSeek 之前）和 AI 返回的文字中有没有不安全的内容，不会保留这些文字。在提供美元付款的地方，也由它处理付款。</li>
+<li><strong>Waffo：</strong>检查你为 AI 功能写的文字（在发给 DeepSeek 之前）和 AI 返回的文字中有没有不安全的内容，不会保留这些文字。它也作为我们的经销商处理你的付款，以及你选择的付款方式，例如支付宝、微信支付或银行卡。</li>
 <li><strong>阿里云：</strong>在你使用麦克风时，用 <code>qwen3-asr-flash-realtime</code> 模型把语音转成文字。</li>
-<li><strong>ZPAY，以及支付宝或微信支付：</strong>处理你的付款。</li>
 </ul>
 <p>法律要求时，我们也可能提供数据。这些服务位于不同国家和地区，包括中国大陆和美国，所以你的数据可能会在你所在的国家或地区以外处理。</p>
 
@@ -308,7 +302,7 @@ export function privacyZh() {
   };
 }
 
-export function refundsEn({ usd }) {
+export function refundsEn() {
   return {
     title: "Refund Policy",
     description: `You can get a full refund for a ${NAME} purchase within ${REFUND_DAYS} days of paying. How to ask, what happens next, and what applies later.`,
@@ -340,17 +334,15 @@ export function refundsEn({ usd }) {
 </ul>
 
 <h2>Cancelling</h2>
-${usd
-    ? `<p>A subscription in US dollars renews until you cancel it. You can do that at any time on the page where you bought it, and keep access until the end of the period you have paid for. Each renewal is a payment of its own, so you can also get it back within ${REFUND_DAYS} days. When we refund a subscription, we cancel it as well.</p>
-<p>Everything else is paid once and doesn’t renew, so there is nothing to cancel.</p>`
-    : `<p>Memberships are paid once and don’t renew, so there is nothing to cancel. A yearly membership simply ends.</p>`}
+<p>A subscription renews until you cancel it. You can do that at any time on the page where you bought it, and keep access until the end of the period you have paid for. Each renewal is a payment of its own, so you can also get it back within ${REFUND_DAYS} days. When we refund a subscription, we cancel it as well.</p>
+<p>Everything else is paid once and doesn’t renew, so there is nothing to cancel.</p>
 
 <h2>Your legal rights</h2>
 <p>This policy comes on top of the rights that consumer law gives you, and doesn’t limit them. See also the ${link(TERMS.en, "Terms of Service")}.</p>`,
   };
 }
 
-export function refundsZh({ usd }) {
+export function refundsZh() {
   return {
     title: "退款政策",
     description: `在 ${NAME} 购买后 ${REFUND_DAYS} 天内可以全额退款。这里说明怎么申请、之后怎么处理，以及超过期限的情况。`,
@@ -382,10 +374,8 @@ export function refundsZh({ usd }) {
 </ul>
 
 <h2>取消会员</h2>
-${usd
-    ? `<p>美元订阅会自动续费，直到你取消。你可以随时在购买页取消，并继续使用到已付款的周期结束。每次续费都是一笔单独的付款，同样可以在 ${REFUND_DAYS} 天内全额退款。我们为订阅退款时，也会一并取消它。</p>
-<p>其他方案都是一次性付款，不会自动续费，所以不需要取消。</p>`
-    : `<p>会员是一次性付款，不会自动续费，所以不需要取消。年度会员到期后会自动结束。</p>`}
+<p>连续包月和连续包年会自动续费，直到你取消。你可以随时在购买页取消，并继续使用到已付款的周期结束。每次续费都是一笔单独的付款，同样可以在 ${REFUND_DAYS} 天内全额退款。我们为订阅退款时，也会一并取消它。</p>
+<p>其他方案都是一次性付款，不会自动续费，所以不需要取消。</p>
 
 <h2>你的法定权利</h2>
 <p>本政策是在消费者保护法给你的权利之外提供的，不会限制这些权利。另见${link(TERMS.zh, "服务条款")}。</p>`,

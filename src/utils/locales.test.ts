@@ -8,13 +8,14 @@ import de from "./locales/de.ts";
 import es from "./locales/es.ts";
 import fr from "./locales/fr.ts";
 import { packI18n } from "./packI18n.ts";
+import { plansI18n } from "./plansI18n.ts";
 import { reportI18n } from "./reportI18n.ts";
 
 // i18n.ts starts the library when imported, so take the English texts from its source
 const source = readFileSync(new URL("./i18n.ts", import.meta.url), "utf8");
 const start = source.indexOf("const enTranslations = {") + "const enTranslations = ".length;
 const own = new Function(`return ${source.slice(start, source.indexOf("\n};", start) + 2)}`)() as Record<string, string>;
-const english: Record<string, string> = { ...own, ...coachI18n.en, ...diagnosisI18n.en, ...packI18n.en, ...guideI18n.en, ...reportI18n.en };
+const english: Record<string, string> = { ...own, ...coachI18n.en, ...diagnosisI18n.en, ...packI18n.en, ...plansI18n.en, ...guideI18n.en, ...reportI18n.en };
 
 const parts = (text: string) => (text.match(/\{\{[^}]*\}\}|<\/?\w[^>]*>/g) ?? []).sort();
 

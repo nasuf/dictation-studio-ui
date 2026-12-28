@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
   ArrowLeftIcon,
@@ -10,57 +10,47 @@ import {
   LockClosedIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
-import { AlipayOutlined } from "@ant-design/icons";
-import type { PaymentPhase } from "@/hooks/usePayment";
-import { SUPPORT_EMAIL } from "@/utils/const";
+import { AlipayOutlined, WechatOutlined } from "@ant-design/icons";
+import { usePayment, type PaymentPhase } from "@/hooks/usePayment";
+import { PLAN_TITLES, SUPPORT_EMAIL } from "@/utils/const";
 import { discountParams } from "@/utils/invite";
+import { aboutInYuan, money, nextPayment, offered, renewingSaving, type Currency, type PayMethod, type PayOption, type SalePlan } from "@/utils/plans";
 import { sitePage } from "@/utils/sitePages";
-
-export interface CheckoutPlan {
-  title: string;
-  symbol: string;
-  // Today's payment
-  price: number;
-  // Before the invite discount
-  regularPrice?: number;
-  discount?: string;
-  // Unset for lifetime
-  days?: number;
-  // What a subscription costs from the second payment on
-  renewal?: { price: number; period: "monthly" | "yearly" };
-}
+import type { PaymentOrder } from "@/utils/type";
 
 interface Props {
-  plan: CheckoutPlan;
-  provider: "alipay" | "waffo";
+  // As it was chosen: once it is paid, the plans on offer change
+  plan: SalePlan;
+  currency: Currency;
+  // Why it can't be subscribed to now: there is a subscription already
+  subscribed?: string;
   test?: boolean;
-  phase: PaymentPhase;
-  orderId?: string;
   // Once paid: when it renews or ends, already formatted
-  activeUntil?: string;
-  onPay: () => void;
-  onReopen: () => void;
-  onCheck: () => void;
+  activeUntil: (option: PayOption) => string | undefined;
+  onPaid: (order: PaymentOrder) => void;
   onBack: () => void;
+  // The price has changed since the plans were loaded
+  onRepriced: () => void;
   onStart: () => void;
-  onDone: () => void;
 }
 
 const PRIMARY =
-  "inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-500 to-green-600 px-5 py-3.5 font-semibold text-white shadow-md transition hover:from-green-600 hover:to-green-700 hover:shadow-lg disabled:cursor-wait disabled:opacity-70 dark:from-orange-500 dark:to-orange-600 dark:hover:from-orange-600 dark:hover:to-orange-700";
+  "inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3.5 font-semibold text-white shadow-sm transition hover:bg-green-700 disabled:cursor-wait disabled:opacity-70 dark:bg-orange-600 dark:hover:bg-orange-700";
 const SECONDARY =
   "inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-300 px-5 py-3 font-medium text-gray-700 transition hover:border-gray-400 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700/60";
 const LINK = "text-indigo-700 underline underline-offset-2 dark:text-indigo-300";
 
-// The day a subscription bought today is charged next: the same day of the month, or the month's last
-const nextPayment = (period: "monthly" | "yearly", language: string) => {
-  const now = new Date();
-  const months = period === "monthly" ? 1 : 12;
-  const next = new Date(now.getFullYear(), now.getMonth() + months, 1);
-  const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
-  next.setDate(Math.min(now.getDate(), lastDay));
-  const locale = language === "zhTraditional" ? "zh-TW" : language;
-  return next.toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" });
+const METHOD_ICONS: Record<PayMethod, ReactNode> = {
+  alipay: <AlipayOutlined aria-hidden="true" className="text-2xl text-[#1677ff]" />,
+  wechat: <WechatOutlined aria-hidden="true" className="text-2xl text-[#07c160]" />,
+  card: <CreditCardIcon aria-hidden="true" className="h-6 w-6 text-indigo-600 dark:text-indigo-300" />,
+  subscription: <CreditCardIcon aria-hidden="true" className="h-6 w-6 text-indigo-600 dark:text-indigo-300" />,
+};
+const METHOD_NAMES: Record<PayMethod, string> = {
+  alipay: "alipay",
+  wechat: "wechatPay",
+  card: "payMethodsOnce",
+  subscription: "payMethodsRenewing",
 };
 
 const Row = ({ label, children, strong }: { label: ReactNode; children: ReactNode; strong?: boolean }) => (
@@ -70,63 +60,206 @@ const Row = ({ label, children, strong }: { label: ReactNode; children: ReactNod
   </div>
 );
 
-/** The order as it will be charged, and then how far its payment has got. */
-export default function Checkout(props: Props) {
-  const { plan, provider, test, phase, onBack } = props;
+/** One of a few, as a radio button that looks like a card. */
+const Choice = ({ name, checked, disabled, onChoose, icon, title, badge, hint, price, about }: {
+  name: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChoose: () => void;
+  icon?: ReactNode;
+  title: string;
+  badge?: string;
+  hint?: string;
+  price: string;
+  // The price in the user's own currency
+  about?: string;
+}) => (
+  <label
+    className={`flex items-center gap-3 rounded-xl border px-4 py-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500 ${
+      checked
+        ? "border-green-500 bg-green-50/70 ring-1 ring-green-500 dark:border-orange-500 dark:bg-gray-700/60 dark:ring-orange-500"
+        : "border-gray-200 dark:border-gray-600"
+    } ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:border-gray-400"}`}
+  >
+    <input type="radio" name={name} checked={checked} disabled={disabled} onChange={onChoose} className="h-4 w-4 shrink-0 accent-green-600 dark:accent-orange-500" />
+    {icon}
+    <span className="min-w-0 flex-1">
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-slate-900 dark:text-white">
+        {title}
+        {badge && (
+          <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs leading-none text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100">{badge}</span>
+        )}
+      </span>
+      {hint && <span className="block text-sm text-slate-600 dark:text-slate-300">{hint}</span>}
+    </span>
+    <span className="shrink-0 text-right font-semibold tabular-nums text-slate-900 dark:text-white">
+      {price}
+      {about && <span className="block text-sm font-normal text-slate-600 dark:text-slate-300">{about}</span>}
+    </span>
+  </label>
+);
+
+/** How to pay the chosen plan: renewing or once, with what, and then how far the payment has got. */
+export default function Checkout({ plan, currency, subscribed, test, activeUntil, onPaid, onBack, onRepriced, onStart }: Props) {
   const { t, i18n } = useTranslation();
-  const money = (amount: number) => `${plan.symbol}${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
-  const { renewal } = plan;
+  const payment = usePayment(onPaid);
+  const options = offered(plan.options, currency);
+  const renewing = options.filter((option) => option.recurring);
+  const once = options.filter((option) => !option.recurring);
+  const [method, setMethod] = useState<PayMethod>(() => {
+    // In China a year or a month is usually paid once; elsewhere subscribing is, and costs less
+    const first = currency === "USD" ? [...renewing, ...once] : [...once, ...renewing];
+    return (first.find((option) => !(option.recurring && subscribed)) ?? first[0]).method;
+  });
+  const option = options.find((o) => o.method === method)!;
+  const chosen = option.recurring ? renewing : once;
+  const show = (amount: string | number) => money(amount, option.currency);
+  const monthly = plan.duration === 30;
+  const title = t(PLAN_TITLES[`${plan.plan}:${plan.duration}`]);
+  const { phase } = payment;
+  const pay = () => payment.start({ plan: plan.plan, duration: plan.duration, method, price: option.price, language: i18n.language });
+  const locale = i18n.language === "zhTraditional" ? "zh-TW" : i18n.language;
+  const canPay = !(option.recurring && subscribed);
 
   const promises = [
     { icon: ShieldCheckIcon, text: t("payRefund") },
-    renewal && { icon: ArrowPathIcon, text: t("payCancelAnytime") },
-    { icon: LockClosedIcon, text: t(provider === "waffo" ? "paySecureWaffo" : "paySecureAlipay") },
+    option.recurring && { icon: ArrowPathIcon, text: t("payCancelAnytime") },
+    { icon: LockClosedIcon, text: t("paySecure") },
   ].filter((promise) => !!promise);
 
   return (
-    <div className="mx-auto mt-4 max-w-4xl">
+    <div className="mx-auto max-w-5xl">
       {(phase === "idle" || phase === "error" || phase === "failed") && (
         <button type="button" onClick={onBack} className="mb-3 inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">
           <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" />
           {t("payBack")}
         </button>
       )}
-      <div className="grid overflow-hidden rounded-2xl bg-white shadow-lg dark:bg-gray-800 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <section aria-label={t("paySummary")} className="bg-slate-50 p-6 dark:bg-gray-900/40 sm:p-8">
+      <div className="grid overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+        <section className="flex min-h-[420px] flex-col p-6 sm:p-8">
+          {phase === "idle" || phase === "opening" ? (
+            <fieldset disabled={phase === "opening"} className="space-y-6">
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">{title}</h3>
+              {renewing.length > 0 && once.length > 0 && (
+                <div role="radiogroup" aria-label={t("payHow")} className="space-y-2.5">
+                  <h4 className="text-sm font-medium text-slate-600 dark:text-slate-300">{t("payHow")}</h4>
+                  {(currency === "USD" ? [renewing, once] : [once, renewing]).map((group) => {
+                    const [first] = group;
+                    const blocked = Boolean(first.recurring && subscribed);
+                    const saving = first.recurring ? renewingSaving(first, once[0]) : 0;
+                    return (
+                      <Choice
+                        key={first.method}
+                        name="pay-how"
+                        checked={group === chosen}
+                        disabled={blocked}
+                        onChoose={() => setMethod(first.method)}
+                        title={t(first.recurring ? (monthly ? "payRenewMonthly" : "payRenewYearly") : "payOneTime")}
+                        badge={saving > 0 ? t("payRenewSaving", { percent: saving }) : undefined}
+                        about={currency === "CNY" && first.currency === "USD" ? t("payAbout", { price: money(aboutInYuan(first.price), "CNY") }) : undefined}
+                        hint={blocked ? subscribed : first.recurring ? t("payRenewHint") : t("payOneTimeHint", { days: plan.duration })}
+                        price={money(first.price, first.currency) + (first.recurring ? ` / ${t(monthly ? "monthUnit" : "oneYear")}` : "")}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+              <div role="radiogroup" aria-label={t("payWith")} className="space-y-2.5">
+                <h4 className="text-sm font-medium text-slate-600 dark:text-slate-300">{t("payWith")}</h4>
+                {chosen.map((o) => (
+                  <Choice
+                    key={o.method}
+                    name="pay-with"
+                    checked={o.method === method}
+                    onChoose={() => setMethod(o.method)}
+                    icon={METHOD_ICONS[o.method]}
+                    title={t(METHOD_NAMES[o.method])}
+                    hint={o.currency !== currency ? t(o.currency === "USD" ? "payChargedInUsd" : "payChargedInCny") : undefined}
+                    price={money(o.price, o.currency)}
+                  />
+                ))}
+              </div>
+              <div className="space-y-3">
+                {canPay ? (
+                  <button type="button" onClick={pay} className={PRIMARY}>
+                    {phase === "opening" ? (
+                      <>
+                        <ArrowPathIcon aria-hidden="true" className="h-5 w-5 animate-spin" />
+                        {t("payOpening")}
+                      </>
+                    ) : (
+                      <>
+                        <LockClosedIcon aria-hidden="true" className="h-5 w-5" />
+                        {t("payButton", { price: show(option.price) })}
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <p className="rounded-xl bg-gray-100 px-4 py-3 text-center text-sm text-slate-700 dark:bg-gray-700/60 dark:text-slate-200">{subscribed}</p>
+                )}
+                {test && <p className="text-center text-sm font-medium text-amber-700 dark:text-amber-300">{t("paymentTestMode")}</p>}
+                <p className="text-center text-xs leading-5 text-slate-500 dark:text-slate-400">
+                  <Trans
+                    i18nKey="payAgree"
+                    components={{
+                      terms: <a className={LINK} target="_blank" rel="noreferrer" href={sitePage("/terms", i18n.language)} />,
+                      refunds: <a className={LINK} target="_blank" rel="noreferrer" href={sitePage("/refunds", i18n.language)} />,
+                    }}
+                  />
+                </p>
+              </div>
+            </fieldset>
+          ) : (
+            <PaymentProgress
+              title={title}
+              phase={phase}
+              orderId={payment.orderId}
+              activeUntil={activeUntil(option)}
+              onPay={pay}
+              onReopen={payment.reopen}
+              onCheck={payment.checkNow}
+              onBack={payment.reset}
+              onStart={onStart}
+              onDone={onBack}
+              onRepriced={onRepriced}
+            />
+          )}
+        </section>
+        <section aria-label={t("paySummary")} className="border-t border-gray-200 bg-slate-50 p-6 dark:border-gray-700 dark:bg-gray-900/40 sm:p-8 md:border-l md:border-t-0">
           <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400">{t("paySummary")}</h3>
-          <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{plan.title}</p>
+          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{title}</p>
           <dl className="mt-5 space-y-2.5">
             <Row label={t("payValidFor")}>
-              {renewal
-                ? t(renewal.period === "monthly" ? "payEveryMonth" : "payEveryYear")
-                : plan.days
-                ? t("payDays", { days: plan.days })
-                : t("permanentValid")}
+              {option.recurring
+                ? t(monthly ? "payEveryMonth" : "payEveryYear")
+                : plan.lifetime
+                ? t("permanentValid")
+                : t("payDays", { days: plan.duration })}
             </Row>
-            <Row label={t("payPrice")}>{money(plan.regularPrice ?? plan.price)}</Row>
-            {plan.discount && plan.regularPrice !== undefined && (
-              <Row label={t("payInviteDiscount", discountParams(plan.discount))}>
-                <span className="text-emerald-700 dark:text-emerald-400">−{money(plan.regularPrice - plan.price)}</span>
+            <Row label={t("payPrice")}>{show(option.regularPrice ?? option.price)}</Row>
+            {option.discount && option.regularPrice && (
+              <Row label={t("payInviteDiscount", discountParams(option.discount))}>
+                <span className="text-emerald-700 dark:text-emerald-400">−{show(Number(option.regularPrice) - Number(option.price))}</span>
               </Row>
             )}
             <div className="border-t border-slate-200 pt-3 dark:border-gray-700">
               <Row label={t("payDueToday")} strong>
-                <span className="text-2xl">{money(plan.price)}</span>
+                <span className="text-2xl">{show(option.price)}</span>
               </Row>
-              {provider === "waffo" && (
+              {option.currency === "USD" && (
                 <p className="mt-1 text-right text-xs text-slate-500 dark:text-slate-400">{t("taxMayApply")}</p>
               )}
             </div>
           </dl>
-          <p className="mt-4 rounded-lg bg-white px-3.5 py-2.5 text-sm leading-6 text-slate-700 ring-1 ring-slate-200 dark:bg-gray-800 dark:text-slate-200 dark:ring-gray-700">
-            {renewal
-              ? t(renewal.period === "monthly" ? "payThenMonthly" : "payThenYearly", {
-                  price: money(renewal.price),
-                  date: nextPayment(renewal.period, i18n.language),
+          <p className="mt-4 text-sm leading-6 text-slate-700 dark:text-slate-200">
+            {option.recurring
+              ? t(monthly ? "payThenMonthly" : "payThenYearly", {
+                  price: show(option.regularPrice ?? option.price),
+                  date: nextPayment(option.recurring).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" }),
                 })
               : t("payOnce")}
           </p>
-          <ul className="mt-5 space-y-2.5 text-sm leading-5 text-slate-600 dark:text-slate-300">
+          <ul className="mt-5 space-y-2.5 border-t border-slate-200 pt-5 text-sm leading-5 text-slate-600 dark:border-gray-700 dark:text-slate-300">
             {promises.map(({ icon: Icon, text }) => (
               <li key={text} className="flex gap-2.5">
                 <Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -135,55 +268,23 @@ export default function Checkout(props: Props) {
             ))}
           </ul>
         </section>
-        <section className="flex min-h-[420px] flex-col p-6 sm:p-8">
-          {phase === "idle" || phase === "opening" ? (
-            <div className="my-auto space-y-5">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white">{t("payTitle")}</h3>
-              <div className="flex items-center gap-3.5 rounded-xl border-2 border-green-500 bg-green-50/70 p-4 dark:border-orange-500 dark:bg-gray-700/60">
-                {provider === "waffo" ? (
-                  <CreditCardIcon aria-hidden="true" className="h-7 w-7 shrink-0 text-indigo-600 dark:text-indigo-300" />
-                ) : (
-                  <AlipayOutlined aria-hidden="true" className="text-[28px] text-[#1677ff]" />
-                )}
-                <div>
-                  <p className="font-semibold text-slate-900 dark:text-white">
-                    {t(provider === "waffo" ? (renewal ? "payMethodsRenewing" : "payMethodsOnce") : "alipay")}
-                  </p>
-                  <p className="text-sm text-slate-600 dark:text-slate-300">
-                    {test ? t("paymentTestMode") : t(provider === "waffo" ? "payWaffoHint" : "payAlipayHint")}
-                  </p>
-                </div>
-              </div>
-              <button type="button" onClick={props.onPay} disabled={phase === "opening"} className={PRIMARY}>
-                {phase === "opening" ? (
-                  <>
-                    <ArrowPathIcon aria-hidden="true" className="h-5 w-5 animate-spin" />
-                    {t("payOpening")}
-                  </>
-                ) : (
-                  <>
-                    <LockClosedIcon aria-hidden="true" className="h-5 w-5" />
-                    {t("payButton", { price: money(plan.price) })}
-                  </>
-                )}
-              </button>
-              <p className="text-center text-xs leading-5 text-slate-500 dark:text-slate-400">
-                <Trans
-                  i18nKey="payAgree"
-                  components={{
-                    terms: <a className={LINK} target="_blank" rel="noreferrer" href={sitePage("/terms", i18n.language)} />,
-                    refunds: <a className={LINK} target="_blank" rel="noreferrer" href={sitePage("/refunds", i18n.language)} />,
-                  }}
-                />
-              </p>
-            </div>
-          ) : (
-            <PaymentProgress {...props} phase={phase} />
-          )}
-        </section>
       </div>
     </div>
   );
+}
+
+interface ProgressProps {
+  title: string;
+  phase: keyof typeof PROGRESS & PaymentPhase;
+  orderId?: string;
+  activeUntil?: string;
+  onPay: () => void;
+  onReopen: () => void;
+  onCheck: () => void;
+  onBack: () => void;
+  onStart: () => void;
+  onDone: () => void;
+  onRepriced: () => void;
 }
 
 // What each phase says, and what can be done in it. `step` is the one under way: pay, confirm, start
@@ -195,6 +296,7 @@ const PROGRESS = {
   timeout: { step: 1, icon: ClockIcon, tone: "warn", title: "payTimeoutTitle", text: "payTimeoutText" },
   failed: { step: 0, icon: ExclamationTriangleIcon, tone: "bad", title: "payFailedTitle", text: "payFailedText" },
   error: { step: 0, icon: ExclamationTriangleIcon, tone: "bad", title: "payErrorTitle", text: "payErrorText" },
+  repriced: { step: 0, icon: ExclamationTriangleIcon, tone: "warn", title: "payRepricedTitle", text: "payRepricedText" },
   paid: { step: 3, icon: CheckIcon, tone: "good", title: "payPaidTitle", text: "payPaidText" },
 } as const;
 const TONES = {
@@ -204,7 +306,7 @@ const TONES = {
   good: "bg-emerald-500 text-white",
 };
 
-function PaymentProgress({ plan, phase, orderId, activeUntil, onPay, onReopen, onCheck, onBack, onStart, onDone }: Props & { phase: keyof typeof PROGRESS }) {
+function PaymentProgress({ title: planTitle, phase, orderId, activeUntil, onPay, onReopen, onCheck, onBack, onStart, onDone, onRepriced }: ProgressProps) {
   const { t } = useTranslation();
   const { step, icon: Icon, tone, title, text } = PROGRESS[phase];
   const steps = [t("payStepPay"), t("payStepConfirm"), t("payStepActive")];
@@ -240,7 +342,7 @@ function PaymentProgress({ plan, phase, orderId, activeUntil, onPay, onReopen, o
         </span>
         <h3 className="mt-5 text-xl font-bold text-slate-900 dark:text-white">{t(title)}</h3>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-600 dark:text-slate-300">
-          {t(text, { email: SUPPORT_EMAIL, plan: plan.title })}
+          {t(text, { email: SUPPORT_EMAIL, plan: planTitle })}
           {phase === "paid" && activeUntil && ` ${activeUntil}`}
         </p>
         {orderId && <p className="mt-3 select-all text-xs text-slate-500 dark:text-slate-400">{t("orderId")}: {orderId}</p>}
@@ -252,10 +354,12 @@ function PaymentProgress({ plan, phase, orderId, activeUntil, onPay, onReopen, o
             <button type="button" onClick={onStart} className={PRIMARY}>{t("payStart")}</button>
             <button type="button" onClick={onDone} className={SECONDARY}>{t("payViewPlans")}</button>
           </>
+        ) : phase === "repriced" ? (
+          <button type="button" onClick={onRepriced} className={PRIMARY}>{t("payRepricedShow")}</button>
         ) : phase === "failed" || phase === "error" ? (
           <>
             <button type="button" onClick={onPay} className={PRIMARY}>{t("payTryAgain")}</button>
-            <button type="button" onClick={onBack} className={SECONDARY}>{t("payBack")}</button>
+            <button type="button" onClick={onBack} className={SECONDARY}>{t("payOtherWay")}</button>
           </>
         ) : phase === "timeout" ? (
           <button type="button" onClick={onDone} className={PRIMARY}>{t("payViewPlans")}</button>

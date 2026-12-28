@@ -28,71 +28,31 @@ export const INVITE_CODE_KEY = "ds_invite_code";
 // with MODEL in the backend's insights/generator.py and MODELS in server/pricing.mjs.
 export const AI_MODEL = "deepseek-flash";
 
-// Identical AI benefits for both membership offers and the add-on for existing lifetime members.
-export const AI_PACK_FEATURES = [
-  "planStageFull",
-  "planAiOverviewAll",
-  "planAiSentenceAll",
-  "planGlossaryFull",
-  "planSemanticFull",
-  "planReviewFull",
-  "planCombinedFull",
-  "planSummaryFull",
-  "planVoiceFull",
-  "planProfileFull",
-];
-export const AI_TRIAL_FEATURES = [
-  "planStageTrial",
-  "planAiOverviewTrial",
-  "planAiSentenceTrial",
-  "planGlossaryTrial",
-  "planSemanticTrial",
-  "planReviewTrial",
-  "planCombinedTrial",
-  "planSummaryTrial",
-  "planVoiceTrial",
-  "planReportsTrial",
-];
-
-const MEMBERSHIP_FEATURES = ["unlimitedDictations", "unlimitedRedictations", ...AI_PACK_FEATURES];
-
-// The Free plan card; paid plans and prices come from GET /payment/zpay/products
-export const FREE_PLAN_CARD = {
-  id: USER_PLAN.FREE,
-  title: "freePlan",
-  price: 0,
-  duration: "unlimitedTime",
-  features: [
-    "planDictationFree",
-    "unlimitedRedictations",
-    ...AI_TRIAL_FEATURES,
-  ].map((feature) => ({ feature, included: true })),
+// What is sold, keyed by `${plan}:${duration}`. The AI pack is for lifetime members only
+export const PLAN_TITLES: Record<string, string> = {
+  "Premium:30": "monthlyMembership",
+  "Premium:365": "yearlyMembership",
+  "Premium:36500": "lifetimeMembership",
+  "AI:30": "aiPackMonthly",
+  "AI:365": "aiPackYearly",
+  "AI:36500": "aiPackLifetime",
 };
 
-// Card text and features per product, keyed by `${plan}:${duration}`
-export const PRODUCT_CARDS: Record<string, { title: string; duration: string; features: string[] }> = {
-  // The monthly ones are subscriptions, sold in USD only
-  "Premium:30": { title: "monthlyMembership", duration: "monthUnit", features: MEMBERSHIP_FEATURES },
-  "Premium:365": { title: "yearlyMembership", duration: "oneYear", features: MEMBERSHIP_FEATURES },
-  "Premium:36500": {
-    title: "lifetimeMembership",
-    duration: "lifetimeDuration",
-    features: [
-      "unlimitedDictationsForever",
-      "unlimitedRedictations",
-      ...AI_PACK_FEATURES,
-      "planNoRenewal",
-    ],
-  },
-  // Sold only to lifetime members
-  "AI:30": { title: "aiPackMonthly", duration: "monthUnit", features: AI_PACK_FEATURES },
-  "AI:365": { title: "aiPackYearly", duration: "oneYear", features: AI_PACK_FEATURES },
-  "AI:36500": {
-    title: "aiPackLifetime",
-    duration: "lifetimeDuration",
-    features: [...AI_PACK_FEATURES, "planNoRenewal"],
-  },
-};
+// What the free plan and a membership or AI pack include: [feature, free, paid]. An empty text means not included.
+// The numbers come from packLimits. Keep in step with the table in server/pricing.mjs.
+export const PLAN_COMPARISON: [string, string, string][] = [
+  ["cmpDictation", "cmpDictationFree", "cmpUnlimited"],
+  ["cmpMeaning", "cmpMeaningFree", "cmpMeaningPaid"],
+  ["cmpOverview", "cmpOverviewFree", "cmpUnlimited"],
+  ["cmpSentences", "cmpSentencesFree", "cmpUnlimited"],
+  ["cmpSummary", "cmpSummaryFree", "cmpSummaryPaid"],
+  ["cmpWords", "cmpWordsFree", "cmpUnlimited"],
+  ["cmpVoice", "cmpVoiceFree", "cmpVoicePaid"],
+  ["cmpReport", "cmpReportFree", "cmpReportPaid"],
+  ["cmpRetry", "cmpRetryFree", "cmpRetryPaid"],
+  ["cmpCombined", "", "cmpIncluded"],
+  ["cmpProfile", "", "cmpIncluded"],
+];
 
 export const FILTER_OPTIONS = [
   {

@@ -323,10 +323,10 @@ function videoPage(site, channel, video) {
 }
 
 /** The page at a decoded path, or null when it isn't one for search engines (account, admin, unknown). */
-export function findPage(site, path, catalog, now = Date.now()) {
+export function findPage(site, path, catalog, now = Date.now(), prices = undefined) {
   const parts = path.split("/").filter(Boolean);
   if (parts.length === 0) return homePage(site, catalog);
-  const article = articlePage(site, `/${parts.join("/")}`, catalog, now);
+  const article = articlePage(site, `/${parts.join("/")}`, catalog, now, prices);
   if (article) return article;
   if (parts[0] !== "dictation") return null;
   if (parts.length === 1 || (parts.length === 2 && parts[1] === "video")) return listPage(site, catalog);
