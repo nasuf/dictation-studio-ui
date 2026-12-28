@@ -60,6 +60,7 @@ import JointPractice from "./JointPractice";
 import DictationSummaryModal from "./DictationSummaryModal";
 import EarlySummary from "./EarlySummary";
 import VideoUnavailable from "./VideoUnavailable";
+import ShortcutHints from "./ShortcutHints";
 import { analyzeDictation, DictationAnalysis, diagnoseSentence, sentenceSkills } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
@@ -1897,6 +1898,17 @@ const VideoMain: React.ForwardRefRenderFunction<
       </button>
     ) : null;
 
+  // A window too low for even the smallest video shows the end of the column: the keys and the answer box
+  useEffect(() => {
+    const column = desktopLeftRef.current;
+    if (!column || floating) return;
+    const observer = new ResizeObserver(() => { column.scrollTop = column.scrollHeight; });
+    observer.observe(column);
+    if (composerRef.current) observer.observe(composerRef.current);
+    return () => observer.disconnect();
+  }, [floating, loaded, unavailable]);
+
+  const showsQuota = !!quotaInfo && quotaInfo.limit !== -1;
   if (unavailable) return <VideoUnavailable channelId={channelId} />;
   return (
     <>
@@ -2005,17 +2017,17 @@ const VideoMain: React.ForwardRefRenderFunction<
             className={
               floating
                 ? "contents"
-                : "flex-shrink-0 lg:flex-1 flex flex-col items-center justify-center gap-3 lg:pr-5 pb-4 lg:py-4 w-full max-w-2xl lg:h-full min-h-0 overflow-hidden"
+                : "flex-shrink-0 lg:flex-1 flex flex-col items-center [justify-content:safe_center] gap-3 lg:pr-5 pb-4 lg:py-1 w-full max-w-2xl lg:h-full min-h-0 overflow-hidden lg:overflow-y-auto hide-scrollbar"
             }
           >
-            <div className={`${floating ? "order-1" : "max-w-xl"} w-full flex-shrink-0 min-h-0 flex flex-col gap-2`}>
+            {/* The video gives up height first, so the answer box and its buttons stay in view */}
+            <div className={`${floating ? "order-1 flex-shrink-0" : `max-w-xl flex-shrink-0 lg:flex-shrink ${showsQuota ? "lg:min-h-[14.5rem] [@media(max-height:779px)]:!min-h-[12rem]" : "lg:min-h-[12rem]"}`} w-full min-h-0 flex flex-col gap-2`}>
               {/* Desktop quota info */}
-              {quotaInfo &&
-                quotaInfo.limit !== -1 && (
-                  <div className="mb-4 bg-blue-50 border-l-4 border-blue-500 p-3 rounded-md shadow-sm dark:bg-blue-900/30 dark:border-blue-400">
-                    <p className="text-md text-blue-700 dark:text-blue-300">
+              {showsQuota && (
+                  <div className="flex-shrink-0 [@media(max-height:779px)]:hidden bg-blue-50 border-l-4 border-blue-500 px-3 py-1.5 rounded-md shadow-sm dark:bg-blue-900/30 dark:border-blue-400">
+                    <p className="text-sm text-blue-700 dark:text-blue-300">
                       {t("quotaLeft", {
-                        count: Math.max(0, quotaInfo.limit - quotaInfo.used),
+                        count: Math.max(0, quotaInfo!.limit - quotaInfo!.used),
                       })}
                     </p>
                   </div>
@@ -2027,6 +2039,13 @@ const VideoMain: React.ForwardRefRenderFunction<
                   <h1 className="flex-1 min-w-0 text-left text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200">
                     <ScrollingText text={videoTitle} />
                   </h1>
+                  {/* In a low window the line above has no room */}
+                  {showsQuota && (
+                    <span className="hidden [@media(max-height:779px)]:block max-w-[45%] flex-shrink-0 truncate text-xs text-blue-700 dark:text-blue-300"
+                      title={t("quotaLeft", { count: Math.max(0, quotaInfo!.limit - quotaInfo!.used) })}>
+                      {t("quotaLeft", { count: Math.max(0, quotaInfo!.limit - quotaInfo!.used) })}
+                    </span>
+                  )}
                   {videoDifficulty && (
                     <span
                       className="flex-shrink-0 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold text-gray-600 dark:text-gray-300 glass"
@@ -2039,9 +2058,9 @@ const VideoMain: React.ForwardRefRenderFunction<
                 </div>
               )}
 
-              <div className="relative min-h-0">
-              {/* Docked, the player keeps its 16:9 shape but is capped by the viewport height, so the
-                  answer box below it never needs scrolling. Floating, it is fixed to the viewport and
+              <div className={floating ? "relative min-h-0"
+                : "relative w-full aspect-video max-h-[min(30vh,20rem)] lg:max-h-[min(45vh,20rem)] lg:min-h-[9.5rem]"}>
+              {/* Docked, the player keeps its 16:9 shape in the height that is left. Floating, it is fixed to the viewport and
                   placed by useFloatingPlayer. */}
               <div
                 ref={floatingPlayer.frameRef}
@@ -2051,7 +2070,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                 className={
                   floating
                     ? "video-stage group fixed z-50 bg-black rounded-xl overflow-hidden shadow-2xl ring-1 ring-black/10 dark:ring-white/10"
-                    : "video-stage relative aspect-video w-full max-h-[min(30vh,20rem)] lg:max-h-[min(45vh,20rem)] mx-auto bg-black rounded-xl overflow-hidden"
+                    : "video-stage relative aspect-video h-full max-w-full mx-auto bg-black rounded-xl overflow-hidden"
                 }
               >
                 {/* Keeps clicks off the YouTube player; floating, it is the handle that moves it */}
@@ -2096,8 +2115,8 @@ const VideoMain: React.ForwardRefRenderFunction<
               </div>
               </div>
             </div>
-            <div className={`${floating ? "order-3" : "max-w-xl"} w-full flex-shrink-0 space-y-3`}>
-              <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+            <div className={`${floating ? "order-3" : "max-w-xl"} w-full flex-shrink-0 space-y-3 [@media(max-height:779px)]:space-y-2`}>
+              <div className="flex flex-wrap items-center justify-center gap-2 text-xs [@media(max-height:779px)]:gap-1">
                 <div data-guide="semantic" className="glass inline-flex rounded-full p-0.5" role="radiogroup">
                   {(["words", "semantic"] as const).map((key) => (
                     // What the mode asks for, shown on hover instead of a line that takes up the column's height
@@ -2177,10 +2196,13 @@ const VideoMain: React.ForwardRefRenderFunction<
                   </button>
                 )}
                 {channelId && videoId && userInfo?.email && loaded && !isLoadingTranscript && (
+                  // Good to know, but the first thing to go in a low window
+                  <span className="contents [@media(max-height:779px)]:hidden">
                   <ReportHint key={`${channelId}:${videoId}`} channelId={channelId} videoId={videoId}
                     answered={new Set([
                       ...revealedSentences.filter((index) => transcript[index]?.userInput), ...semanticAnswers.keys(),
                     ]).size} />
+                  </span>
                 )}
                 {semanticMode && semanticSession && !semanticSession.quota.videoUnlocked && semanticSession.quota.limit <= 10 && (
                   <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
@@ -2201,7 +2223,8 @@ const VideoMain: React.ForwardRefRenderFunction<
                   </span>
                 )}
               </div>
-              <div className="flex justify-center space-x-4">
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 [@media(max-height:779px)]:gap-x-3 [@media(max-height:779px)]:gap-y-1.5">
+              <div className="flex justify-center space-x-3 [@media(max-height:779px)]:space-x-1.5">
                 <button
                   onClick={() => {
                     lastActivityRef.current = Date.now();
@@ -2210,7 +2233,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                   disabled={currentSentenceIndex === 0}
                   aria-label={t("playPreviousSentence")}
                   title={t("playPreviousSentence")}
-                  className="glass-round-btn"
+                  className="glass-round-btn [@media(max-height:779px)]:!h-9 [@media(max-height:779px)]:!w-9"
                 >
                   <StepBackwardOutlined className="text-lg" />
                 </button>
@@ -2225,7 +2248,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                   }}
                   aria-label={t(sessionActive ? "pauseSentence" : "repeatCurrentSentence")}
                   title={t(sessionActive ? "pauseSentence" : "repeatCurrentSentence")}
-                  className="glass-round-btn"
+                  className="glass-round-btn [@media(max-height:779px)]:!h-9 [@media(max-height:779px)]:!w-9"
                 >
                   {sessionActive ? (
                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -2245,10 +2268,12 @@ const VideoMain: React.ForwardRefRenderFunction<
                   disabled={currentSentenceIndex === transcript.length - 1}
                   aria-label={t("playNextSentence")}
                   title={t("playNextSentence")}
-                  className="glass-round-btn"
+                  className="glass-round-btn [@media(max-height:779px)]:!h-9 [@media(max-height:779px)]:!w-9"
                 >
                   <StepForwardOutlined className="text-lg" />
                 </button>
+              </div>
+              <ShortcutHints shortcuts={shortcuts} />
               </div>
               {firstAnswer?.index === currentSentenceIndex && (
                 <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-500/10 px-4 py-2 text-sm text-indigo-900 dark:text-indigo-100">
@@ -2275,7 +2300,6 @@ const VideoMain: React.ForwardRefRenderFunction<
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
                 showScrollbar={showTextareaScrollbar}
-                shortcuts={shortcuts}
                 voice={{
                   status: voice.status,
                   waiting: voiceWaiting,

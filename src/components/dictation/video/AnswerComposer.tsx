@@ -2,9 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { Popover, Switch, Tooltip } from "antd";
 import { AudioOutlined, InfoCircleOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { ShortcutKeys } from "@/utils/type";
 import { AUTO_SILENCE_MS, VoiceInputQuota, VoiceInputStatus } from "@/hooks/useVoiceInput";
-import { keyCodeToDisplayName } from "@/utils/shortcutKeys";
+import { Kbd } from "./ShortcutHints";
 import { QuotaDots, UpgradeLink } from "./InsightsPanel";
 import MicDevicePicker from "./MicDevicePicker";
 
@@ -30,7 +29,6 @@ interface Props {
   onCompositionStart: () => void;
   onCompositionEnd: () => void;
   showScrollbar: boolean;
-  shortcuts: ShortcutKeys;
   voice: VoiceState;
   auto: boolean;
   onAutoChange: (on: boolean) => void;
@@ -42,12 +40,6 @@ interface Props {
   // What the empty box asks for (semantic dictation asks for the meaning, not the words)
   placeholder?: string;
 }
-
-const Kbd: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <kbd className="px-1.5 py-0.5 rounded border border-gray-300 border-b-2 bg-white text-[11px] font-sans font-medium text-gray-600 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300">
-    {children}
-  </kbd>
-);
 
 // A rolling bar graph of the microphone level, drawn from the analyser on every frame
 const Waveform: React.FC<{ getAnalyser: () => AnalyserNode | null; color: string }> = ({ getAnalyser, color }) => {
@@ -136,15 +128,14 @@ const AutoIntro: React.FC = () => {
 };
 
 // The desktop answer card: the text (typed, or the live transcript while speaking) above a bar
-// with the microphone, its waveform, the auto-mode switch and submit; shortcuts and the voice
-// quota underneath. Every control keeps its place in every state.
+// with the microphone, its waveform, the auto-mode switch, the voice quota and submit.
+// Every control keeps its place in every state.
 const AnswerComposer: React.FC<Props> = ({
   value,
   onChange,
   onCompositionStart,
   onCompositionEnd,
   showScrollbar,
-  shortcuts,
   voice,
   auto,
   onAutoChange,
@@ -390,23 +381,6 @@ const AnswerComposer: React.FC<Props> = ({
             </button>
           </div>
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mt-2 px-1 text-xs text-gray-500 dark:text-gray-400">
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="inline-flex items-center gap-1">
-            <Kbd>{keyCodeToDisplayName(shortcuts.repeat)}</Kbd>
-            {t("composerRepeat")}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Kbd>{keyCodeToDisplayName(shortcuts.next)}</Kbd>
-            {t("composerSubmit")}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Kbd>{keyCodeToDisplayName(shortcuts.prev)}</Kbd>
-            {t("composerPrev")}
-          </span>
-        </span>
       </div>
     </div>
   );
