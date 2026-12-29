@@ -465,6 +465,9 @@ function Stage({ meta, live, viewed, refresh, pin }: {
   useEffect(() => {
     let current = true;
     setFailure(false);
+    // Clear the previous language before requesting the new one. The backend may need to
+    // translate and cache this report, so showing the old prose during that request is misleading.
+    setReport(undefined);
     api.getListeningReport(id, i18n.language).then(({ data }) => {
       if (!current) return;
       if (data.id !== id) setFailure(true);
