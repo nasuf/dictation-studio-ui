@@ -61,7 +61,7 @@ import DictationSummaryModal from "./DictationSummaryModal";
 import EarlySummary from "./EarlySummary";
 import VideoUnavailable from "./VideoUnavailable";
 import ShortcutHints from "./ShortcutHints";
-import { afterMistake, hadListenOn } from "@/utils/afterMistake";
+import { afterMistake } from "@/utils/afterMistake";
 import { analyzeDictation, DictationAnalysis, diagnoseSentence, sentenceSkills } from "@/utils/weakPoints";
 import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
@@ -255,7 +255,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   // Seen since the last answer
   const [summaryViewed, setSummaryViewed] = useState(false);
   const [isEarlySummaryOpen, setIsEarlySummaryOpen] = useState(false);
-  const onMistake = useSelector((state: RootState) => afterMistake(state.user.userInfo?.dictation_config, hadListenOn()));
+  const onMistake = useSelector((state: RootState) => afterMistake(state.user.userInfo?.dictation_config, false));
   // The sentence whose result is being looked at, with that setting on
   const [pausedAt, setPausedAt] = useState<number | null>(null);
   useEffect(() => setPausedAt(null), [currentSentenceIndex, mode, channelId, videoId]);

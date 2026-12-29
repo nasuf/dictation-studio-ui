@@ -9,9 +9,9 @@ test("sentences play on unless something else was chosen", () => {
   assert.equal(afterMistake({ after_mistake: "stop" }, false), "stop");
 });
 
-test("the two earlier settings carry over until a new choice is made", () => {
-  assert.equal(afterMistake({}, true), "listen");
+test("an unset choice defaults to continuing playback", () => {
+  assert.equal(afterMistake({}, true), "next");
   assert.equal(afterMistake({ stop_on_mistake: true }, false), "stop");
-  assert.equal(afterMistake({ stop_on_mistake: true }, true), "listen");
+  assert.equal(afterMistake({ stop_on_mistake: true }, true), "stop");
   assert.equal(afterMistake({ after_mistake: "next", stop_on_mistake: true }, true), "next");
 });

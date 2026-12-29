@@ -13,6 +13,7 @@ import { ownEntries } from "@/utils/studyGuide";
 import { useNavigate } from "react-router-dom";
 import WordExamples from "./WordExamples";
 import AiNotice from "@/components/AiNotice";
+import { UpgradeLink } from "@/components/dictation/video/InsightsPanel";
 
 const { Content } = Layout;
 
@@ -226,7 +227,7 @@ export const Word: React.FC<WordProps> = ({
                     glossary?.locked.includes(word) && (
                       <div className="mt-1 text-sm text-gray-400 dark:text-gray-500">
                         <LockOutlined className="mr-1" />
-                        {t("aiGlossaryLocked")}
+                        {t("aiGlossaryLocked")} <UpgradeLink />
                       </div>
                     )
                   )}

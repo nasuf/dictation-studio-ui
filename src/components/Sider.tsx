@@ -619,7 +619,8 @@ const AppSider: React.FC<AppSiderProps> = ({
 
   // The app rail holds the main sections, so on those pages the sider has nothing to show
   const isMainMenuMode = !isChannelListMode && !isVideoListMode;
-  const hasSubNav = location.pathname.includes("/profile") || location.pathname.includes("/admin");
+  const hasSubNav = (location.pathname.includes("/profile") && !location.pathname.startsWith("/profile/upgrade-plan"))
+    || location.pathname.includes("/admin");
   if (isMainMenuMode && !hasSubNav) return null;
 
   return (

@@ -6,7 +6,10 @@ export type AfterMistake = typeof AFTER_MISTAKE[number];
 const LISTEN_KEY = "dictationSecondListen";
 export const hadListenOn = () => localStorage.getItem(LISTEN_KEY) === "1";
 
-export function afterMistake(config: { after_mistake?: string; stop_on_mistake?: boolean } | undefined, listenOn: boolean): AfterMistake {
+export function afterMistake(config: { after_mistake?: string; stop_on_mistake?: boolean } | undefined, _listenOn: boolean): AfterMistake {
+  void _listenOn;
   const chosen = AFTER_MISTAKE.find((option) => option === config?.after_mistake);
-  return chosen ?? (listenOn ? "listen" : config?.stop_on_mistake ? "stop" : "next");
+  // The old second-listen toggle is no longer the default for new settings. An explicit
+  // after_mistake choice still wins, while an unset choice continues to the next sentence.
+  return chosen ?? (config?.stop_on_mistake ? "stop" : "next");
 }

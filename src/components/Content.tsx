@@ -35,7 +35,7 @@ import SettingsModal from "@/components/dictation/video/SettingsModal";
 import { api } from "@/api/api";
 import { setIsLoginModalVisible, setMissedWords, updateDictationConfig } from "@/redux/userSlice";
 import { isLearningLanguage, rememberLearningLanguage, savedLearningLanguage } from "@/utils/learningLanguage";
-import { afterMistake, hadListenOn } from "@/utils/afterMistake";
+import { afterMistake } from "@/utils/afterMistake";
 import LanguageChooser from "@/components/dictation/video/LanguageChooser";
 import { clearVideoCache, setCachedChannels } from "@/redux/videoCacheSlice";
 import { DEFAULT_LANGUAGE, LANGUAGES, VISIBILITY_OPTIONS } from "@/utils/const";
@@ -841,7 +841,7 @@ const AppContent: React.FC<AppContentProps> = ({
           visible={isSettingsModalVisible}
           onClose={() => setIsSettingsModalVisible(false)}
           playbackSpeed={dictationConfig?.playback_speed || 1}
-          onMistake={afterMistake(dictationConfig, hadListenOn())}
+          onMistake={afterMistake(dictationConfig, false)}
           autoRepeat={dictationConfig?.auto_repeat || 0}
           shortcuts={dictationConfig?.shortcuts || DEFAULT_SHORTCUTS}
           handleSpeedChange={(speed) => videoMainRef.current?.updateSpeedSetting(speed)}
