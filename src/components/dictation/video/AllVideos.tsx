@@ -197,8 +197,13 @@ const AllVideos: React.FC<Props> = ({ language }) => {
       : library.pages[libraryFirstPageKey(language, sort, tags)];
     const known = cached?.videos ?? [];
     setVideos(known);
-    setTotal(cached?.total ?? 0);
-    setTagCounts(cached?.tags ?? {});
+    // Keep the controls mounted while a new sort/topic query is loading. A query-specific
+    // cache entry is optional, so clearing these values here made the topic bar disappear until
+    // the response arrived. The response below replaces both values with the current totals.
+    if (cached) {
+      setTotal(cached.total);
+      setTagCounts(cached.tags ?? {});
+    }
     setNextOffset(known.length ? cached!.next : wholeLanguage ? null : 0);
     setLoading(!known.length);
     load(0, true);
