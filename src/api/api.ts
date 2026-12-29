@@ -130,7 +130,7 @@ export const api = {
     axiosInstance.get<{unread:boolean;pending:boolean}>(stages + "/badge", { params: left ? { left: 1 } : undefined }),
   getReportCounter: (channelId: string, videoId: string) =>
     axiosInstance.get<ReportCounter>(`${stages}/progress/${channelId}/${videoId}`),
-  getListeningReport: (id: number) => axiosInstance.get<StageReport>(stages + "/" + id),
+  getListeningReport: (id: number, language?: string) => axiosInstance.get<StageReport>(stages + "/" + id, { params: { language } }),
   readListeningReport: (id: number) => axiosInstance.post(stages + "/" + id + "/read"),
   retryListeningReport: (language: string) => axiosInstance.post(stages + "/retry", { language }),
   getListeningTrend: (language: string, days: number, level?: number) =>

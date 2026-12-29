@@ -455,7 +455,7 @@ function Stage({ meta, live, viewed, refresh, pin }: {
   refresh: number;
   pin: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [report, setReport] = useState<StageReport>();
   const [manual, setManual] = useState<ReportMode>();
   const [failure, setFailure] = useState(false);
@@ -465,13 +465,13 @@ function Stage({ meta, live, viewed, refresh, pin }: {
   useEffect(() => {
     let current = true;
     setFailure(false);
-    api.getListeningReport(id).then(({ data }) => {
+    api.getListeningReport(id, i18n.language).then(({ data }) => {
       if (!current) return;
       if (data.id !== id) setFailure(true);
       else setReport(data);
     }).catch(() => { if (current) setFailure(true); });
     return () => { current = false; };
-  }, [id, retry, refresh]);
+  }, [id, retry, refresh, i18n.language]);
 
   useEffect(() => {
     if (!report || !meta.unread) return;
