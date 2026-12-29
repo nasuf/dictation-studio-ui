@@ -31,6 +31,7 @@ import {
 } from "@/utils/type";
 import { formatTimestamp } from "@/utils/util";
 import { discountParams } from "@/utils/invite";
+import { money } from "@/utils/plans";
 import { AuditTab, OrderTrace } from "./BillingAudit";
 import MethodsTab from "./BillingMethods";
 import PricesTab from "./BillingPrices";
@@ -59,6 +60,7 @@ const EVENT_COLORS: Record<string, string> = {
   bind_rejected: "red",
   first_order_paid: "green",
   rewarded: "purple",
+  reward_cancelled: "default",
   extra_discounted_order: "orange",
 };
 // Lifetime plans end a century out (see entitlements.is_lifetime on the server)
@@ -355,14 +357,19 @@ const referralColumns = ({ t, emailLink, rewardCell }: SharedProps): ColumnsType
         <div>
           <div className="font-mono">{r.firstOrderId}</div>
           <div className="text-gray-500">
-            ¥{r.paidAmount} <span className="line-through">¥{r.regularAmount}</span> · {time(r.paidAt)}
+            {money(r.paidAmount!, r.currency ?? "CNY")}{" "}
+            <span className="line-through">{money(r.regularAmount!, r.currency ?? "CNY")}</span> · {time(r.paidAt)}
           </div>
         </div>
       ) : (
         <Tag>{t("billingNotPaidYet")}</Tag>
       ),
   },
-  { title: t("billingReward"), render: (_, r) => rewardCell(r.rewardType, r.rewardDays) },
+  { title: t("billingReward"), render: (_, r) => r.refundedAt
+    ? <Tag>{t("billingRewardRefunded")}</Tag>
+    : r.rewardDueAt
+    ? <Tag color="gold">{t("billingRewardDue", { date: time(r.rewardDueAt) })}</Tag>
+    : rewardCell(r.rewardType, r.rewardDays) },
 ];
 
 const ReferralsTab: React.FC<SharedProps> = (props) => {

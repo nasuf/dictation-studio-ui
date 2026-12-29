@@ -846,6 +846,8 @@ const fr: Record<string, string> = {
   inviteRewardMembership: "Vos amis ont -{{percent}} % sur leur premier paiement. Chaque ami qui paie vous donne des jours d’abonnement : {{days}}. S’il paie au mois : {{monthlyDays}}.",
   inviteRewardAi: "Vos amis ont -{{percent}} % sur leur premier paiement. Chaque ami qui paie vous donne des jours de pack IA : {{days}}. S’il paie au mois : {{monthlyDays}}.",
   inviteRewardNone: "Vos amis ont -{{percent}} % sur leur premier paiement.",
+  inviteRewardWhen: "Les jours sont ajoutés {{days}} jours après le paiement, une fois le délai de remboursement passé.",
+  inviteRewardWaiting: "Récompenses en attente : {{waiting}}. La prochaine arrive le {{date}}.",
   inviteYourCode: "Votre code d’invitation",
   inviteCopyCode: "Copier le code",
   inviteCopyLink: "Copier le lien",

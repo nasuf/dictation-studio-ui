@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { api } from "@/api/api";
 import { InviteSummary } from "@/utils/type";
 import { discountParams, inviteLink } from "@/utils/invite";
+import { formatTimestamp } from "@/utils/util";
 
 // Apply an invite code before the first payment (on the upgrade page)
 export const ApplyInviteCode: React.FC<{ onApplied: () => void; className?: string }> = ({
@@ -101,7 +102,10 @@ const InviteCard: React.FC = () => {
       className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6"
     >
       <h2 className="text-xl font-bold mb-1 text-gray-800 dark:text-white">{t("inviteFriends")}</h2>
-      <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">{rewardText}</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+        {rewardText}
+        {summary.reward !== "none" && ` ${t("inviteRewardWhen", { days: summary.rewardAfterDays })}`}
+      </p>
 
       <div className="flex flex-col md:flex-row md:items-center gap-4">
         <div className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
@@ -133,6 +137,12 @@ const InviteCard: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {summary.waiting > 0 && (
+        <p className="mt-4 text-sm text-gray-600 dark:text-gray-300">
+          {t("inviteRewardWaiting", { waiting: summary.waiting, date: formatTimestamp(summary.nextRewardAt, "date") })}
+        </p>
+      )}
 
       {/* A bound code that no longer discounts anything without having been used (the account became a
           member another way) says nothing */}

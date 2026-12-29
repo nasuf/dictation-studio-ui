@@ -389,6 +389,11 @@ export interface InviteSummary {
   rewardDays: number;
   // For a friend who pays by the month
   rewardDaysMonthly: number;
+  // The days are added this long after the payment, once it can't be refunded any more
+  rewardAfterDays: number;
+  // Rewards on their way, and when the next is due (ms)
+  waiting: number;
+  nextRewardAt: number | null;
   invited: number;
   paid: number;
   membershipDays: number;
@@ -467,6 +472,11 @@ export interface AdminReferral {
   rewardType: "membership" | "ai" | "none" | null;
   rewardDays: number | null;
   rewardedAt: number | null;
+  // Refunded before the reward was due, so there is none
+  refundedAt: number | null;
+  // While the reward waits for the end of the refund period
+  rewardDueAt: number | null;
+  currency: Currency | null;
 }
 
 export interface AdminInviter {
