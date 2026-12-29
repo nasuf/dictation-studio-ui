@@ -2379,7 +2379,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                                       (word, wordIndex) => (
                                         <span
                                           key={wordIndex}
-                                          className={`${GRADE_HIGHLIGHT[word.status]} px-1 py-0.5 rounded leading-snug`}
+                                          className={`${GRADE_HIGHLIGHT[word.status]} inline-flex items-center align-middle px-1 py-0.5 rounded leading-snug`}
                                         >
                                           {word.word}
                                         </span>
