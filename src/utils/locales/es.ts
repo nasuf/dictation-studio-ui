@@ -315,7 +315,7 @@ const es: Record<string, string> = {
   payCheckingTitle: "Comprobando tu pago",
   payCheckingText: "Suele tardar unos segundos.",
   payUnpaidTitle: "Todavía no ha llegado ningún pago",
-  payUnpaidText: "Si cerraste la ventana antes de pagar, ábrela de nuevo. Si ya has pagado, deja esta página abierta; algunos bancos tardan unos minutos.",
+  payUnpaidText: "Si aún no has pagado, inicia un nuevo pago. Si ya has pagado, deja esta página abierta; algunos bancos tardan unos minutos.",
   payTimeoutTitle: "Seguimos esperando tu pago",
   payTimeoutText: "Si ya has pagado, tu plan se activará solo, normalmente en menos de 10 minutos. Si no es así, escribe a {{email}} con el número de pedido.",
   payFailedTitle: "El pago no se completó",

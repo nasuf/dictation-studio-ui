@@ -5,6 +5,7 @@ import {
   BarChartOutlined,
   BookOutlined,
   CheckOutlined,
+  CrownOutlined,
   FileTextOutlined,
   GlobalOutlined,
   LoadingOutlined,
@@ -194,6 +195,13 @@ const AppRail: React.FC<Props> = ({
       to: REPORTS_PATH,
       active: path === REPORTS_PATH || path.startsWith(REPORTS_PATH + "/"),
     },
+    {
+      key: "upgrade",
+      icon: <CrownOutlined />,
+      label: t("upgradePlan"),
+      to: "/profile/upgrade-plan",
+      active: path.startsWith("/profile/upgrade-plan"),
+    },
   ];
 
   const languageMenu: MenuProps = {
@@ -216,7 +224,6 @@ const AppRail: React.FC<Props> = ({
   const userMenu: MenuProps = {
     items: [
       { key: "profile", label: t("userProfile"), onClick: () => navigate("/profile/information") },
-      { key: "upgrade", label: t("upgradePlan"), onClick: () => navigate("/profile/upgrade-plan") },
       ...(userInfo?.role === USER_ROLE.ADMIN
         ? [{ key: "admin", label: t("adminPanel"), onClick: () => navigate("/admin/user") }]
         : []),

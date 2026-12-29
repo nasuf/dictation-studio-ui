@@ -17,7 +17,6 @@ import {
   BarChartOutlined,
   BookOutlined,
   AccountBookOutlined,
-  CrownOutlined,
   ExclamationCircleOutlined,
   CompassOutlined,
   FunnelPlotOutlined,
@@ -260,12 +259,6 @@ const AppSider: React.FC<AppSiderProps> = ({
     //   label: t("dictationProgress"),
     //   path: "/profile/progress",
     // },
-    {
-      key: "UpgradePlan",
-      icon: <CrownOutlined />,
-      label: t("upgradePlan"),
-      path: "/profile/upgrade-plan",
-    },
     {
       key: "ChannelRecommendation",
       icon: <StarOutlined />,

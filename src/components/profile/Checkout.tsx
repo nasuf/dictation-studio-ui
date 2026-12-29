@@ -365,8 +365,11 @@ function PaymentProgress({ title: planTitle, phase, orderId, activeUntil, onPay,
           <button type="button" onClick={onDone} className={PRIMARY}>{t("payViewPlans")}</button>
         ) : (
           <>
-            {(phase === "blocked" || phase === "unpaid") && (
+            {phase === "blocked" && (
               <button type="button" onClick={onReopen} className={PRIMARY}>{t("payReopen")}</button>
+            )}
+            {phase === "unpaid" && (
+              <button type="button" onClick={onPay} className={PRIMARY}>{t("payTryAgain")}</button>
             )}
             {phase !== "checking" && (
               <button type="button" onClick={onCheck} className={SECONDARY}>{t("payCheckNow")}</button>

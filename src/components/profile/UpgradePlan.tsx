@@ -119,7 +119,18 @@ const MemberPlans: React.FC = () => {
     setPaymentHistoryLoading(true);
     api
       .getOrders()
-      .then((response) => setPaymentHistory(response.data.orders))
+      .then(async (response) => {
+        const orders = await Promise.all(response.data.orders.map(async (order) => {
+          if (order.status !== "pending") return order;
+          try {
+            const status = await api.getOrderStatus(order.orderId);
+            return { ...order, status: status.data.status };
+          } catch {
+            return order;
+          }
+        }));
+        setPaymentHistory(orders);
+      })
       .catch(() => setPaymentHistory([]))
       .finally(() => setPaymentHistoryLoading(false));
   }, [activeTab]);
@@ -139,6 +150,29 @@ const MemberPlans: React.FC = () => {
   const leaveCheckout = () => {
     setSelected(null);
     setPaidOrder(null);
+  };
+  const retryPayment = async (order: PaymentOrder) => {
+    // A history entry has no reusable checkout URL. Select the current matching offer so
+    // Checkout creates a fresh Waffo session with the current price and payment methods.
+    let plans = sale?.plans ?? [];
+    if (!plans.length) {
+      try {
+        const response = await api.getPlans();
+        setSale(response.data);
+        plans = response.data.plans;
+      } catch (error) {
+        console.error("Error loading plans for retry:", error);
+        message.error(t("payErrorTitle"));
+        return;
+      }
+    }
+    const match = plans.find((item) => item.plan === order.planName && item.duration === order.duration);
+    if (!match) {
+      message.error(t("payRepricedText"));
+      return;
+    }
+    setActiveTab("plans");
+    setSelected(match);
   };
   const subscriptions = sale?.subscriptions ?? [];
   // What was bought, once it is active
@@ -386,6 +420,15 @@ const MemberPlans: React.FC = () => {
                     key: "paidAt",
                     render: (text) =>
                       text ? formatTimestamp(text, "locale") : "-",
+                  },
+                  {
+                    title: t("reportActions"),
+                    key: "actions",
+                    render: (_: unknown, order: PaymentOrder) => order.status === "paid" ? null : (
+                      <Button type="link" onClick={() => void retryPayment(order)}>
+                        {t("payTryAgain")}
+                      </Button>
+                    ),
                   },
                 ]}
                 locale={{
