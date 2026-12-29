@@ -4797,6 +4797,25 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 18px 40px -16px rgb(0 0 0 / 0.3) !important;
 }
 
+/* The recommendation form uses a glass select popup instead of the browser's square menu. */
+.channel-recommendation-select-dropdown {
+  overflow: hidden !important;
+  border-radius: 16px !important;
+  padding: 6px !important;
+  background: rgb(var(--glass-tint) / 0.92) !important;
+  border: 1px solid rgb(var(--glass-border) / 0.6) !important;
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.35) !important;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+.channel-recommendation-select-dropdown .ant-select-item {
+  border-radius: 10px !important;
+}
+.dark .channel-recommendation-select-dropdown {
+  background: rgb(38 38 40 / 0.96) !important;
+  border-color: rgb(255 255 255 / 0.08) !important;
+}
+
 .dark .rail-dropdown .ant-dropdown-menu {
   background: rgb(38 38 40 / 0.72) !important;
   border-color: rgb(255 255 255 / 0.08);

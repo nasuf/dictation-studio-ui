@@ -1,340 +1,67 @@
-// create a component that shows the user's channel recommendation
-
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Card,
-  Input,
-  Button,
-  List,
-  Empty,
-  Spin,
-  message,
-  Select,
-  Modal,
-} from "antd";
-import {
-  LinkOutlined,
-  YoutubeOutlined,
-  TranslationOutlined,
-  ReloadOutlined,
-} from "@ant-design/icons";
-import { api } from "../../api/api";
-import { LANGUAGES } from "../../utils/const";
-import { ChannelRecommendationItem } from "@/utils/type";
+import { Empty, Input, Modal, Select, Spin, Button, message } from "antd";
+import { LinkOutlined, ReloadOutlined, TranslationOutlined, YoutubeOutlined } from "@ant-design/icons";
+import { api } from "@/api/api";
+import { LANGUAGES } from "@/utils/const";
+import type { ChannelRecommendationItem } from "@/utils/type";
 
-const ChannelRecommendation = () => {
+const field = "w-full rounded-xl border border-slate-200/80 bg-white/80 dark:border-white/10 dark:bg-white/[.06]";
+
+export default function ChannelRecommendation() {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [channelLink, setChannelLink] = useState("");
   const [channelName, setChannelName] = useState("");
   const [selectedLanguage, setSelectedLanguage] = useState("en");
-  const [recommendations, setRecommendations] = useState<
-    ChannelRecommendationItem[]
-  >([]);
+  const [recommendations, setRecommendations] = useState<ChannelRecommendationItem[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
 
-  // Validate YouTube URL
-  const isValidYoutubeUrl = (url: string) => {
-    const regex = /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+$/;
-    return regex.test(url);
-  };
-
-  // Fetch user's channel recommendations
-  const fetchChannelRecommendations = async () => {
+  const languageOptions = Object.entries(LANGUAGES).filter(([key]) => key !== "All").map(([key, value]) => ({ label: t(key.toLowerCase()), value }));
+  const fetchRecommendations = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await api.getChannelRecommendations();
-      // sort by submittedAt in descending order
-      response.data.sort(
-        (a: ChannelRecommendationItem, b: ChannelRecommendationItem) =>
-          new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
-      );
-      setRecommendations(response.data);
-      setLoading(false);
+      const { data } = await api.getChannelRecommendations();
+      setRecommendations([...data].sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()));
     } catch (error) {
       console.error("Error fetching channel recommendations:", error);
       message.error(t("errorFetchingChannelRecommendations"));
-      setLoading(false);
-    }
-  };
+    } finally { setLoading(false); }
+  }, [t]);
+  useEffect(() => { void fetchRecommendations(); }, [fetchRecommendations]);
 
-  // Submit a new channel recommendation
-  const submitChannelRecommendation = async () => {
-    if (!channelLink.trim()) {
-      message.error(t("pleaseEnterYoutubeChannelLink"));
-      return;
-    }
-
-    if (!isValidYoutubeUrl(channelLink)) {
-      message.error(t("pleaseEnterValidYoutubeUrl"));
-      return;
-    }
-
-    if (!channelName.trim()) {
-      message.error(t("pleaseEnterChannelName"));
-      return;
-    }
-
+  const submit = async () => {
+    const link = channelLink.trim();
+    const name = channelName.trim();
+    if (!link) return message.error(t("pleaseEnterYoutubeChannelLink"));
+    if (!/^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+$/.test(link)) return message.error(t("pleaseEnterValidYoutubeUrl"));
+    if (!name) return message.error(t("pleaseEnterChannelName"));
     setSubmitting(true);
     try {
-      await api.submitChannelRecommendation({
-        link: channelLink,
-        language: selectedLanguage,
-        name: channelName,
-      });
+      await api.submitChannelRecommendation({ link, language: selectedLanguage, name });
       message.success(t("channelRecommendationSubmitted"));
-      setChannelLink("");
-      setChannelName("");
-      fetchChannelRecommendations(); // Refresh the list
-      setSubmitting(false);
+      setChannelLink(""); setChannelName(""); setModalVisible(false);
+      await fetchRecommendations();
     } catch (error) {
       console.error("Error submitting channel recommendation:", error);
       message.error(t("errorSubmittingChannelRecommendation"));
-      setSubmitting(false);
-    }
+    } finally { setSubmitting(false); }
   };
+  const statusClass = (status: string) => status === "approved" ? "text-emerald-600 dark:text-emerald-400" : status === "rejected" ? "text-rose-600 dark:text-rose-400" : "text-amber-600 dark:text-amber-400";
 
-  useEffect(() => {
-    fetchChannelRecommendations();
-  }, []);
-
-  // Get status text and color based on recommendation status
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "approved":
-        return "text-green-500 dark:text-green-400";
-      case "rejected":
-        return "text-red-500 dark:text-red-400";
-      default:
-        return "text-orange-500 dark:text-orange-400";
-    }
-  };
-
-  // Get language options for dropdown
-  const languageOptions = Object.entries(LANGUAGES)
-    .filter(([key]) => key !== "All") // Filter out 'All' option
-    .map(([key, value]) => ({
-      label: t(key.toLowerCase()),
-      value,
-    }));
-
-  // 桌面端渲染函数
-  const renderDesktopView = () => (
-    <div className="h-full flex flex-col p-4 md:p-6">
-      {/* Centered container with maximum width */}
-      <div className="w-full max-w-3xl mx-auto flex flex-col h-full">
-        {/* Top form card for submitting recommendation */}
-
-        {/* Bottom card for viewing recommendations - with flex-grow to extend to bottom */}
-        <Card
-          className="flex-grow overflow-hidden shadow-sm dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
-          title={
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <YoutubeOutlined className="mr-2 text-red-600 dark:text-red-500" />
-                <span>{t("yourRecommendedChannels")}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="primary"
-                  onClick={() => setModalVisible(true)}
-                  className="bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700"
-                >
-                  + {t("recommendYoutubeChannel")}
-                </Button>
-                <Button
-                  type="primary"
-                  onClick={fetchChannelRecommendations}
-                  icon={<ReloadOutlined />}
-                >
-                  {t("refresh")}
-                </Button>
-              </div>
-            </div>
-          }
-          bodyStyle={{
-            padding: 0,
-            display: "flex",
-          }}
-        >
-          <div className="w-full overflow-auto p-6">
-            {loading ? (
-              <div className="flex justify-center items-center h-48">
-                <Spin size="large" />
-              </div>
-            ) : recommendations.length > 0 ? (
-              <List
-                itemLayout="horizontal"
-                dataSource={recommendations}
-                renderItem={(item) => (
-                  <List.Item
-                    className="dark:border-gray-700"
-                    actions={[
-                      <span
-                        key="status"
-                        className={getStatusColor(item.status)}
-                      >
-                        {t(item.status)}
-                      </span>,
-                    ]}
-                  >
-                    <List.Item.Meta
-                      title={
-                        <div>
-                          <a
-                            href={item.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="dark:text-blue-400 hover:underline"
-                          >
-                            {item.name}
-                          </a>
-                          {item.language && (
-                            <span className="ml-2 text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
-                              {Object.keys(LANGUAGES).find(
-                                (key) =>
-                                  LANGUAGES[key as keyof typeof LANGUAGES] ===
-                                  item.language
-                              ) || item.language}
-                            </span>
-                          )}
-                        </div>
-                      }
-                      description={
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          <div>{item.link}</div>
-                          <div>
-                            {t("submitted")}:{" "}
-                            {new Date(item.submittedAt).toLocaleDateString()}
-                          </div>
-                          {item.status === "rejected" && (
-                            <div>Rejected reason: {item.reason}</div>
-                          )}
-                        </div>
-                      }
-                    />
-                  </List.Item>
-                )}
-              />
-            ) : (
-              <Empty
-                description={
-                  <span className="dark:text-gray-400">
-                    {t("noRecommendedChannelsYet")}
-                  </span>
-                }
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-              />
-            )}
-          </div>
-        </Card>
+  return <div className="h-full overflow-hidden p-4 md:p-6">
+    <section className="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/85 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/[.05]">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 px-5 py-4 dark:border-white/10">
+        <h1 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white"><YoutubeOutlined className="text-red-500" />{t("yourRecommendedChannels")}</h1>
+        <div className="flex gap-2"><Button type="primary" onClick={() => setModalVisible(true)}>{t("recommendYoutubeChannel")}</Button><Button icon={<ReloadOutlined />} onClick={() => void fetchRecommendations()} loading={loading}>{t("refresh")}</Button></div>
+      </header>
+      <div className="min-h-0 flex-1 overflow-auto p-5">
+        {loading ? <div className="grid h-48 place-items-center"><Spin size="large" /></div> : recommendations.length ? <div className="grid gap-3">{recommendations.map((item) => <article key={`${item.link}-${item.submittedAt}`} className="rounded-xl border border-slate-200/80 bg-white/70 px-4 py-3 transition-colors hover:border-blue-300/70 dark:border-white/10 dark:bg-white/[.03] dark:hover:border-blue-400/40"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><a href={item.link} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-600 hover:underline dark:text-blue-300">{item.name}</a>{item.language && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-white/10 dark:text-slate-300">{Object.keys(LANGUAGES).find((key) => LANGUAGES[key as keyof typeof LANGUAGES] === item.language) || item.language}</span>}</div><p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">{item.link}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t("submitted")}: {new Date(item.submittedAt).toLocaleDateString()}</p>{item.status === "rejected" && <p className="mt-1 text-xs text-rose-600 dark:text-rose-300">{item.reason}</p>}</div><span className={`text-sm font-medium ${statusClass(item.status)}`}>{t(item.status)}</span></div></article>)}</div> : <Empty description={<span className="dark:text-gray-400">{t("noRecommendedChannelsYet")}</span>} image={Empty.PRESENTED_IMAGE_SIMPLE} />}
       </div>
-    </div>
-  );
-
-  return (
-    <>
-      <div className="h-full">
-        {renderDesktopView()}
-      </div>
-      
-
-      {/* 共用的Modal - 移动端优化 */}
-      <Modal
-        open={modalVisible}
-        onCancel={() => setModalVisible(false)}
-        footer={null}
-        title={
-          <div className="flex items-center">
-            <YoutubeOutlined className="mr-2 text-red-600 dark:text-red-500" />
-            <span>{t("recommendYoutubeChannel")}</span>
-          </div>
-        }
-        destroyOnClose
-        maskClosable={false}
-        width="90%"
-        style={{ maxWidth: 500 }}
-        className="mobile-modal"
-      >
-        <div className="pt-4">
-          <p className="text-gray-500 dark:text-gray-400 mb-6 text-sm">
-            {t("helpUsGrowByRecommending")}
-          </p>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                {t("youtubeChannelLink")}
-              </label>
-              <Input
-                placeholder={t("enterYoutubeChannelLink")}
-                value={channelLink}
-                onChange={(e) => setChannelLink(e.target.value)}
-                prefix={<LinkOutlined className="text-gray-400" />}
-                className="w-full dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600"
-                size="large"
-                onPressEnter={submitChannelRecommendation}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                {t("channelName")}
-              </label>
-              <Input
-                placeholder={t("enterChannelName")}
-                value={channelName}
-                onChange={(e) => setChannelName(e.target.value)}
-                className="w-full dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600"
-                size="large"
-                onPressEnter={submitChannelRecommendation}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                {t("language")}
-              </label>
-              <div className="flex items-center">
-                <TranslationOutlined className="mr-3 text-gray-400" />
-                <Select
-                  value={selectedLanguage}
-                  onChange={setSelectedLanguage}
-                  options={languageOptions}
-                  className="flex-1 dark:bg-gray-700 dark:text-gray-200"
-                  placeholder={t("selectLanguage")}
-                  size="large"
-                />
-              </div>
-            </div>
-
-            <div className="pt-4 space-y-3">
-              <Button
-                type="primary"
-                onClick={async () => {
-                  await submitChannelRecommendation();
-                  setModalVisible(false);
-                }}
-                loading={submitting}
-                className="w-full h-12 bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-base font-medium"
-                size="large"
-              >
-                {submitting ? t("submitting") : t("submit")}
-              </Button>
-              <Button
-                onClick={() => setModalVisible(false)}
-                className="w-full h-10 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600"
-                size="large"
-              >
-                {t("cancel")}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </Modal>
-    </>
-  );
-};
-
-export default ChannelRecommendation;
+    </section>
+    <Modal open={modalVisible} onCancel={() => !submitting && setModalVisible(false)} footer={null} title={<span className="flex items-center gap-2"><YoutubeOutlined className="text-red-500" />{t("recommendYoutubeChannel")}</span>} width={500} destroyOnHidden>
+      <div className="space-y-4 pt-3"><p className="text-sm text-slate-500 dark:text-slate-400">{t("helpUsGrowByRecommending")}</p><Input className={field} size="large" prefix={<LinkOutlined />} placeholder={t("enterYoutubeChannelLink")} value={channelLink} onChange={(e) => setChannelLink(e.target.value)} /><Input className={field} size="large" placeholder={t("enterChannelName")} value={channelName} onChange={(e) => setChannelName(e.target.value)} /><div className="flex items-center gap-3"><TranslationOutlined className="text-slate-400" /><Select className="channel-recommendation-select flex-1" popupClassName="channel-recommendation-select-dropdown" size="large" value={selectedLanguage} onChange={setSelectedLanguage} options={languageOptions} /></div><div className="grid gap-2 pt-2"><Button type="primary" size="large" loading={submitting} onClick={() => void submit()}>{submitting ? t("submitting") : t("submit")}</Button><Button size="large" onClick={() => setModalVisible(false)} disabled={submitting}>{t("cancel")}</Button></div></div>
+    </Modal>
+  </div>;
+}

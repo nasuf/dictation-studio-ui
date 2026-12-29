@@ -520,6 +520,7 @@ const enTranslations = {
   feedbackSubmitted: "Feedback submitted successfully",
   errorSubmittingFeedback: "Error submitting feedback",
   errorFetchingFeedback: "Error fetching feedback messages",
+  noFeedback: "No feedback yet",
 
   // Channel recommendation translations
   recommendYoutubeChannel: "Recommend YouTube Channel",
@@ -1500,6 +1501,7 @@ const zhTranslations = {
   feedbackSubmitted: "反馈提交成功",
   errorSubmittingFeedback: "反馈提交失败",
   errorFetchingFeedback: "获取反馈消息失败",
+  noFeedback: "暂无反馈",
   refresh: "刷新",
   // Channel recommendation translations
   recommendYoutubeChannel: "推荐YouTube频道",
@@ -2480,6 +2482,7 @@ const zhTraditionalTranslations = {
   feedbackSubmitted: "反饋提交成功",
   errorSubmittingFeedback: "反饋提交失敗",
   errorFetchingFeedback: "獲取反饋消息失敗",
+  noFeedback: "暫無反饋",
 
   // Payments
   creditCard: "信用卡",
@@ -3763,6 +3766,7 @@ const jaTranslations = {
   feedbackSubmitted: "フィードバックを送信しました",
   errorSubmittingFeedback: "フィードバックの送信に失敗しました",
   errorFetchingFeedback: "フィードバックの取得に失敗しました",
+  noFeedback: "フィードバックはまだありません",
   report: "報告",
   audioQuality: "音質",
   descriptionTooShort: "説明は10文字以上必要です",
@@ -4397,6 +4401,7 @@ const koTranslations = {
   feedbackSubmitted: "피드백이 성공적으로 제출되었습니다",
   errorSubmittingFeedback: "피드백 제출 중 오류가 발생했습니다",
   errorFetchingFeedback: "피드백 메시지를 가져오는 중 오류가 발생했습니다",
+  noFeedback: "아직 피드백이 없습니다",
   noMissedWordsYet: "아직 미완료 단어가 없습니다",
   contentCannotBeEmpty: "내용을 입력해주세요",
   refresh: "새로고침",
