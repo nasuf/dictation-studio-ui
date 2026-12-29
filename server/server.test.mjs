@@ -108,6 +108,16 @@ test("every public page has a share picture, and the site's own files exist", as
   }
 });
 
+test("only video pages name a video thumbnail, the same picture as their share picture", async () => {
+  const { body } = await get(base, "/dictation/video/ted/v1");
+  const image = body.match(/<meta property="og:image" content="([^"]*)"/)[1];
+  assert.match(image, /^https:\/\/i\.ytimg\.com\/vi\/v1\//);
+  assert.ok(body.includes(`<meta property="og:video:image" content="${image}" />`));
+  for (const address of ["/", "/dictation/video", "/dictation/video/ted", "/about"]) {
+    assert.doesNotMatch((await get(base, address)).body, /og:video/, address);
+  }
+});
+
 test("the articles are finished pages in both languages, without the app", async () => {
   for (const { path: address, paths, lang } of ARTICLES) {
     const { status, body } = await get(base, address);

@@ -284,6 +284,7 @@ function videoPage(site, channel, video) {
     title: `${video.title} – ${language} dictation practice | ${NAME}`,
     description,
     image: `https://i.ytimg.com/vi/${encodeURIComponent(video.id)}/hqdefault.jpg`,
+    showsVideo: true,
     jsonLd: [
       {
         // Not a VideoObject: the video is the creator's, this is an exercise based on it
@@ -374,6 +375,8 @@ function headHtml(site, page) {
           `<meta property="og:image:height" content="${SHARE_IMAGE.height}" />`,
           `<meta property="og:image:alt" content="${escapeHtml(SHARE_IMAGE.alt)}" />`,
         ]),
+    // Where Google looks for a video's thumbnail; it doesn't take og:image for that
+    page.showsVideo ? `<meta property="og:video:image" content="${escapeHtml(page.image)}" />` : "",
     `<meta name="twitter:card" content="${page.image ? "summary" : "summary_large_image"}" />`,
     page.jsonLd.length
       ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`
