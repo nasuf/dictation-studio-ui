@@ -44,6 +44,7 @@ import AdminScope from "@/components/admin/AdminScope";
 import RandomVideoModal from "@/components/RandomVideoModal";
 import SignInGate from "@/components/dictation/video/SignInGate";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { lazyWithReload } from "@/utils/lazyWithReload";
 
 // Loaded when their page is opened, so a visitor doesn't download the admin pages and their charts
 const loadVideoMain = () => import("@/components/dictation/video/VideoMain");
@@ -55,7 +56,7 @@ const VideoManagement = lazy(() => import("@/components/admin/VideoManagement"))
 const AdminPortal = lazy(() => import("@/components/admin/AdminPortal"));
 const UserManagement = lazy(() => import("@/components/admin/UserManagement"));
 const UserProgress = lazy(() => import("@/components/profile/Progress"));
-const ListeningReports = lazy(() => import("@/components/profile/ListeningReports"));
+const ListeningReports = lazyWithReload(() => import("@/components/profile/ListeningReports"));
 const Information = lazy(() => import("@/components/profile/Information"));
 const ChannelRecommendation = lazy(() => import("@/components/profile/ChannelRecommendation"));
 const Feedback = lazy(() => import("@/components/profile/Feedback"));
