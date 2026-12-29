@@ -156,6 +156,8 @@ export const api = {
     axiosInstance.get(`/service/video-list/${channelId}`, {
       params: { visibility, language },
     }),
+  getAdminVideoById: (videoId: string) =>
+    axiosInstance.get<{ channel_id: string; channel: Channel; video: Video }>(`/service/video-list/by-id/${encodeURIComponent(videoId)}`),
   // tags: comma-separated, videos with any of them
   getLibraryVideos: (params: { language: string; sort: string; offset: number; limit: number; tags?: string }) =>
     axiosInstance.get("/service/videos", { params }),

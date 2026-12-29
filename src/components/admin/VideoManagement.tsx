@@ -614,6 +614,8 @@ const VideoManagement: React.FC = () => {
   const [selectedLanguage, setSelectedLanguage] = useState<string>(
     LANGUAGES.All
   );
+  const [videoIdSearch, setVideoIdSearch] = useState("");
+  const [isSearchingVideo, setIsSearchingVideo] = useState(false);
   const [isAddVideoModalVisible, setIsAddVideoModalVisible] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [currentTranscript, setCurrentTranscript] = useState<TranscriptItem[]>(
@@ -767,6 +769,7 @@ const VideoManagement: React.FC = () => {
   const channelIsPublic = channel?.visibility === VISIBILITY_OPTIONS.Public;
   const listRequest = useRef(0);
   const activeChannel = useRef(selectedChannel);
+  const videoIdSearchActive = useRef(false);
 
   // Video analytics related state
   const [isAnalyticsModalVisible, setIsAnalyticsModalVisible] = useState(false);
@@ -782,6 +785,10 @@ const VideoManagement: React.FC = () => {
 
   useEffect(() => {
     activeChannel.current = selectedChannel;
+    if (videoIdSearchActive.current) {
+      setIsLoading(false);
+      return;
+    }
     if (selectedChannel) {
       fetchVideos(selectedChannel, selectedLanguage);
     } else {
@@ -789,6 +796,29 @@ const VideoManagement: React.FC = () => {
       setIsLoading(false);
     }
   }, [selectedChannel, selectedLanguage]);
+
+  const searchVideoById = async () => {
+    const id = videoIdSearch.trim();
+    if (!id) {
+      message.warning("Enter a video ID first");
+      return;
+    }
+    setIsSearchingVideo(true);
+    try {
+      const { data } = await api.getAdminVideoById(id);
+      videoIdSearchActive.current = true;
+      setSelectedLanguage(LANGUAGES.All);
+      setSelectedChannel(data.channel_id);
+      setSelectedChannelLink(data.channel.link || "");
+      setVideos([data.video]);
+      message.success(`Found video ${id}`);
+    } catch (error) {
+      setVideos([]);
+      message.error("Video ID not found");
+    } finally {
+      setIsSearchingVideo(false);
+    }
+  };
 
   const loadFilters = useCallback(async () => {
     if (!selectedChannel) {
@@ -2692,6 +2722,7 @@ const VideoManagement: React.FC = () => {
   ];
 
   const handleChannelChange = (value: string) => {
+    videoIdSearchActive.current = false;
     if (value !== selectedChannel) setVideos([]);
     setSelectedChannel(value);
     setSelectedChannelLink(
@@ -2700,6 +2731,7 @@ const VideoManagement: React.FC = () => {
   };
 
   const handleLanguageChange = (value: string) => {
+    videoIdSearchActive.current = false;
     setSelectedLanguage(value);
     // Check if the current selected channel matches the new language filter
     const currentChannel = channels.find((c) => c.id === selectedChannel);
@@ -3879,6 +3911,18 @@ const VideoManagement: React.FC = () => {
             <div className="block lg:hidden space-y-4">
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="flex items-center gap-2 flex-1">
+                  <span className="text-sm dark:text-white whitespace-nowrap">Video ID:</span>
+                  <Input.Search
+                    className="flex-1 min-w-0"
+                    placeholder="Search by video ID"
+                    value={videoIdSearch}
+                    onChange={(event) => setVideoIdSearch(event.target.value)}
+                    onSearch={() => void searchVideoById()}
+                    loading={isSearchingVideo}
+                    size="small"
+                  />
+                </div>
+                <div className="flex items-center gap-2 flex-1">
                   <span className="text-sm dark:text-white whitespace-nowrap">
                     Language:
                   </span>
@@ -4001,6 +4045,16 @@ const VideoManagement: React.FC = () => {
                   </Option>
                 ))}
               </Select>
+
+              <Input.Search
+                style={{ width: 190 }}
+                className="ml-2"
+                placeholder="Search Video ID"
+                value={videoIdSearch}
+                onChange={(event) => setVideoIdSearch(event.target.value)}
+                onSearch={() => void searchVideoById()}
+                loading={isSearchingVideo}
+              />
 
               <span className="text-sm dark:text-white mx-2">Channel:</span>
               <Select
