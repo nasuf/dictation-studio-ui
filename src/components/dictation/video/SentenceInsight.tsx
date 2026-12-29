@@ -39,7 +39,7 @@ export const SentenceInsightButton: React.FC<ButtonProps> = ({ insights, index, 
         event.stopPropagation();
         onToggle(event.currentTarget);
       }}
-      title={locked ? t("aiSentenceLockedTip", { limit: insights.access!.sentenceLimit }) : t("aiSentenceAnalysis")}
+      title={locked ? t("aiVideoLocked") : t("aiSentenceAnalysis")}
       className={`w-7 h-7 rounded-full flex items-center justify-center text-xs border transition-colors ${
         active
           ? "bg-purple-600 border-purple-600 text-white dark:bg-purple-500 dark:border-purple-500"
@@ -147,6 +147,9 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({
 
   const index = target?.index ?? -1;
   const locked = !!insights?.access && index >= 0 && isLocked(insights, index);
+  // The free AI videos
+  const free = insights?.access?.overview ?? { used: 0, limit: 0 };
+  const exhausted = free.used >= free.limit;
   const sentence = !locked && index >= 0 ? insights?.sentences?.[index] ?? null : null;
   const original = index >= 0 ? originals[index] : undefined;
   // Never substitute a model paraphrase or reordered text for the subtitle.
@@ -244,12 +247,12 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({
                 <div className="space-y-3">
                   <p className="leading-relaxed text-gray-600 dark:text-gray-400">
                     <LockOutlined className="mr-1.5 text-purple-500" />
-                    {t("aiSentenceTrialUsed", { limit: insights.access!.sentenceLimit })}
+                    {exhausted ? t("aiOverviewTrialUsed", { limit: free.limit }) : t("aiVideoLocked")}
                   </p>
                   <div className="flex items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                      <QuotaDots used={insights.access!.sentenceLimit} limit={insights.access!.sentenceLimit} />
-                      {t("aiSentenceTrialCount", { limit: insights.access!.sentenceLimit })}
+                      <QuotaDots used={free.used} limit={free.limit} />
+                      {t("aiTrialLeft", { left: Math.max(0, free.limit - free.used), limit: free.limit })}
                     </span>
                     <UpgradeLink />
                   </div>
@@ -316,19 +319,6 @@ export const SentenceInsightPopover: React.FC<PopoverProps> = ({
                   <motion.div variants={item}>
                     <AiNotice />
                   </motion.div>
-                  {!insights.access!.full && (
-                    // Free users see that this analysis is one of the trial's
-                    <motion.p
-                      variants={item}
-                      className="flex items-center justify-between gap-2 pt-2 border-t border-purple-100 dark:border-purple-800/60 text-xs text-gray-500 dark:text-gray-400"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <QuotaDots used={index + 1} limit={insights.access!.sentenceLimit} />
-                        {t("aiSentenceTrialNote", { number: index + 1, limit: insights.access!.sentenceLimit })}
-                      </span>
-                      <UpgradeLink label={t("upgradeShort")} />
-                    </motion.p>
-                  )}
                 </motion.div>
               ) : null}
             </div>

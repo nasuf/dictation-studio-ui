@@ -47,7 +47,10 @@ export default function PlanComparison({ limits, aiOnly }: Props) {
             {PLAN_COMPARISON.slice(aiOnly ? 1 : 0).map(([feature, free, paid]) => (
               <tr key={feature}>
                 <th scope="row" className="px-5 py-2.5 font-normal">{t(feature)}</th>
-                <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">{cell(free)}</td>
+                <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
+                  {/* Without the row on dictation there are no videos yet to be "the same" as */}
+                  {cell(aiOnly && free === "cmpMeaningFree" ? "cmpDictationFree" : free)}
+                </td>
                 <td className="px-3 py-2.5 font-medium text-slate-900 dark:text-white">{cell(paid)}</td>
               </tr>
             ))}
@@ -62,6 +65,7 @@ export default function PlanComparison({ limits, aiOnly }: Props) {
         <ul className="mt-2 list-disc space-y-1.5 pl-5 leading-6">
           <li>{t("packMetering")}</li>
           <li>{t("packReportRules")}</li>
+          {!aiOnly && <li>{t("cmpReportMixed")}</li>}
           <li>{t("packEarlyReview")}</li>
           <li>{t("packReviewRules", limits)}</li>
           <li>{t("packAvailability")}</li>

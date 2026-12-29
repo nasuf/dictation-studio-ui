@@ -6,6 +6,7 @@ import { AUTO_SILENCE_MS, VoiceInputQuota, VoiceInputStatus } from "@/hooks/useV
 import { Kbd } from "./ShortcutHints";
 import { QuotaDots, UpgradeLink } from "./InsightsPanel";
 import MicDevicePicker from "./MicDevicePicker";
+import { formatTimestamp } from "@/utils/util";
 
 const AUTO_INTRO_KEY = "voiceInputAutoIntroSeen";
 const MAX_ANSWER_S = 30;
@@ -326,9 +327,10 @@ const AnswerComposer: React.FC<Props> = ({
           {voice.quota && !active && (
             <span className="flex-shrink-0 flex items-center gap-2">
               <Tooltip
-                title={t(voice.quota.period === "day" ? "voiceInputQuotaToday" : "voiceInputQuotaMonth", {
+                title={t(voice.quota.period === "total" ? "voiceInputQuotaTotal" : "voiceInputQuotaMonth", {
                   used: voice.quota.used,
                   limit: voice.quota.limit,
+                  date: formatTimestamp(voice.quota.resetsAt, "date"),
                 })}
               >
                 <span
@@ -342,13 +344,10 @@ const AnswerComposer: React.FC<Props> = ({
                 >
                   <AudioOutlined className="text-[11px]" />
                   <QuotaDots used={voice.quota.used} limit={voice.quota.limit} />
-                  {t(voice.quota.period === "day" ? "voiceQuotaShortDay" : "voiceQuotaShortMonth", {
-                    used: voice.quota.used,
-                    limit: voice.quota.limit,
-                  })}
+                  {voice.quota.used}/{voice.quota.limit}
                 </span>
               </Tooltip>
-              {voice.quota.period === "day" && (quotaLow || quotaUsedUp) && <UpgradeLink label={t("upgradeShort")} />}
+              {voice.quota.period === "total" && (quotaLow || quotaUsedUp) && <UpgradeLink label={t("upgradeShort")} />}
             </span>
           )}
 

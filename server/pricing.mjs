@@ -7,8 +7,8 @@ export const PRICING = { en: "/pricing", zh: "/zh/pricing" };
 // Opens for everyone, but asks to sign in before it sells anything
 export const BUY_PATH = "/profile/upgrade-plan";
 
-// The allowances in the table are FREE_DICTATION_LIMIT (payments/plans.py), TRIAL_* and AI_LIMITS
-// (payments/entitlements.py) and LIMITS (insights/semantic_review.py) in the backend; the plans page has them in
+// The allowances in the table are FREE_DICTATION_LIMIT (payments/plans.py), AI_LIMITS and FREE_GLOSSARY_WORDS
+// (payments/entitlements.py) in the backend; the plans page has them in
 // PLAN_COMPARISON (src/utils/const.ts).
 
 // What the pages say while the backend hasn't answered: DEFAULTS and LIFETIME_PROMO_ENDS_MS in its payments/prices.py.
@@ -18,20 +18,20 @@ export const DEFAULT_PRICES = {
   prices: [
     ["CNY", "Premium", 30, "39.00"],
     ["CNY", "Premium", 365, "239.00"],
-    ["CNY", "Premium", 36500, "499.00", "369.00"],
+    ["CNY", "Premium", 36500, "599.00", "499.00"],
     ["CNY", "AI", 30, "19.00"],
-    ["CNY", "AI", 365, "79.00"],
-    ["CNY", "AI", 36500, "229.00", "169.00"],
+    ["CNY", "AI", 365, "129.00"],
+    ["CNY", "AI", 36500, "299.00", "259.00"],
     ["USD", "Premium", 30, "6.99"],
     ["USD", "Premium", 365, "45.00"],
-    ["USD", "Premium", 36500, "79.00", "59.00"],
+    ["USD", "Premium", 36500, "99.00", "79.00"],
     ["USD", "AI", 30, "3.99"],
-    ["USD", "AI", 365, "15.00"],
-    ["USD", "AI", 36500, "39.00", "29.00"],
+    ["USD", "AI", 365, "25.00"],
+    ["USD", "AI", 36500, "49.00", "39.00"],
     ["USD_RENEWING", "Premium", 30, "4.99"],
     ["USD_RENEWING", "Premium", 365, "32.00"],
     ["USD_RENEWING", "AI", 30, "2.49"],
-    ["USD_RENEWING", "AI", 365, "10.00"],
+    ["USD_RENEWING", "AI", 365, "18.00"],
   ].map(([list, plan, duration, price, offerPrice]) => ({ list, plan, duration, price, offerPrice })),
 };
 /** An answer of GET /payment/prices, if it has every price; an error otherwise. */
@@ -153,15 +153,15 @@ export const plansEn = () =>
     ["", "Free", "Membership"],
     [
       ["Word-by-word dictation", "5 videos in total", "Unlimited"],
-      ["Meaning dictation (AI)", "2 videos every 30 days", "100 videos every 30 days"],
-      ["AI video overview", "3 videos every 30 days", "Unlimited"],
-      ["AI sentence analysis", "First 3 sentences of each video", "Unlimited"],
-      ["AI dictation summary", "3 every 30 days", "100 every 30 days"],
-      ["AI word meanings in the notebook", "3 words in total", "Unlimited"],
-      ["AI voice input", "5 times a day", "1500 times every 30 days"],
+      ["Meaning dictation (AI)", "The same 5 videos", "80 videos every 30 days"],
+      ["AI video overview", "In your 5 videos", "Unlimited"],
+      ["AI sentence analysis", "In your 5 videos", "Unlimited"],
+      ["AI dictation summary", "5 in total", "100 every 30 days"],
+      ["AI word meanings in the notebook", "50 words in total", "Unlimited"],
+      ["AI voice input", "100 in total", "1500 times every 30 days"],
       ["AI listening report across videos", "1 in total", "1 for every 5 qualifying videos"],
-      ["AI scoring when you retry a report’s sentence", "20 every 30 days", "100 every 30 days"],
-      ["Retelling and dictation combined", "–", "Included"],
+      ["AI scoring when you retry a report’s sentence", "20 in total", "100 every 30 days"],
+      ["Retelling and dictation combined", "In your 5 videos", "Included"],
       ["Listening profile and practice across videos", "–", "Included"],
     ],
     { wide: true }
@@ -172,15 +172,15 @@ export const plansZh = () =>
     ["", "免费", "会员"],
     [
       ["逐词听写", "一共 5 个视频", "不限"],
-      ["语义听写（AI）", "每 30 天 2 个视频", "每 30 天 100 个视频"],
-      ["AI 视频概要", "每 30 天 3 个视频", "不限"],
-      ["AI 逐句解析", "每个视频前 3 句", "不限"],
-      ["AI 听写总结", "每 30 天 3 次", "每 30 天 100 次"],
-      ["单词本的 AI 释义", "共 3 个单词", "不限"],
-      ["AI 语音输入", "每天 5 次", "每 30 天 1500 次"],
+      ["语义听写（AI）", "就是这 5 个视频", "每 30 天 80 个视频"],
+      ["AI 视频概要", "5 个视频内全部开放", "不限"],
+      ["AI 逐句解析", "5 个视频内全部开放", "不限"],
+      ["AI 听写总结", "一共 5 次", "每 30 天 100 次"],
+      ["单词本的 AI 释义", "共 50 个单词", "不限"],
+      ["AI 语音输入", "一共 100 次", "每 30 天 1500 次"],
       ["跨视频的 AI 听力报告", "共 1 份", "每 5 个有效视频 1 份"],
-      ["重练报告里的句子时的 AI 评分", "每 30 天 20 次", "每 30 天 100 次"],
-      ["复述和听写结合练习", "–", "包含"],
+      ["重练报告里的句子时的 AI 评分", "一共 20 次", "每 30 天 100 次"],
+      ["复述和听写结合练习", "5 个视频内全部开放", "包含"],
       ["听力档案和跨视频练习", "–", "包含"],
     ],
     { wide: true }
@@ -231,7 +231,7 @@ ${pricesEn(now, prices)}
 
 <h2>What’s included</h2>
 ${plansEn()}
-<p>Allowances for 30 days count the last 30 days, not a calendar month. Repeating a video you have already dictated doesn’t use up your allowance. AI video overviews and sentence analysis are available for English, Japanese, Korean, German, Spanish and French videos. A video counts towards a listening report once you have worked on 5 different sentences of it, and the first report needs 50 sentences in one language.</p>
+<p>The free part is a total and doesn’t come back. You choose 5 videos and can practise them both ways, as often as you like. A member’s allowances start again every 30 days, counted from the day the membership began. A meaning video counts once, and practising it again is free. AI video overviews and sentence analysis are available for English, Japanese, Korean, German, Spanish and French videos. A video counts towards a listening report once you have worked on 5 different sentences of it, and the first report needs 5 videos and 50 sentences in one language. If the 5 videos of a free account are in several languages, all of those in one language are enough, from 3.</p>
 <p><strong>A membership pays for the practice tools and the AI features.</strong> We don’t sell videos or subtitles. The videos play in YouTube’s own player and belong to their creators.</p>
 
 <h2>AI pack for earlier lifetime members</h2>
@@ -275,7 +275,7 @@ ${pricesZh(now, prices)}
 
 <h2>包含的内容</h2>
 ${plansZh()}
-<p>“每 30 天”按最近 30 天计算，不是自然月。已经听写过的视频可以重复练，不再占用次数。AI 视频概要和逐句解析支持英语、日语、韩语、德语、西班牙语和法语视频。一个视频完成 5 个不同的句子，就算听力报告的有效视频，第一份报告还需要同一语言共 50 句。</p>
+<p>免费额度是一次性的总数，用完不恢复。你可以任选 5 个视频，两种听写方式都能用，也可以反复练。会员额度从开通那天起，每 30 天恢复一次。语义听写按视频计算，同一个视频再练不重复扣。AI 视频概要和逐句解析支持英语、日语、韩语、德语、西班牙语和法语视频。一个视频完成 5 个不同的句子，就算听力报告的有效视频，第一份报告需要同一语言的 5 个视频、共 50 句。如果免费账号的 5 个视频分属几种语言，练完其中一种语言的视频（至少 3 个）即可。</p>
 <p><strong>会员费用购买的是练习工具和 AI 功能。</strong>我们不出售视频或字幕。视频由 YouTube 官方播放器播放，版权属于各个创作者。</p>
 
 <h2>给早期永久会员的 AI 包</h2>

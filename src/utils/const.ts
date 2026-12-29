@@ -43,14 +43,14 @@ export const PLAN_TITLES: Record<string, string> = {
 export const PLAN_COMPARISON: [string, string, string][] = [
   ["cmpDictation", "cmpDictationFree", "cmpUnlimited"],
   ["cmpMeaning", "cmpMeaningFree", "cmpMeaningPaid"],
-  ["cmpOverview", "cmpOverviewFree", "cmpUnlimited"],
-  ["cmpSentences", "cmpSentencesFree", "cmpUnlimited"],
+  ["cmpOverview", "cmpInFree", "cmpUnlimited"],
+  ["cmpSentences", "cmpInFree", "cmpUnlimited"],
   ["cmpSummary", "cmpSummaryFree", "cmpSummaryPaid"],
   ["cmpWords", "cmpWordsFree", "cmpUnlimited"],
   ["cmpVoice", "cmpVoiceFree", "cmpVoicePaid"],
   ["cmpReport", "cmpReportFree", "cmpReportPaid"],
   ["cmpRetry", "cmpRetryFree", "cmpRetryPaid"],
-  ["cmpCombined", "", "cmpIncluded"],
+  ["cmpCombined", "cmpInFree", "cmpIncluded"],
   ["cmpProfile", "", "cmpIncluded"],
 ];
 

@@ -2,13 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/api";
 import { Microphone, startMicrophone } from "@/utils/microphone";
+import type { AiQuota } from "@/utils/type";
 
-export interface VoiceInputQuota {
-  used: number;
-  limit: number;
-  canProceed: boolean;
-  period: "day" | "month";
-}
+export type VoiceInputQuota = AiQuota;
 
 export type VoiceInputStatus = "idle" | "connecting" | "recording" | "finishing";
 

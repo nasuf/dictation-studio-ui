@@ -5,7 +5,9 @@ import { api } from "@/api/api";
 import { useExplanationLanguage } from "./useExplanationLanguage";
 import { REPORTS_CHANGED } from "@/utils/reportBadge";
 import { newlyBlocked } from "@/utils/jointPractice";
-import { SemanticSession } from "@/utils/type";
+import { SemanticSession, AiQuota } from "@/utils/type";
+import { meaningUsedUp } from "@/utils/meaningQuota";
+import { formatTimestamp } from "@/utils/util";
 
 // While a batch is being scored or the summary written (about ten seconds each), check again this often
 const POLL_MS = 2000;
@@ -79,12 +81,15 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
   }, [session]);
 
   const failed = (error: {
-    response?: { status?: number; data?: { error?: string; quota?: SemanticSession["quota"] } };
+    response?: { status?: number; data?: { error?: string; quota?: SemanticSession["quota"]; summaryQuota?: AiQuota } };
   }) => {
     const data = error?.response?.data;
     if (error?.response?.status === 403 && data?.quota) {
       setSession((prev) => (prev ? { ...prev, quota: { ...prev.quota, ...data.quota } } : prev));
-      message.warning(t("semanticQuotaUsed", { limit: data.quota.limit }));
+      message.warning(t(...meaningUsedUp(data.quota)));
+    } else if (error?.response?.status === 403 && data?.summaryQuota) {
+      const { period, limit, resetsAt } = data.summaryQuota;
+      message.warning(t(period === "month" ? "aiSummaryQuotaUsed" : "aiSummaryTrialUsed", { limit, date: formatTimestamp(resetsAt, "date") }));
     } else if (error?.response?.status === 400 && /too many times/.test(data?.error ?? "")) {
       message.warning(t("semanticTooManyAttempts", { max: session?.maxAttempts ?? 3 }));
     } else if (error?.response?.status === 422) {

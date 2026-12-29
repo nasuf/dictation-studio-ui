@@ -45,7 +45,7 @@ export function termsEn() {
 <li>If a renewal fails, it is tried once more. If that fails too, the subscription ends.</li>
 <li>Payments are handled by Waffo, which sells to you as our reseller. Its terms for buyers apply to the payment as well, and it may add tax.</li>
 <li>A yearly membership paid once lasts 365 days. A lifetime membership lasts for as long as we run ${NAME}, not for your own lifetime.</li>
-<li>Some AI features have an allowance for every 30 days, also with a membership. The allowances are shown with the prices.</li>
+<li>Some AI features have an allowance. The free one is a total. With a membership or an AI pack it starts again every 30 days, counted from the day that began. The allowances are shown with the prices.</li>
 <li>Prices can change. A change doesn’t affect a membership you have already paid for.</li>
 <li>Refunds are covered by the ${link(REFUNDS.en, "Refund Policy")}.</li>
 </ul>
@@ -129,7 +129,7 @@ export function termsZh() {
 <li>续费扣款失败时会再试一次，仍失败则订阅结束。</li>
 <li>付款由 Waffo 处理，它作为我们的经销商向你销售。付款同时适用 Waffo 的买家条款，也可能加收税费。</li>
 <li>单次付款的年度会员有效期为 365 天。永久会员在 ${NAME} 运营期间一直有效，不是指你的终身。</li>
-<li>部分 AI 功能每 30 天有使用额度，会员也一样。额度和价格列在一起。</li>
+<li>部分 AI 功能有使用额度。免费额度是一次性的总数；会员和 AI 包的额度从开通那天起，每 30 天恢复一次。额度和价格列在一起。</li>
 <li>价格可能调整，但不影响你已经付款的会员。</li>
 <li>退款按${link(REFUNDS.zh, "退款政策")}处理。</li>
 </ul>

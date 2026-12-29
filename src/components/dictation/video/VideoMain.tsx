@@ -103,6 +103,7 @@ import {
   TranscriptSegment,
   YOUTUBE_PLAYER_STATE,
 } from "@/utils/videoPlaybackUtils";
+import { meaningUsedUp } from "@/utils/meaningQuota";
 
 const GRADE_HIGHLIGHT: Record<GradeStatus, string> = {
   correct: "bg-green-200 dark:bg-green-700",
@@ -1763,7 +1764,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   sendVoiceRef.current = sendVoiceAnswer;
 
   const semanticLockedWarning = () =>
-    message.warning(t("semanticQuotaUsed", { limit: semanticSession?.quota.limit ?? 0 }));
+    semanticSession && message.warning(t(...meaningUsedUp(semanticSession.quota)));
 
   const submitAnswer = () => {
     if (semanticLocked) return semanticLockedWarning();
@@ -1812,6 +1813,12 @@ const VideoMain: React.ForwardRefRenderFunction<
     channelId, videoId, loaded && !isLoadingTranscript, transcriptVersion,
     semanticMode ? semanticAnswers.size > 0 : revealedSentences.length > 0
   );
+  // Its first score made this one of the free AI videos
+  const aiJustOpened = insights?.status === "locked" && !!semanticSession?.quota.videoUnlocked;
+  useEffect(() => {
+    if (aiJustOpened) requestInsights();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiJustOpened]);
   insightsRef.current = insights;
   const [sentenceInsight, setSentenceInsight] = useState<SentenceInsightTarget | null>(null);
   const closeSentenceInsight = useCallback(() => setSentenceInsight(null), []);
@@ -2166,7 +2173,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                     floating={floating}
                   />
                 )}
-                {fullAI && transcriptVersion && (
+                {userInfo?.email && transcriptVersion && (
                   <button type="button" data-guide="joint" className="glass-btn !px-3 !py-1.5 !text-xs text-indigo-700 dark:text-indigo-300"
                     onClick={() => {pauseForExercise(); setJointOpen(true);}}>
                     {t("coachJoint")}
@@ -2181,7 +2188,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                     ]).size} />
                   </span>
                 )}
-                {semanticMode && semanticSession && !semanticSession.quota.videoUnlocked && semanticSession.quota.limit <= 10 && (
+                {semanticMode && semanticSession && !semanticSession.quota.videoUnlocked && semanticSession.quota.period === "total" && (
                   <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
                     <QuotaDots used={semanticSession.quota.used} limit={semanticSession.quota.limit} />
                     {semanticSession.quota.canProceed
@@ -2189,14 +2196,13 @@ const VideoMain: React.ForwardRefRenderFunction<
                           left: Math.max(0, semanticSession.quota.limit - semanticSession.quota.used),
                           limit: semanticSession.quota.limit,
                         })
-                      : t("semanticQuotaUsed", { limit: semanticSession.quota.limit })}
+                      : t(...meaningUsedUp(semanticSession.quota))}
                     <UpgradeLink label={t("upgradeShort")} />
                   </span>
                 )}
-                {semanticMode && semanticLocked && (semanticSession?.quota.limit ?? 0) > 10 && (
+                {semanticLocked && semanticSession?.quota.period === "month" && (
                   <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
-                    {t("semanticQuotaUsed", { limit: semanticSession!.quota.limit })}
-                    <UpgradeLink label={t("upgradeShort")} />
+                    {t(...meaningUsedUp(semanticSession.quota))}
                   </span>
                 )}
               </div>

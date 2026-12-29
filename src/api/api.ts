@@ -6,7 +6,7 @@ import type { DifferenceCause } from "@/utils/differenceCauses";
 import type { Funnel } from "@/components/admin/Visitors";
 import type { ListeningAnalytics } from "@/components/admin/ListeningEffect";
 import type { CoachProfile } from "@/utils/pack";
-import type { AdminAuditEvent, AdminPrice, AdminPrices, PaymentMethodState, PaymentOrder, PlansOnSale, SemanticSession, Subscription } from "@/utils/type";
+import type { AiUsage, AdminAuditEvent, AdminPrice, AdminPrices, PaymentMethodState, PaymentOrder, PlansOnSale, SemanticSession, Subscription } from "@/utils/type";
 import type { PayMethod } from "@/utils/plans";
 import axios from "axios";
 import {
@@ -364,6 +364,7 @@ export const api = {
     }
   ) => axiosInstance.post(`/ai/dictation-summary/${channelId}/${videoId}`, body),
   getDictationSummaryQuota: () => axiosInstance.get("/ai/dictation-summary-quota"),
+  getAiUsage: () => axiosInstance.get<AiUsage>("/ai/usage"),
   // Semantic dictation: retellings scored by meaning, five at a time, and the overall summary
   getSemanticSession: (channelId: string, videoId: string, joint = false) =>
     axiosInstance.get<SemanticSession>(`/ai/semantic/${channelId}/${videoId}`, { params: joint ? { joint: 1 } : {} }),

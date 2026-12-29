@@ -139,13 +139,6 @@ const labels: Record<string, [string, string, string, string, string]> = {
   ],
   jointSubmit: ["Submit this set", "整组交卷", "整組交卷", "まとめて送信", "한 번에 제출"],
   jointReview: ["Review your two scores", "回看两项得分", "回看兩項得分", "二つのスコアを確認", "두 점수 비교"],
-  jointCharge: [
-    "The first successful score uses one semantic video credit. {{left}} of {{limit}} remain in the rolling 30-day period.",
-    "本视频首次评分成功扣 1 个语义听写视频额度。近 30 天还剩 {{left}}/{{limit}} 个。",
-    "本影片首次評分成功扣 1 個語義聽寫影片額度。近 30 天還剩 {{left}}/{{limit}} 個。",
-    "この動画の採点が初めて成功すると、意味ディクテーションの動画枠を 1 本使います。直近 30 日の残りは {{left}}/{{limit}} 本です。",
-    "이 영상에서 처음 채점에 성공하면 의미 받아쓰기 영상 1개가 차감돼요. 최근 30일 기준 {{limit}}개 중 {{left}}개 남았어요.",
-  ],
   jointUnlocked: [
     "This video is already unlocked. New sets and score reviews use no further video credits.",
     "本视频已解锁，继续练习和回看得分不再扣视频额度。", "本影片已解鎖，繼續練習和回看得分不再扣影片額度。",

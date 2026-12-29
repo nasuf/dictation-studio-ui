@@ -293,11 +293,12 @@ export interface VideoOverview {
 export interface VideoInsights {
   transcriptVersion?: string;
   // generating: the first viewer started it and it fills in batch by batch, so poll again
-  status: "idle" | "ready" | "generating" | "failed" | "unavailable";
+  // locked: without full AI access, the video isn't one of the user's free ones
+  status: "idle" | "ready" | "generating" | "failed" | "unavailable" | "locked";
   access?: {
     full: boolean;
     overview: { allowed: boolean; used: number; limit: number };
-    // -1 = every sentence
+    // -1 = every sentence, 0 = none: the video is locked
     sentenceLimit: number;
   };
   overview?: VideoOverview | null;
@@ -549,12 +550,21 @@ export interface WordGlossary {
   locked: string[];
 }
 
-// Usage of a metered AI feature over its period
+// Use of a metered AI feature. total: the free part, which never comes back. month: a member's, which starts again
+// at resetsAt (ms)
 export interface AiQuota {
   used: number;
   limit: number;
   canProceed: boolean;
-  period: "day" | "month";
+  period: "total" | "month";
+  resetsAt: number | null;
+}
+
+// GET /ai/usage
+export interface AiUsage {
+  full: boolean;
+  resetsAt: number | null;
+  items: Record<"semantic_dictation" | "dictation_summary" | "shadowing" | "report_retry", AiQuota>;
 }
 
 export interface DictationSummary {
@@ -613,6 +623,7 @@ export interface SemanticSession {
   summary: { status: "generating" | "ready" | "failed"; content: SemanticSummaryContent | null; scored: number } | null;
   // Per video: videoUnlocked once this video used its one use
   quota: AiQuota & { videoUnlocked: boolean };
+  summaryQuota: AiQuota;
   total: number;
   // Retold sentences needed before the summary can be written
   summaryFrom: number;

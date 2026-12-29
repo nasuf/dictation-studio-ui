@@ -17,6 +17,7 @@ import { localCurrency, money, type Currency, type PayOption, type SalePlan } fr
 import { sitePage } from "@/utils/sitePages";
 import type { PaymentOrder, PlansOnSale } from "@/utils/type";
 import { formatTimestamp } from "@/utils/util";
+import AiUsageCard from "./AiUsageCard";
 import Checkout from "./Checkout";
 import PlanCards from "./PlanCards";
 import PlanComparison from "./PlanComparison";
@@ -315,6 +316,7 @@ const MemberPlans: React.FC = () => {
                 <Subscriptions subscriptions={subscriptions} onChange={(next) => setSale({ ...sale, subscriptions: next })} />
               </div>
             )}
+            <AiUsageCard refresh={paidOrder} />
             {inviteDiscount && inviteBanner}
             {!allUnlocked && (
               <>

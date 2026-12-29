@@ -7,6 +7,7 @@ import { jointCandidates, jointFocus, newlyBlocked } from "@/utils/jointPractice
 import type { SemanticSession, TranscriptItem } from "@/utils/type";
 import ClipPlayer from "./ClipPlayer";
 import { SemanticSentenceBody } from "./SemanticSentence";
+import { meaningUsedUp } from "@/utils/meaningQuota";
 
 interface Props {
   channelId: string;
@@ -230,7 +231,7 @@ function Session({ channelId, videoId, transcript, language, version, revealed, 
                   {t(quota.videoUnlocked ? "jointUnlocked" : "jointCharge", { left: Math.max(0, quota.limit - quota.used), limit: quota.limit })}
                 </p>
                 {!eligible.length ? !review && <p className={muted}>{t("jointNone")}</p> : !quota.canProceed ? (
-                  <p className={muted}>{t("semanticQuotaUsed", { limit: quota.limit })}</p>
+                  <p className={muted}>{t(...meaningUsedUp(quota))}</p>
                 ) : (
                   <button type="button" className={primary} disabled={!canStart} onClick={() => {
                     invalidate();

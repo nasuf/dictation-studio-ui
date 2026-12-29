@@ -18,6 +18,7 @@ import { AI_CARD_CLASS, AiGlow, QuotaDots, UpgradeLink } from "./InsightsPanel";
 import { DifficultyMeter } from "./VideoCard";
 import ReportGuide from "@/components/profile/ReportGuide";
 import AiNotice from "@/components/AiNotice";
+import { formatTimestamp } from "@/utils/util";
 
 interface Props {
   open: boolean;
@@ -85,7 +86,7 @@ const DictationSummaryModal: React.FC<Props> = ({
   );
   const summaryKeyRef = useRef<string | null>(null);
   const requestSeq = useRef(0);
-  const fullAccess = !!quota && quota.limit > 10;
+  const fullAccess = quota?.period === "month";
   const insufficient = analysis.answered < 2 || !focused.length;
   const generate = useCallback(async (automatic = false) => {
     const current = ++requestSeq.current;
@@ -221,7 +222,7 @@ const DictationSummaryModal: React.FC<Props> = ({
           <p className="leading-relaxed text-gray-600 dark:text-gray-400">
             <LockOutlined className="mr-1.5 text-purple-500" />
             {fullAccess
-              ? t("aiSummaryQuotaUsed", { limit: quota.limit })
+              ? t("aiSummaryQuotaUsed", { limit: quota.limit, date: formatTimestamp(quota.resetsAt, "date") })
               : t("aiSummaryTrialUsed", { limit: quota.limit })}
           </p>
           {!fullAccess && (

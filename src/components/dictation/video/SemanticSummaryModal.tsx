@@ -4,7 +4,8 @@ import { CheckCircleFilled, ReloadOutlined, RobotOutlined } from "@ant-design/ic
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { SemanticSession } from "@/utils/type";
-import { AI_CARD_CLASS, AiGlow } from "./InsightsPanel";
+import { formatTimestamp } from "@/utils/util";
+import { AI_CARD_CLASS, AiGlow, QuotaDots, UpgradeLink } from "./InsightsPanel";
 import { CoachHistory } from "./CoachPractice";
 import { SEMANTIC_DIMENSIONS } from "./SemanticSentence";
 import AiNotice from "@/components/AiNotice";
@@ -49,7 +50,8 @@ const List: React.FC<{ title: string; items: string[]; mark: string; tone: strin
 
 // The end of a semantic dictation: the average meaning score and the three grades across the retold
 // sentences, then the AI's overall review of what the learner understands and what they lose. The
-// review is asked for when the modal opens, and again once more sentences were scored since.
+// review is asked for when the modal opens for the first time. Later, and on the free plan always, it is up to the
+// learner: each one uses an AI summary.
 const SemanticSummaryModal: React.FC<Props> = ({ open, onClose, session, onRequest, onReplay, onPractice }) => {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
@@ -60,17 +62,33 @@ const SemanticSummaryModal: React.FC<Props> = ({ open, onClose, session, onReque
     .slice(0,3);
   const stale = !summary || summary.scored !== scored.length || session.answers.some((a) => !a.result);
   const generating = summary?.status === "generating";
+  const { summaryQuota } = session;
+  const member = summaryQuota.period === "month";
   const average = (pick: (r: NonNullable<(typeof scored)[number]["result"]>) => number) =>
     scored.length ? scored.reduce((sum, a) => sum + pick(a.result!), 0) / scored.length : 0;
   const score = Math.round(average((r) => r.score));
 
   useEffect(() => {
-    if (open && stale && !generating && session.answers.length >= session.summaryFrom) onRequest();
+    if (open && member && !summary && summaryQuota.canProceed && session.answers.length >= session.summaryFrom) onRequest();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const item = { hidden: { opacity: 0, y: reduceMotion ? 0 : 8 }, show: { opacity: 1, y: 0 } };
   const content = summary?.content;
+
+  const allowance = summaryQuota.canProceed ? !member && (
+    <span className="inline-flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+      <QuotaDots used={summaryQuota.used} limit={summaryQuota.limit} />
+      {t("aiSummaryTrialLeft", { left: summaryQuota.limit - summaryQuota.used, limit: summaryQuota.limit })}
+    </span>
+  ) : (
+    <span className="inline-flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+      {member
+        ? t("aiSummaryQuotaUsed", { limit: summaryQuota.limit, date: formatTimestamp(summaryQuota.resetsAt, "date") })
+        : t("aiSummaryTrialUsed", { limit: summaryQuota.limit })}
+      {!member && <UpgradeLink label={t("upgradeShort")} />}
+    </span>
+  );
 
   const aiSection = () => {
     if (generating) {
@@ -100,10 +118,15 @@ const SemanticSummaryModal: React.FC<Props> = ({ open, onClose, session, onReque
             </motion.p>
           )}
           {summary?.status === "failed" || stale ? (
-            <button type="button" onClick={onRequest} className="glass-btn !px-3 !py-1 !text-xs gap-1.5">
-              <ReloadOutlined />
-              {t("semanticSummaryUpdate")}
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              {summaryQuota.canProceed && (
+                <button type="button" onClick={onRequest} className="glass-btn !px-3 !py-1 !text-xs gap-1.5">
+                  <ReloadOutlined />
+                  {t("semanticSummaryUpdate")}
+                </button>
+              )}
+              {allowance}
+            </div>
           ) : null}
         </motion.div>
       );
@@ -120,10 +143,15 @@ const SemanticSummaryModal: React.FC<Props> = ({ open, onClose, session, onReque
       );
     }
     return (
-      <button type="button" onClick={onRequest} className="glass-btn glass-btn-accent !px-3 !py-1.5 !text-xs gap-1.5">
-        <RobotOutlined />
-        {t("semanticSummaryGenerate")}
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        {summaryQuota.canProceed && (
+          <button type="button" onClick={onRequest} className="glass-btn glass-btn-accent !px-3 !py-1.5 !text-xs gap-1.5">
+            <RobotOutlined />
+            {t("semanticSummaryGenerate")}
+          </button>
+        )}
+        {allowance}
+      </div>
     );
   };
 

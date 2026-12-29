@@ -165,7 +165,7 @@ test("the prices are open to everyone, name the AI models and match in both lang
   const inYuan = (graph) => graph[0].mainEntity.offers.filter((offer) => offer.priceCurrency === "CNY").map((offer) => offer.price);
   const [en, zh] = ["/pricing", "/zh/pricing"].map((address) => articlePage(SITE, address, null, lastOfferDay));
   for (const [{ body, jsonLd: graph }, prefix] of [[en, ""], [zh, "/zh"]]) {
-    for (const price of ["¥39", "¥239", "¥369", "¥499", "¥19", "¥79", "¥169", "¥229"]) assert.ok(body.includes(price), price);
+    for (const price of ["¥39", "¥239", "¥499", "¥599", "¥19", "¥129", "¥259", "¥299"]) assert.ok(body.includes(price), price);
     for (const model of [AI_MODEL, "qwen3-asr-flash-realtime"]) {
       for (const text of [body, ...["/terms", "/privacy"].map((path) => articlePage(SITE, prefix + path, null, 0).body)]) {
         assert.ok(text.includes(`<code>${model}</code>`), model);
@@ -174,12 +174,12 @@ test("the prices are open to everyone, name the AI models and match in both lang
     assert.match(body, /<h2 id="ai-models">/);
     for (const path of ["/terms", "/privacy", "/refunds", "/about"]) assert.ok(body.includes(`href="${prefix}${path}"`), path);
     assert.ok(body.includes(`href="${BUY_PATH}"`));
-    assert.deepEqual(inYuan(graph), ["0", "39", "239", "369"]);
+    assert.deepEqual(inYuan(graph), ["0", "39", "239", "499"]);
   }
   assert.equal(cells(en.body), cells(zh.body));
   const later = articlePage(SITE, "/pricing", null, lastOfferDay + 60_000);
-  assert.doesNotMatch(later.body, /¥369|¥169/);
-  assert.equal(inYuan(later.jsonLd).at(-1), "499");
+  assert.doesNotMatch(later.body, /¥499|¥259/);
+  assert.equal(inYuan(later.jsonLd).at(-1), "599");
 });
 
 test("both currencies are in the page, one payment and subscriptions, and a script shows the reader's", () => {
@@ -187,10 +187,10 @@ test("both currencies are in the page, one payment and subscriptions, and a scri
   const page = (address, now = lastOfferDay) => articlePage(SITE, address, null, now);
   for (const prefix of ["", "/zh"]) {
     const { body, jsonLd: graph } = page(`${prefix}/pricing`);
-    for (const price of ["$4.99", "$32", "$6.99", "$45", "$59", "$79", "$2.49", "$10", "$3.99", "$15", "$29"]) assert.ok(body.includes(price), price);
+    for (const price of ["$4.99", "$32", "$6.99", "$45", "$79", "$99", "$2.49", "$18", "$3.99", "$25", "$39", "$49"]) assert.ok(body.includes(price), price);
     const inDollars = graph[0].mainEntity.offers.filter((offer) => offer.priceCurrency === "USD").map((offer) => offer.price);
-    assert.deepEqual(inDollars, ["6.99", "45", "59"]);
-    assert.doesNotMatch(page(`${prefix}/pricing`, lastOfferDay + 60_000).body, /\$59|\$29/);
+    assert.deepEqual(inDollars, ["6.99", "45", "79"]);
+    assert.doesNotMatch(page(`${prefix}/pricing`, lastOfferDay + 60_000).body, /\$79|\$39/);
     for (const [address, sections] of [["/pricing", 4], ["/about", 2]]) {
       const { body: text } = page(prefix + address);
       assert.equal(text.match(/<section data-currency="(CNY|USD)">/g).length, sections, address);
@@ -216,11 +216,11 @@ test("the pages say the prices an admin has set, and never half an answer", asyn
     Object.assign(changed.prices.find((p) => p.list === list && p.plan === plan && p.duration === duration), values);
   set("CNY", "Premium", 30, { price: "45.00" });
   set("USD_RENEWING", "Premium", 30, { price: "5.49" });
-  set("CNY", "Premium", 36500, { price: "599.00", offerPrice: "399.50" });
+  set("CNY", "Premium", 36500, { price: "699.00", offerPrice: "399.50" });
   for (const path of ["/pricing", "/zh/pricing", "/about", "/zh/about"]) {
     const { body } = articlePage(SITE, path, null, now, changed);
-    for (const price of ["¥45 ", "$5.49", "¥399.50", "¥599"]) assert.ok(body.includes(price), `${path} ${price}`);
-    assert.doesNotMatch(body, /¥39 |\$4\.99|¥369/, path);
+    for (const price of ["¥45 ", "$5.49", "¥399.50", "¥699"]) assert.ok(body.includes(price), `${path} ${price}`);
+    assert.doesNotMatch(body, /¥39 |\$4\.99|¥499/, path);
   }
   const offers = articlePage(SITE, "/pricing", null, now, changed).jsonLd[0].mainEntity.offers;
   assert.deepEqual(offers.slice(1, 4).map((offer) => offer.price), ["45", "239", "399.50"]);
@@ -254,12 +254,12 @@ test("the articles take their numbers from the catalog, and the price from the d
 
   const lastOfferDay = Date.parse("2027-02-28T23:59:00+08:00");
   const priceOf = (now) => page("/about", now).jsonLd[0].mainEntity.offers.filter((offer) => offer.priceCurrency === "CNY").at(-1).price;
-  assert.match(page("/about", lastOfferDay).body, /¥369 until 28 February 2027, then ¥499/);
-  assert.equal(priceOf(lastOfferDay), "369");
+  assert.match(page("/about", lastOfferDay).body, /¥499 until 28 February 2027, then ¥599/);
+  assert.equal(priceOf(lastOfferDay), "499");
   const later = page("/about", lastOfferDay + 60_000);
-  assert.match(later.body, /<td>¥499<\/td>/);
-  assert.doesNotMatch(later.body, /¥369/);
-  assert.equal(priceOf(lastOfferDay + 60_000), "499");
+  assert.match(later.body, /<td>¥599<\/td>/);
+  assert.doesNotMatch(later.body, /¥499/);
+  assert.equal(priceOf(lastOfferDay + 60_000), "599");
 });
 
 test("the channels are ranked by their videos' average level, in three groups", () => {

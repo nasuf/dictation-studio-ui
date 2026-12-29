@@ -3,26 +3,23 @@ export interface PackAccess {
   full: boolean;
   source: "ai_pack" | "membership" | "admin" | null;
   aiPackExpireTime: number | null;
-  trial?: { overviewVideos: number; analyzedSentences: number; glossaryWords: number };
+  trial?: { videos: number; glossaryWords: number };
   reportReview?: { trial: number; full: number; perSentence: number };
   limits?: Partial<Record<"semantic_dictation" | "dictation_summary" | "shadowing", { trial: number; full: number }>>;
 }
 
-// Keep the previous API compatible during a rolling release. All card and preview text uses this map.
+// The numbers in the comparison of plans, with those of the backend's AI_LIMITS until it has answered.
 export function packLimits(access?: PackAccess | null) {
   const { trial, limits } = access ?? {};
   return {
-    overview: trial?.overviewVideos ?? 3,
-    sentences: trial?.analyzedSentences ?? 3,
-    glossary: trial?.glossaryWords ?? 3,
-    semanticTrial: limits?.semantic_dictation?.trial ?? 2,
-    semanticFull: limits?.semantic_dictation?.full ?? 100,
+    glossary: trial?.glossaryWords ?? 50,
+    semanticFull: limits?.semantic_dictation?.full ?? 80,
     reviewTrial: access?.reportReview?.trial ?? 20,
     reviewFull: access?.reportReview?.full ?? 100,
     reviewPerSentence: access?.reportReview?.perSentence ?? 2,
-    summaryTrial: limits?.dictation_summary?.trial ?? 3,
+    summaryTrial: limits?.dictation_summary?.trial ?? 5,
     summaryFull: limits?.dictation_summary?.full ?? 100,
-    voiceTrial: limits?.shadowing?.trial ?? 5,
+    voiceTrial: limits?.shadowing?.trial ?? 100,
     voiceFull: limits?.shadowing?.full ?? 1500,
   };
 }

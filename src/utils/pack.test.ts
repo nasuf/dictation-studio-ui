@@ -46,16 +46,17 @@ test("all five locales provide the same card keys and interpolation fields", () 
 
 test("metered products have independent units and take limits from the access endpoint", () => {
   const old = packLimits();
-  assert.equal(old.summaryTrial, 3);
-  assert.equal(old.semanticTrial, 2);
+  assert.equal(old.summaryTrial, 5);
+  assert.equal(old.voiceTrial, 100);
+  assert.equal(old.semanticFull, 80);
   assert.equal(old.voiceFull, 1500);
   assert.deepEqual([old.reviewTrial, old.reviewFull, old.reviewPerSentence], [20, 100, 2]);
   assert.deepEqual(packLimits({
     source: "ai_pack", full: true, aiPackExpireTime: null,
-    trial: { overviewVideos: 1, analyzedSentences: 7, glossaryWords: 4 },
+    trial: { videos: 5, glossaryWords: 4 },
     reportReview: { trial: 0, full: 36, perSentence: 1 },
     limits: { semantic_dictation: { trial: 0, full: 90 }, dictation_summary: { trial: 5, full: 80 } },
-  }), { ...old, overview: 1, sentences: 7, glossary: 4, semanticTrial: 0, semanticFull: 90,
+  }), { ...old, glossary: 4, semanticFull: 90,
     summaryTrial: 5, summaryFull: 80, reviewTrial: 0, reviewFull: 36, reviewPerSentence: 1 });
 });
 

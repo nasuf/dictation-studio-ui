@@ -74,7 +74,7 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
     return { ...entry, reference: true, meaning: found.meaning, ipa: found.ipa, reading: found.reading, pos: found.pos };
   };
   const answered = context?.sentences.some((sentence) => sentence.answered) ?? false;
-  const locked = !!context?.insights && !context.insights.access?.full;
+  const locked = !!context?.insights && context.insights.access?.sentenceLimit === 0;
   const missedCount = entries.filter((e) => e.missed).length;
   const keyCount = entries.filter((e) => e.key).length;
 
@@ -276,7 +276,7 @@ const VocabularyModal: React.FC<Props> = ({ visible, onClose, videoMainRef }) =>
               {locked ? (
                 <>
                   <LockOutlined className="mr-1" />
-                  {t("vocabularyTrial")} <UpgradeLink />
+                  {t("aiVideoLocked")} <UpgradeLink />
                   {(context?.transcriptVersion || context?.insights?.transcriptVersion) && (
                     <span className="mt-1 block">{t("guideSaveContext")}</span>
                   )}
