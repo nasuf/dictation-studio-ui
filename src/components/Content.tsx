@@ -470,6 +470,9 @@ const AppContent: React.FC<AppContentProps> = ({
       trigger={["click"]}
       placement="bottomRight"
       rootClassName="rail-dropdown"
+      // This menu is tall enough that the shared scaleY entrance motion looks like a wobble.
+      // Open it at its final geometry so the trigger and menu stay visually stable.
+      transitionName=""
       menu={{
         selectedKeys: [selectedLanguage],
         onClick: ({ key }) => handleLanguageChange(key),
