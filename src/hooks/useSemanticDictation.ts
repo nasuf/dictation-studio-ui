@@ -124,7 +124,7 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
         // The original was seen elsewhere: the two scores can't be compared, but the retelling still counts
         .catch((error) => { if (error?.response?.status === 400) return save(); throw error; })
       : save();
-    request
+    return request
       .then(receive)
       .catch((error) => {
         if (keyRef.current !== key) return;

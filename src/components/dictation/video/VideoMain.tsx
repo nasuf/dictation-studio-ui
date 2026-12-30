@@ -8,7 +8,7 @@ import React, {
   useImperativeHandle,
   useLayoutEffect,
 } from "react";
-import { message, Modal, Tag, Spin, Button } from "antd";
+import { message, Modal, Spin, Button } from "antd";
 import {
   StepBackwardOutlined,
   StepForwardOutlined,
@@ -70,7 +70,7 @@ import { ResizeCorner, useFloatingPlayer } from "@/hooks/useFloatingPlayer";
 import ModePicker from "./ModePicker";
 import { rememberMode, savedMode, type DictationMode } from "@/utils/dictationMode";
 import { canPair } from "@/utils/jointPractice";
-import { GRADE_TEXT } from "@/utils/gradeStyles";
+import { WordGrades } from "./WordGrades";
 import { useReportGoal } from "@/hooks/useReportGoal";
 import { useSemanticDictation } from "@/hooks/useSemanticDictation";
 import { useMeaningQuota } from "@/hooks/useMeaningQuota";
@@ -99,7 +99,7 @@ import {
 import { store, type RootState } from "@/redux/store";
 import { markVideoOpened } from "@/redux/videoCacheSlice";
 import { detectLanguage } from "@/utils/languageUtils";
-import { dictationProgress, gradeAnswer, GradeStatus, missedWords as missedWordsOf } from "@/utils/grading";
+import { dictationProgress, gradeAnswer, missedWords as missedWordsOf } from "@/utils/grading";
 import {
   VideoPlaybackController,
   VideoPlaybackState,
@@ -107,13 +107,6 @@ import {
   YOUTUBE_PLAYER_STATE,
 } from "@/utils/videoPlaybackUtils";
 import { meaningUsedUp } from "@/utils/meaningQuota";
-
-const GRADE_HIGHLIGHT: Record<GradeStatus, string> = {
-  correct: "bg-green-200 dark:bg-green-700",
-  near: "bg-yellow-200 dark:bg-yellow-600",
-  missing: "bg-red-200 dark:bg-red-700",
-  extra: "bg-red-200 dark:bg-red-700",
-};
 
 // Whether the dictation can be ended with a summary yet, and whether this attempt's summary has
 // been seen (the toolbar button reads "View summary" then, until another answer comes in)
@@ -346,8 +339,8 @@ const VideoMain: React.ForwardRefRenderFunction<
     retoldRef.current = next;
     setRetoldState(next);
   }, []);
-  // What was written for those sentences on this visit; the server keeps only its score
-  const [written, setWritten] = useState<Record<number, string>>({});
+  // Counts the sentences written after a retelling, to save each once the retelling is stored
+  const [pairsStored, setPairsStored] = useState(0);
   const semantic = useSemanticDictation(channelId, videoId, semanticMode && loaded && !isLoadingTranscript, transcriptVersion);
   const semanticSession = semantic.session;
   const meaningQuota = useMeaningQuota(semanticSession, `${channelId}:${videoId}`, loaded);
@@ -1024,6 +1017,12 @@ const VideoMain: React.ForwardRefRenderFunction<
     });
   };
 
+  const keepWords = (index: number, text: string) => {
+    setTranscript((items) => items.map((item, i) => (i === index ? { ...item, userInput: text } : item)));
+    setRevealedSentences((prev) => (prev.includes(index) ? prev : [...prev, index]));
+    setSummaryViewed(false);
+  };
+
   // Voice answers are saved for the sentence they were spoken for, which may no longer be the
   // current one, and must not clear what the user has started on the next sentence
   const saveUserInput = (
@@ -1037,28 +1036,21 @@ const VideoMain: React.ForwardRefRenderFunction<
       const first = retoldRef.current;
       if (first?.index === index) {
         setRetold(null);
-        setWritten((prev) => ({ ...prev, [index]: text.trim() }));
-        semantic.submit(index, first.text,
-          coachEvent(index, { ...transcript[index], language: channel?.language, userInput: text.trim() }, false));
-      } else semantic.submit(index, text);
+        // The measurement goes with the retelling; the words are kept as any word-by-word answer, so every
+        // mode shows them. Saved only afterwards: the server refuses a pair whose words it already has.
+        void semantic.submit(index, first.text,
+          coachEvent(index, { ...transcript[index], language: channel?.language, userInput: text.trim() }, false))
+          ?.then(() => setPairsStored((value) => value + 1));
+        keepWords(index, text);
+        setWordsSentenceIndex((at) => Math.max(at, index));
+      } else void semantic.submit(index, text);
       semanticAnsweredRef.current = true;
-      // Practice time is still saved with the word-by-word progress (whose answers stay as they were)
+      // Practice time is still saved with the word-by-word progress
       setRevision((value) => value + 1);
     } else if (text.trim() !== "") {
       if (measured) recordAnswer(index, text, review);
       if (firstAnswerRef.current?.index === index) setFirstAnswer(null);
-      setTranscript((prevTranscript) => {
-        const newTranscript = [...prevTranscript];
-        newTranscript[index] = {
-          ...newTranscript[index],
-          userInput: text,
-        };
-        return newTranscript;
-      });
-      setRevealedSentences((prev) =>
-        prev.includes(index) ? prev : [...prev, index]
-      );
-      setSummaryViewed(false);
+      keepWords(index, text);
 
       // 标记有未保存的更改
       setRevision((value) => value + 1);
@@ -1144,7 +1136,6 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, [currentSentenceIndex, mode]);
   useEffect(() => {
     setRetold(null);
-    setWritten({});
   }, [channelId, videoId, setRetold]);
   const skipWords = () => {
     keepRetelling();
@@ -1179,12 +1170,6 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   const compareInputWithTranscript = (input: string, transcript: string) =>
     gradeAnswer(input, transcript, channel?.language);
-
-  const writtenWords = (index: number) => {
-    if (!written[index]) return undefined;
-    const { originalInputResult: typed, transcriptResult: original } = compareInputWithTranscript(written[index], transcript[index].transcript);
-    return { typed, original };
-  };
 
   const populateMissedWords = () => {
     const missedWords = transcript.flatMap((item, index) =>
@@ -1286,6 +1271,10 @@ const VideoMain: React.ForwardRefRenderFunction<
     const timer = window.setTimeout(() => void autoSaveProgressRef.current?.(), 100);
     return () => window.clearTimeout(timer);
   }, [autoSaveInputCount, channelId, videoId]);
+
+  useEffect(() => {
+    if (pairsStored) void autoSaveProgressRef.current?.();
+  }, [pairsStored]);
 
   const removeMissedWord = (word: string) => {
     setMissedWords((prev) => prev.filter((w) => w !== word));
@@ -1955,6 +1944,63 @@ const VideoMain: React.ForwardRefRenderFunction<
       />
     ) : null;
 
+  // One compact row: a score, replay, and the AI analysis
+  const sentenceActions = (index: number, score: React.ReactNode) => (
+    <div className="flex-shrink-0 flex items-center gap-1 p-1 rounded-full bg-gray-900/[0.04] dark:bg-white/[0.06]">
+      {score}
+      <button
+        type="button"
+        onClick={() => {
+          lastActivityRef.current = Date.now();
+          stopCurrentSentence();
+          setCurrentSentenceIndex(index);
+          playSentence(transcript[index]);
+        }}
+        title={t("playThisSentence")}
+        className="w-7 h-7 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-400/20 transition-colors"
+      >
+        <PlayCircleOutlined />
+      </button>
+      {sentenceInsightButton(index)}
+    </div>
+  );
+
+  // The words are graded alike wherever they were written; the meaning alike wherever it was retold. Combined
+  // dictation shows both, each with its own score.
+  const sentenceCard = (item: TranscriptItem, index: number) => {
+    const answer = semanticMode ? semanticAnswers.get(index) : undefined;
+    if (semanticMode ? !answer : !revealedSentences.includes(index)) {
+      return <div className="p-2 mr-4"><p className="text-gray-800 dark:text-gray-200">{item.transcript}</p></div>;
+    }
+    const words = mode === "words" || (mode === "combined" && revealedSentences.includes(index) && item.userInput)
+      ? compareInputWithTranscript(item.userInput || "", item.transcript) : null;
+    return (
+      <>
+        {words && (
+          <div className="flex justify-between items-start p-2">
+            <div className="flex-1 mr-4"><WordGrades grades={words} /></div>
+            {sentenceActions(index, <ScoreChip percentage={words.completionPercentage} />)}
+          </div>
+        )}
+        {answer && (
+          <div className={`flex justify-between items-start p-2 ${words ? "mt-1 border-t border-gray-900/[0.07] pt-3 dark:border-white/10" : ""}`}>
+            <div className="flex-1 mr-4">
+              <SemanticSentenceBody
+                original={words ? undefined : item.transcript}
+                answer={answer}
+                waiting={!!semanticSession && semanticPending(semanticSession) < semanticSession.batch}
+                wordScore={mode === "combined" && answer.pairedScore != null ? words?.completionPercentage ?? answer.pairedScore : undefined}
+              />
+            </div>
+            {words ? (
+              <div className="flex-shrink-0 p-1 rounded-full bg-gray-900/[0.04] dark:bg-white/[0.06]"><SemanticScore answer={answer} /></div>
+            ) : sentenceActions(index, <SemanticScore answer={answer} />)}
+          </div>
+        )}
+      </>
+    );
+  };
+
   // From half way through the user can stop and see the summary; at 100% it opens by itself
   const summaryButton = (className = "") =>
     summaryAvailable ? (
@@ -2366,104 +2412,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                             !isAnswered(index) ? "blurred" : ""
                           } ${index === currentSentenceIndex ? "current" : ""}`}
                         >
-                          <div className="flex justify-between items-start p-2">
-                            <div className="flex-1 mr-4">
-                              {semanticMode ? (
-                                semanticAnswers.has(index) ? (
-                                  <SemanticSentenceBody
-                                    original={item.transcript}
-                                    answer={semanticAnswers.get(index)!}
-                                    waiting={!!semanticSession && semanticPending(semanticSession) < semanticSession.batch}
-                                    written={writtenWords(index)}
-                                  />
-                                ) : (
-                                  <p className="text-gray-800 dark:text-gray-200">{item.transcript}</p>
-                                )
-                              ) : revealedSentences.includes(index) ? (
-                                <>
-                                  <p className="flex flex-wrap gap-1 text-gray-800 dark:text-gray-200 mb-2">
-                                    {compareInputWithTranscript(
-                                      item.userInput || "",
-                                      item.transcript
-                                    ).transcriptResult.map(
-                                      (word, wordIndex) => (
-                                        <span
-                                          key={wordIndex}
-                                          className={`${GRADE_HIGHLIGHT[word.status]} inline-flex items-center align-middle px-1 py-0.5 rounded leading-snug`}
-                                        >
-                                          {word.word}
-                                        </span>
-                                      )
-                                    )}
-                                  </p>
-                                  <p className="text-gray-600 dark:text-gray-400 text-sm mt-2">
-                                    <Tag color="blue">{t("yourInput")}</Tag>{" "}
-                                    {item.userInput &&
-                                      compareInputWithTranscript(
-                                        item.userInput,
-                                        item.transcript
-                                      ).originalInputResult.map(
-                                        (word, wordIndex) => (
-                                          <React.Fragment key={wordIndex}>
-                                            <span className={GRADE_TEXT[word.status]}>{word.word}</span>{" "}
-                                          </React.Fragment>
-                                        )
-                                      )}
-                                  </p>
-                                </>
-                              ) : (
-                                <p className="text-gray-800 dark:text-gray-200">
-                                  {item.transcript}
-                                </p>
-                              )}
-                            </div>
-                            {semanticMode && semanticAnswers.has(index) && (
-                              <div className="flex-shrink-0 flex items-center gap-1 p-1 rounded-full bg-gray-900/[0.04] dark:bg-white/[0.06]">
-                                <SemanticScore answer={semanticAnswers.get(index)!} />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    lastActivityRef.current = Date.now();
-                                    stopCurrentSentence();
-                                    setCurrentSentenceIndex(index);
-                                    playSentence(transcript[index]);
-                                  }}
-                                  title={t("playThisSentence")}
-                                  className="w-7 h-7 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-400/20 transition-colors"
-                                >
-                                  <PlayCircleOutlined />
-                                </button>
-                                {sentenceInsightButton(index)}
-                              </div>
-                            )}
-                            {!semanticMode && revealedSentences.includes(index) && (
-                              // One compact row: the sentence's score, replay, and the AI analysis
-                              <div className="flex-shrink-0 flex items-center gap-1 p-1 rounded-full bg-gray-900/[0.04] dark:bg-white/[0.06]">
-                                <ScoreChip
-                                  percentage={
-                                    compareInputWithTranscript(
-                                      item.userInput || "",
-                                      item.transcript
-                                    ).completionPercentage
-                                  }
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    lastActivityRef.current = Date.now();
-                                    stopCurrentSentence();
-                                    setCurrentSentenceIndex(index);
-                                    playSentence(transcript[index]);
-                                  }}
-                                  title={t("playThisSentence")}
-                                  className="w-7 h-7 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-400/20 transition-colors"
-                                >
-                                  <PlayCircleOutlined />
-                                </button>
-                                {sentenceInsightButton(index)}
-                              </div>
-                            )}
-                          </div>
+                          {sentenceCard(item, index)}
                         </div>
                       ))}
                     </div>
@@ -2482,7 +2431,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         diagnosis={
           // The word-by-word check compares the answer with the subtitle word by word: meaningless for a
           // retelling in the learner's own words
-          !semanticMode && sentenceInsight && revealedSentences.includes(sentenceInsight.index) && transcript[sentenceInsight.index]
+          mode !== "semantic" && sentenceInsight && revealedSentences.includes(sentenceInsight.index) && transcript[sentenceInsight.index]
             ? diagnoseSentence({ ...transcript[sentenceInsight.index], language: channel?.language })
             : null
         }

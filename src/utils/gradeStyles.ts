@@ -7,3 +7,11 @@ export const GRADE_TEXT: Record<GradeStatus, string> = {
   missing: "text-red-600 dark:text-red-400",
   extra: "text-red-600 dark:text-red-400 line-through",
 };
+
+// The original, word by word
+export const GRADE_HIGHLIGHT: Record<GradeStatus, string> = {
+  correct: "bg-green-200 dark:bg-green-700",
+  near: "bg-yellow-200 dark:bg-yellow-600",
+  missing: "bg-red-200 dark:bg-red-700",
+  extra: "bg-red-200 dark:bg-red-700",
+};
