@@ -354,6 +354,13 @@ const VideoMain: React.ForwardRefRenderFunction<
   // The sentences answered in the current mode
   const isAnswered = (index: number) =>
     semanticMode ? semanticAnswers.has(index) : revealedSentences.includes(index);
+  // Passed over without an answer: the original is shown, with nothing to grade, save or send to the AI. In
+  // word-by-word mode that is a revealed sentence without words; retelling keeps its own list, so that neither
+  // gives the other's sentences away
+  const [skippedMeanings, setSkippedMeanings] = useState<number[]>([]);
+  const isSkipped = (index: number) =>
+    semanticMode ? !semanticAnswers.has(index) && skippedMeanings.includes(index)
+      : revealedSentences.includes(index) && !transcript[index]?.userInput?.trim();
   // Switching mode leaves the other one exactly where it was: its own sentence, answers and
   // scores. Playback stops; playing a sentence seeks to it, so the player is left where it is
   // (seekTo on a player that hasn't started yet starts it, and nothing would stop it).
@@ -372,7 +379,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     setUserInput("");
   };
 
-  // Semantic dictation resumes at the first sentence not retold yet, once its answers are in
+  // Semantic dictation resumes after the last sentence retold, past any that were skipped, once its answers are in
   const semanticSeatedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!semanticMode || !semanticSession || isLoadingTranscript || transcript.length === 0) return;
@@ -380,7 +387,8 @@ const VideoMain: React.ForwardRefRenderFunction<
     if (semanticSeatedRef.current === key) return;
     semanticSeatedRef.current = key;
     const answered = new Set(semanticSession.answers.map((a) => a.index));
-    const next = transcript.findIndex((_, index) => !answered.has(index));
+    const last = Math.max(-1, ...answered);
+    const next = last + 1 < transcript.length ? last + 1 : transcript.findIndex((_, index) => !answered.has(index));
     const index = next === -1 ? transcript.length - 1 : next;
     setSemanticSentenceIndex(index);
   }, [semanticMode, semanticSession, isLoadingTranscript, transcript, channelId, videoId]);
@@ -696,6 +704,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       setTranscript(transcript.map((item) => ({ ...item, userInput: "" })));
     }
     setRevealedSentences([]);
+    setSkippedMeanings([]);
     setWordsSentenceIndex(0);
     setOverallCompletion(0);
     setOverallAccuracy(0);
@@ -1107,7 +1116,7 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // Semantic dictation with the word-for-word step: keep the retelling and play the sentence again
   const pairNext = (index: number) =>
-    mode === "combined" && !!transcriptVersion && retoldRef.current?.index !== index &&
+    mode === "combined" && !!transcriptVersion && retoldRef.current?.index !== index && !skippedMeanings.includes(index) &&
     canPair(index, transcript[index], revealedSentencesRef.current, semanticSession);
   const holdForWords = (text: string, index: number) => {
     if (!text.trim() || index !== currentSentenceIndex || !pairNext(index)) return false;
@@ -1135,10 +1144,21 @@ const VideoMain: React.ForwardRefRenderFunction<
     if (first && voiceSubmitRef.current?.index !== first.index) keepRetellingRef.current();
   }, [currentSentenceIndex, mode]);
   useEffect(() => {
+    setSkippedMeanings([]);
     setRetold(null);
   }, [channelId, videoId, setRetold]);
   const skipWords = () => {
     keepRetelling();
+    setUserInput("");
+    scheduleNextSentence();
+  };
+
+  // Nothing written: on to the next sentence, showing this one if it has no answer yet
+  const skipSentence = () => {
+    const index = currentSentenceIndex;
+    if (semanticMode && !isAnswered(index)) setSkippedMeanings((prev) => (prev.includes(index) ? prev : [...prev, index]));
+    revealCurrentSentence();
+    if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
     setUserInput("");
     scheduleNextSentence();
   };
@@ -1155,6 +1175,7 @@ const VideoMain: React.ForwardRefRenderFunction<
       return;
     }
     if (holdForSecondListen()) return;
+    if (!userInput.trim() && !firstAnswer) return skipSentence();
     if (firstAnswer && !userInput.trim()) keepFirstAnswer();
     else saveUserInput();
     revealCurrentSentence();
@@ -1793,11 +1814,12 @@ const VideoMain: React.ForwardRefRenderFunction<
     if (voiceSubmitRef.current) return;
     lastActivityRef.current = Date.now();
     const index = currentSentenceIndex;
-    if (voice.status === "connecting" || (autoAnswerRef.current !== null && !voice.heard)) {
-      // Nothing said yet: submit what is typed, if anything
+    const autoWaiting = autoAnswerRef.current !== null && !voice.heard;
+    if (voice.status === "connecting" || autoWaiting) {
+      // Nothing said yet: submit what is typed; with nothing typed either, auto mode skips the sentence
       voice.cancel();
       autoAnswerRef.current = null;
-      if (!userInput.trim()) return;
+      if (!userInput.trim() && (!autoWaiting || guide)) return;
       submitTyped();
       return;
     }
@@ -1824,7 +1846,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   const submitAnswer = () => {
     if (semanticLocked) return semanticLockedWarning();
     if (voiceActive) return sendVoiceAnswer();
-    if (!userInput.trim()) return;
+    if (!userInput.trim() && guide) return;
     lastActivityRef.current = Date.now();
     submitTyped();
   };
@@ -1933,7 +1955,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   // The shared sentence analysis (translation, words, note) on every answered sentence, in either mode:
   // it was generated once for the video, so semantic dictation shows it at no extra cost
   const sentenceInsightButton = (index: number) =>
-    isAnswered(index) ? (
+    isAnswered(index) || isSkipped(index) ? (
       <SentenceInsightButton
         insights={insights}
         index={index}
@@ -1968,6 +1990,17 @@ const VideoMain: React.ForwardRefRenderFunction<
   // The words are graded alike wherever they were written; the meaning alike wherever it was retold. Combined
   // dictation shows both, each with its own score.
   const sentenceCard = (item: TranscriptItem, index: number) => {
+    if (isSkipped(index)) {
+      return (
+        <div className="flex justify-between items-start p-2">
+          <div className="flex-1 mr-4">
+            <p className="text-gray-800 dark:text-gray-200">{item.transcript}</p>
+            <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{t("sentenceSkipped")}</p>
+          </div>
+          {sentenceActions(index, null)}
+        </div>
+      );
+    }
     const answer = semanticMode ? semanticAnswers.get(index) : undefined;
     if (semanticMode ? !answer : !revealedSentences.includes(index)) {
       return <div className="p-2 mr-4"><p className="text-gray-800 dark:text-gray-200">{item.transcript}</p></div>;
@@ -2313,18 +2346,16 @@ const VideoMain: React.ForwardRefRenderFunction<
                   </button>
                 </div>
               )}
-              {mode === "combined" && !!semanticSession && !semanticAnswers.has(currentSentenceIndex) && !!transcript[currentSentenceIndex]?.userInput && (
+              {mode === "combined" && !!semanticSession && !semanticAnswers.has(currentSentenceIndex) &&
+                (!!transcript[currentSentenceIndex]?.userInput || skippedMeanings.includes(currentSentenceIndex)) && (
                 <p role="status" className="rounded-xl bg-indigo-500/10 px-4 py-2 text-center text-sm text-indigo-900 dark:text-indigo-100">
                   {t("pairSeen")}
                 </p>
               )}
               {semanticMode && retold?.index === currentSentenceIndex && (
-                <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-500/10 px-4 py-2 text-sm text-indigo-900 dark:text-indigo-100">
-                  <span>{t("pairPrompt")}</span>
-                  <button type="button" className="glass-btn !px-3 !py-1 !text-xs" onClick={skipWords}>
-                    {t("pairSkip")}
-                  </button>
-                </div>
+                <p role="status" className="rounded-xl bg-indigo-500/10 px-4 py-2 text-center text-sm text-indigo-900 dark:text-indigo-100">
+                  {t("pairPrompt")}
+                </p>
               )}
               {pausedAt === currentSentenceIndex && (
                 <p role="status" className="rounded-xl bg-indigo-500/10 px-4 py-2 text-center text-sm text-indigo-900 dark:text-indigo-100">
@@ -2355,6 +2386,10 @@ const VideoMain: React.ForwardRefRenderFunction<
                 micReady={micReady}
                 onCancel={cancelVoice}
                 onSubmit={submitAnswer}
+                pass={guide || semanticLocked ? undefined
+                  : semanticMode && retold ? { label: t("pairSkip") }
+                  : isAnswered(currentSentenceIndex) || isSkipped(currentSentenceIndex) || firstAnswer ? { label: t("next") }
+                  : { label: t("skipSentence"), hint: t("skipSentenceHint") }}
                 placeholder={semanticMode ? t(retold ? "pairPlaceholder" : "semanticPlaceholder") : undefined}
               />
               </div>
@@ -2407,9 +2442,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                         <div
                           key={index}
                           className={`subtitle-item ${
-                            isAnswered(index) ? "revealed" : ""
-                          } ${
-                            !isAnswered(index) ? "blurred" : ""
+                            isAnswered(index) || isSkipped(index) ? "revealed" : "blurred"
                           } ${index === currentSentenceIndex ? "current" : ""}`}
                         >
                           {sentenceCard(item, index)}
@@ -2431,7 +2464,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         diagnosis={
           // The word-by-word check compares the answer with the subtitle word by word: meaningless for a
           // retelling in the learner's own words
-          mode !== "semantic" && sentenceInsight && revealedSentences.includes(sentenceInsight.index) && transcript[sentenceInsight.index]
+          mode !== "semantic" && sentenceInsight && revealedSentences.includes(sentenceInsight.index) && transcript[sentenceInsight.index]?.userInput?.trim()
             ? diagnoseSentence({ ...transcript[sentenceInsight.index], language: channel?.language })
             : null
         }

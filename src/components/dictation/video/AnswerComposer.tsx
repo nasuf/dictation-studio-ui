@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Popover, Switch, Tooltip } from "antd";
-import { AudioOutlined, InfoCircleOutlined } from "@ant-design/icons";
+import { AudioOutlined, InfoCircleOutlined, StepForwardOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { AUTO_SILENCE_MS, VoiceInputQuota, VoiceInputStatus } from "@/hooks/useVoiceInput";
 import { Kbd } from "./ShortcutHints";
@@ -38,6 +38,8 @@ interface Props {
   micReady: boolean;
   onCancel: () => void;
   onSubmit: () => void;
+  // What the button does with nothing to submit; without it, the button waits for an answer
+  pass?: { label: string; hint?: string };
   // What the empty box asks for (semantic dictation asks for the meaning, not the words)
   placeholder?: string;
 }
@@ -144,6 +146,7 @@ const AnswerComposer: React.FC<Props> = ({
   micReady,
   onCancel,
   onSubmit,
+  pass,
   placeholder,
 }) => {
   const { t } = useTranslation();
@@ -162,6 +165,7 @@ const AnswerComposer: React.FC<Props> = ({
     const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(timer);
   }, [voice.startedAt]);
+  const empty = !value.trim() && (voice.waiting || !active);
   const elapsed = voice.startedAt ? Math.max(0, Math.floor((now - voice.startedAt) / 1000)) : 0;
 
   // Auto mode: a bar along Send fills while the user is silent; full means it submits
@@ -362,14 +366,18 @@ const AnswerComposer: React.FC<Props> = ({
             <button
               type="button"
               onClick={onSubmit}
-              disabled={voice.waiting ? !value.trim() : !active && !value.trim()}
-              title={t(active ? "voiceInputSend" : "submitAndNext")}
-              className="relative overflow-hidden h-9 px-4 rounded-full flex items-center gap-1.5 text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 disabled:bg-gray-200 disabled:text-gray-400 dark:disabled:bg-gray-700 dark:disabled:text-gray-500 disabled:cursor-not-allowed transition-colors"
+              disabled={empty && !pass}
+              title={empty && pass ? pass.hint ?? pass.label : t(active ? "voiceInputSend" : "submitAndNext")}
+              className={`relative overflow-hidden h-9 px-4 rounded-full flex items-center gap-1.5 text-sm font-medium whitespace-nowrap ${
+                empty && pass
+                  ? "text-blue-700 bg-blue-500/10 hover:bg-blue-500/20 dark:text-blue-200 dark:bg-blue-400/15 dark:hover:bg-blue-400/25"
+                  : "text-white bg-blue-500 hover:bg-blue-600"
+              } disabled:bg-gray-200 disabled:text-gray-400 dark:disabled:bg-gray-700 dark:disabled:text-gray-500 disabled:cursor-not-allowed transition-colors`}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              {empty && pass ? <StepForwardOutlined /> : <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-              </svg>
-              {t(active ? "voiceInputSend" : "composerSubmit")}
+              </svg>}
+              {empty && pass ? pass.label : t(active ? "voiceInputSend" : "composerSubmit")}
               {auto && recording && (
                 <span
                   ref={pauseBarRef}

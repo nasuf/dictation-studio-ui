@@ -162,6 +162,27 @@ const labels: Record<string, [string, string, string, string, string]> = {
     "残り {{left}}/{{limit}} 本",
     "영상 {{left}}/{{limit}}개 남음",
   ],
+  skipSentence: [
+    "Skip",
+    "跳过",
+    "跳過",
+    "スキップ",
+    "건너뛰기",
+  ],
+  skipSentenceHint: [
+    "Can't make it out? Skip it: the original is shown, nothing is graded and no allowance is used.",
+    "听不出来可以跳过：显示原文，不批改，也不消耗额度",
+    "聽不出來可以跳過：顯示原文，不批改，也不消耗額度",
+    "聞き取れないときはスキップできます。原文を表示し、採点も利用枠の消費もしません。",
+    "들리지 않으면 건너뛰세요. 원문을 보여 주고, 채점도 횟수 차감도 없어요.",
+  ],
+  sentenceSkipped: [
+    "Skipped",
+    "已跳过",
+    "已跳過",
+    "スキップしました",
+    "건너뜀",
+  ],
   pairPrompt: [
     "Meaning saved. Listen again and write the sentence word for word.",
     "大意已记下。再听一遍，逐词写下原句。",
