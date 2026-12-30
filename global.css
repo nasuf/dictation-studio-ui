@@ -4816,6 +4816,29 @@ html:not(.dark) .glass-segmented-item[data-active="true"] {
   border-color: rgb(255 255 255 / 0.08) !important;
 }
 
+.pack-preview-modal .ant-modal-body {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(100 116 139 / 0.8) transparent;
+}
+.pack-preview-modal .ant-modal-body::-webkit-scrollbar {
+  width: 10px;
+}
+.pack-preview-modal .ant-modal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pack-preview-modal .ant-modal-body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: rgb(100 116 139 / 0.8);
+}
+.dark .pack-preview-modal .ant-modal-body {
+  scrollbar-color: rgb(148 163 184 / 0.65) transparent;
+}
+.dark .pack-preview-modal .ant-modal-body::-webkit-scrollbar-thumb {
+  background-color: rgb(148 163 184 / 0.65);
+}
+
 .dark .rail-dropdown .ant-dropdown-menu {
   background: rgb(38 38 40 / 0.72) !important;
   border-color: rgb(255 255 255 / 0.08);

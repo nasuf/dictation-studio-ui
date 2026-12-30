@@ -26,6 +26,7 @@ export default function PackPreview() {
         footer={null}
         width={720}
         centered
+        className="pack-preview-modal"
         styles={{ body: { maxHeight: "72vh", overflowY: "auto" } }}
       >
         <div className="space-y-5 pr-2 py-1 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
