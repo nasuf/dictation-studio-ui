@@ -22,6 +22,7 @@ import { api } from "@/api/api";
 import { useLanguageToggle } from "@/hooks/useLanguageToggle";
 import { UI_LANGUAGE_NAMES } from "@/utils/uiLanguage";
 import { useLatestReportGoal } from "@/hooks/useReportGoal";
+import { goalText } from "@/utils/reportMetrics";
 import { useReportBadge } from "@/hooks/useReportBadge";
 import { REPORTS_PATH } from "@/utils/reportBadge";
 import { RootState } from "@/redux/store";
@@ -301,7 +302,7 @@ const AppRail: React.FC<Props> = ({
             active={section.active}
             aria-current={section.active ? "page" : undefined}
             aria-label={section.key === "reports" && unread ? t("reportsUnread") : section.label}
-            hint={section.key === "reports" && goal && !unread ? `${section.label} · ${t("reportGoalRail", { done: goal.done, total: goal.total })}` : undefined}
+            hint={section.key === "reports" && goal && !unread ? t(...goalText(goal)) : undefined}
             onClick={section.key === "reports" ? onOpenReports : () => navigate(section.to)}
           />
         ))}

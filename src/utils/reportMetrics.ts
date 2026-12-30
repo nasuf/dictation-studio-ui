@@ -43,6 +43,9 @@ export function reportGoal(counter: ReportCounter, answered: number) {
   };
 }
 export type ReportGoal = NonNullable<ReturnType<typeof reportGoal>>;
+/** What is left before the report, in words: arguments for t(). */
+export const goalText = ({ left, sentences }: ReportGoal): [string, { count: number }] =>
+  left ? ["reportGoalVideos", { count: left }] : sentences ? ["reportGoalSentences", { count: sentences }] : ["reportGoalReady", { count: 0 }];
 const REPORT_INTERVAL = 5;
 
 const groups = {

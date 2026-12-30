@@ -1,7 +1,7 @@
 import { ChartBarIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { useOpenReports } from "@/hooks/useOpenReports";
-import type { ReportGoal } from "@/utils/reportMetrics";
+import { goalText, type ReportGoal } from "@/utils/reportMetrics";
 
 // At the end of a practice: what the listening report is good for, and how far it is
 export default function ReportProgress({ goal }: { goal: ReportGoal | null }) {
@@ -14,7 +14,7 @@ export default function ReportProgress({ goal }: { goal: ReportGoal | null }) {
       <ChartBarIcon className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-300" />
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="font-medium text-gray-900 dark:text-gray-100">
-          {ready ? t("reportGoalReady") : goal.left ? t("reportGoalVideos", { count: goal.left }) : t("reportGoalSentences", { count: goal.sentences })}
+          {t(...goalText(goal))}
         </p>
         {!ready && (
           <div className="flex items-center gap-1.5" role="img" aria-label={t("reportGoalRail", { done: goal.done, total: goal.total })}>
