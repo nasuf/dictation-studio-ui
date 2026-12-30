@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reportHint,
+import { reportGoal,
   abilityGroups, comparablePairs, completedPlan, evidenceExcerpt, nearestObservation, percent, pointBreakdown,
   reportLanguages, reportMode, reportProgress, skillKey, trendWindow,
 } from "./reportMetrics.ts";
@@ -112,14 +112,14 @@ test("all five report languages expose the same labels and interpolation variabl
   }
 });
 
-test("the counter beside a dictation names the one thing still missing", () => {
+test("the next report counts this video as soon as enough of it is answered", () => {
   const counter = { language: "en", videos: 3, next: 5, first: true, complete: 30, minSentences: 50, minPerVideo: 5, here: 2, locked: false };
-  assert.deepEqual(reportHint(counter, 3), { key: "here", count: 2 });
-  // The fifth answer counts before the server is asked again
-  assert.deepEqual(reportHint(counter, 5), { key: "videos", count: 1 });
-  assert.deepEqual(reportHint({ ...counter, here: 6 }, 6), { key: "videos", count: 2 });
-  assert.deepEqual(reportHint({ ...counter, videos: 5, here: 6 }, 6), { key: "sentences", count: 20 });
-  assert.deepEqual(reportHint({ ...counter, videos: 5, here: 6, complete: 50 }, 6), { key: "ready", count: 0 });
-  assert.deepEqual(reportHint({ ...counter, videos: 10, next: 10, first: false, here: 6 }, 6), { key: "ready", count: 0 });
-  assert.equal(reportHint({ ...counter, locked: true }, 6), null);
+  assert.deepEqual(reportGoal(counter, 3), { total: 5, left: 2, done: 3, here: 2, sentences: 0 });
+  assert.deepEqual(reportGoal(counter, 5), { total: 5, left: 1, done: 4, here: 0, sentences: 0 });
+  assert.deepEqual(reportGoal({ ...counter, here: 6 }, 6), { total: 5, left: 2, done: 3, here: 0, sentences: 0 });
+  assert.deepEqual(reportGoal({ ...counter, videos: 5, here: 6 }, 6), { total: 5, left: 0, done: 5, here: 0, sentences: 20 });
+  assert.deepEqual(reportGoal({ ...counter, videos: 5, here: 6, complete: 50 }, 6), { total: 5, left: 0, done: 5, here: 0, sentences: 0 });
+  // Later reports: five videos each, however many came before
+  assert.deepEqual(reportGoal({ ...counter, videos: 12, next: 15, first: false, here: 6 }, 6), { total: 5, left: 3, done: 2, here: 0, sentences: 0 });
+  assert.equal(reportGoal({ ...counter, locked: true }, 6), null);
 });

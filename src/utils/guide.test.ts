@@ -45,7 +45,7 @@ test("neighbours share one hole", () => {
 test("the tour leaves out what the page doesn't show, but always explains the finished sentence", () => {
   assert.deepEqual(tourStops(() => true), [...TOUR]);
   assert.deepEqual(tourStops(() => false), ["sentence"]);
-  assert.ok(!tourStops((mark) => mark !== "joint").includes("joint"));
+  assert.ok(!tourStops((mark) => mark !== "voice").includes("voice"));
   // One of the two is enough for a shared stop
   assert.deepEqual(tourStops((mark) => mark === "rail-progress"), ["sentence", "words"]);
   assert.deepEqual(marksOf("settings"), ["settings"]);

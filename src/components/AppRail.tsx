@@ -21,6 +21,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/api/api";
 import { useLanguageToggle } from "@/hooks/useLanguageToggle";
 import { UI_LANGUAGE_NAMES } from "@/utils/uiLanguage";
+import { useLatestReportGoal } from "@/hooks/useReportGoal";
 import { useReportBadge } from "@/hooks/useReportBadge";
 import { REPORTS_PATH } from "@/utils/reportBadge";
 import { RootState } from "@/redux/store";
@@ -58,14 +59,16 @@ const RailRow = React.forwardRef<
     collapsed: boolean;
     active?: boolean;
     trailing?: React.ReactNode;
+    // More than the label, for the tooltip
+    hint?: string;
     onClick?: () => void;
     // A stop of the page guide (utils/guideTour.ts)
     "data-guide"?: string;
   } & React.ButtonHTMLAttributes<HTMLButtonElement>
->(({ icon, label, collapsed, active = false, trailing, onClick, className, ...rest }, ref) => {
+>(({ icon, label, collapsed, active = false, trailing, hint, onClick, className, ...rest }, ref) => {
   // Labels stay mounted and fade while the rail's width animates, so the icons never move
   return (
-    <Tooltip title={collapsed ? label : undefined} placement="right">
+    <Tooltip title={hint ?? (collapsed ? label : undefined)} placement="right">
       <button
         ref={ref}
         type="button"
@@ -121,6 +124,8 @@ const AppRail: React.FC<Props> = ({
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const authStatus = useSelector((state: RootState) => state.user.authStatus);
   const unread = useReportBadge(authStatus === "authenticated" ? userInfo?.email : undefined);
+  const latestGoal = useLatestReportGoal();
+  const goal = authStatus === "authenticated" ? latestGoal : null;
   const { toggleLanguage, chooseLanguage, currentLanguage } = useLanguageToggle();
   const theme = useThemeMode();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
@@ -186,6 +191,12 @@ const AppRail: React.FC<Props> = ({
       icon: (
         <span className="relative inline-flex">
           <FileTextOutlined />
+          {goal && !unread && (
+            <svg aria-hidden="true" viewBox="0 0 32 32" className="pointer-events-none absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 -rotate-90">
+              <circle cx="16" cy="16" r="14.5" fill="none" strokeWidth="1.5" className="stroke-gray-300 dark:stroke-gray-600" />
+              <circle cx="16" cy="16" r="14.5" fill="none" strokeWidth="2" strokeLinecap="round" pathLength={100} strokeDasharray={`${(goal.done / goal.total) * 100} 100`} className={goal.done ? "stroke-indigo-500" : "stroke-transparent"} />
+            </svg>
+          )}
           {unread && (
             <span aria-hidden="true" className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-neutral-900" />
           )}
@@ -290,6 +301,7 @@ const AppRail: React.FC<Props> = ({
             active={section.active}
             aria-current={section.active ? "page" : undefined}
             aria-label={section.key === "reports" && unread ? t("reportsUnread") : section.label}
+            hint={section.key === "reports" && goal && !unread ? `${section.label} · ${t("reportGoalRail", { done: goal.done, total: goal.total })}` : undefined}
             onClick={section.key === "reports" ? onOpenReports : () => navigate(section.to)}
           />
         ))}

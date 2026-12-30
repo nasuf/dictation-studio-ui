@@ -5,6 +5,7 @@ import { api } from "@/api/api";
 import { useExplanationLanguage } from "./useExplanationLanguage";
 import { REPORTS_CHANGED } from "@/utils/reportBadge";
 import { newlyBlocked } from "@/utils/jointPractice";
+import type { Measurement } from "@/utils/coach";
 import { SemanticSession, AiQuota } from "@/utils/type";
 import { meaningUsedUp } from "@/utils/meaningQuota";
 import { formatTimestamp } from "@/utils/util";
@@ -99,8 +100,9 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
     }
   };
 
-  // Shown straight away, waiting for its score; the server's copy replaces it
-  const submit = (index: number, retelling: string) => {
+  // Shown straight away, waiting for its score; the server's copy replaces it. written: the same sentence
+  // word for word, when both were answered before the original was shown.
+  const submit = (index: number, retelling: string, written?: Measurement) => {
     if (!channelId || !videoId || !retelling.trim()) return;
     const previous = session;
     setSession((prev) => {
@@ -110,14 +112,19 @@ export function useSemanticDictation(channelId?: string, videoId?: string, enabl
       const same = old?.retelling === retelling.trim();
       const answer = same
         ? old!
-        : { index, retelling: retelling.trim(), attempts: (old?.attempts ?? 0) + 1, result: null, scoring: false };
+        : { index, retelling: retelling.trim(), attempts: (old?.attempts ?? 0) + 1, result: null, scoring: false, pairedScore: written?.score };
       return { ...prev, answers: [...kept, answer].sort((a, b) => a.index - b.index) };
     });
     const saves = savesRef.current;
     saves.sent++;
     saves.saving++;
-    api
-      .saveSemanticAnswer(channelId, videoId, index, retelling, transcriptVersion)
+    const save = () => api.saveSemanticAnswer(channelId, videoId, index, retelling, transcriptVersion);
+    const request = written && transcriptVersion
+      ? api.submitJoint(channelId, videoId, transcriptVersion, [{ index, retelling: retelling.trim(), measurement: written }])
+        // The original was seen elsewhere: the two scores can't be compared, but the retelling still counts
+        .catch((error) => { if (error?.response?.status === 400) return save(); throw error; })
+      : save();
+    request
       .then(receive)
       .catch((error) => {
         if (keyRef.current !== key) return;

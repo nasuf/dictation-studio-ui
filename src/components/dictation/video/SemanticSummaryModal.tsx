@@ -17,6 +17,7 @@ interface Props {
   onRequest: () => void;
   onReplay: (index:number) => void;
   onPractice: (indexes: number[]) => void;
+  report?: React.ReactNode;
 }
 
 const Stat: React.FC<{ value: React.ReactNode; label: string; tone?: string }> = ({ value, label, tone }) => (
@@ -52,7 +53,7 @@ const List: React.FC<{ title: string; items: string[]; mark: string; tone: strin
 // sentences, then the AI's overall review of what the learner understands and what they lose. The
 // review is asked for when the modal opens for the first time. Later, and on the free plan always, it is up to the
 // learner: each one uses an AI summary.
-const SemanticSummaryModal: React.FC<Props> = ({ open, onClose, session, onRequest, onReplay, onPractice }) => {
+const SemanticSummaryModal: React.FC<Props> = ({ open, onClose, session, onRequest, onReplay, onPractice, report }) => {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const scored = session.answers.filter((a) => a.result);
@@ -175,6 +176,7 @@ const SemanticSummaryModal: React.FC<Props> = ({ open, onClose, session, onReque
           <Stat value={scored.length ? score : "–"} label={t("semanticAverageScore")} tone={scoreTone(score)} />
           <Stat value={`${session.answers.length}/${session.total}`} label={t("semanticRetold")} />
         </div>
+        {report}
         {scored.length > 0 && (
           <div className="glass rounded-2xl px-4 py-3 space-y-2">
             {SEMANTIC_DIMENSIONS.map((key) => {

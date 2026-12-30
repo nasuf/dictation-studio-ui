@@ -33,6 +33,7 @@ interface Props {
   onReplay: (index:number) => void;
   onPractice: (indexes:number[]) => void;
   onDrill: (skill:string) => void;
+  report?: React.ReactNode;
 }
 
 const MAX_REVIEW_SHOWN = 5;
@@ -63,7 +64,7 @@ const accuracyTone = (accuracy: number) =>
 // What a dictation showed: accuracy, weak points (free), an AI-written review (AI pack, with a small
 // trial) and videos to try next at an easier, the same and a harder level
 const DictationSummaryModal: React.FC<Props> = ({
-  open, onClose, channelId, videoId, analysis, rows, transcriptVersion, language, level, onPractice, onReplay, onDrill,
+  open, onClose, channelId, videoId, analysis, rows, transcriptVersion, language, level, onPractice, onReplay, onDrill, report,
 }) => {
   const { t } = useTranslation();
   const explanationLanguage = useExplanationLanguage();
@@ -280,6 +281,7 @@ const DictationSummaryModal: React.FC<Props> = ({
           <Stat value={analysis.answered} label={t("summaryAnswered")} />
           <Stat value={analysis.wrong.length} label={t("summaryWrong")} />
         </div>
+        {report}
 
         <div className="flex items-center gap-2 flex-wrap">
           {!!focused.length && <button type="button" className="glass-btn glass-btn-accent !text-xs"

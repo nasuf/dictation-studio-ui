@@ -8,7 +8,7 @@ import React, {
   useImperativeHandle,
   useLayoutEffect,
 } from "react";
-import { message, Modal, Tag, Spin, Button, Tooltip } from "antd";
+import { message, Modal, Tag, Spin, Button } from "antd";
 import {
   StepBackwardOutlined,
   StepForwardOutlined,
@@ -52,11 +52,11 @@ import Timer from "./Timer";
 import InsightsPanel from "./InsightsPanel";
 import { createProgressWriter } from "@/utils/progressWriter";
 import { coachEvent, type Clip } from "@/utils/coach";
-import ReportHint from "./ReportHint";
+import FreeVideos from "./FreeVideos";
+import ReportProgress from "./ReportProgress";
 import DictationGuide, { type GuideStep } from "./DictationGuide";
 import { marksOf, tourStops, type TourStop } from "@/utils/guideTour";
 import { CoachPractice, type Practice } from "./CoachPractice";
-import JointPractice from "./JointPractice";
 import DictationSummaryModal from "./DictationSummaryModal";
 import EarlySummary from "./EarlySummary";
 import VideoUnavailable from "./VideoUnavailable";
@@ -67,15 +67,18 @@ import AnswerComposer from "./AnswerComposer";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ResizeCorner, useFloatingPlayer } from "@/hooks/useFloatingPlayer";
+import ModePicker from "./ModePicker";
+import { rememberMode, savedMode, type DictationMode } from "@/utils/dictationMode";
+import { canPair } from "@/utils/jointPractice";
+import { GRADE_TEXT } from "@/utils/gradeStyles";
+import { useReportGoal } from "@/hooks/useReportGoal";
 import { useSemanticDictation } from "@/hooks/useSemanticDictation";
+import { useMeaningQuota } from "@/hooks/useMeaningQuota";
 import { SemanticScore, SemanticSentenceBody } from "./SemanticSentence";
 import SemanticSummaryModal from "./SemanticSummaryModal";
-import { QuotaDots, UpgradeLink } from "./InsightsPanel";
+import { UpgradeLink } from "./InsightsPanel";
 
 const VOICE_AUTO_KEY = "voiceInputAuto";
-// Word by word (graded against the subtitles) or semantic (retold in the learner's words, scored by the AI)
-const DICTATION_MODE_KEY = "dictationMode";
-type DictationMode = "words" | "semantic";
 // Docked beside the subtitles, or floating over the page with the subtitles and answer box in one column
 const VIDEO_LAYOUT_KEY = "dictationVideoLayout";
 const RESIZE_CORNERS: { corner: ResizeCorner; className: string }[] = [
@@ -110,12 +113,6 @@ const GRADE_HIGHLIGHT: Record<GradeStatus, string> = {
   near: "bg-yellow-200 dark:bg-yellow-600",
   missing: "bg-red-200 dark:bg-red-700",
   extra: "bg-red-200 dark:bg-red-700",
-};
-const GRADE_TEXT: Record<GradeStatus, string> = {
-  correct: "text-green-600 dark:text-green-400",
-  near: "text-yellow-600 dark:text-yellow-400",
-  missing: "text-red-600 dark:text-red-400",
-  extra: "text-red-600 dark:text-red-400 line-through",
 };
 
 // Whether the dictation can be ended with a summary yet, and whether this attempt's summary has
@@ -212,10 +209,9 @@ const VideoMain: React.ForwardRefRenderFunction<
   // Word by word (graded against the subtitles) or semantic (retold in the learner's words, scored by
   // the AI). Each mode keeps its own sentence, so switching never moves the other one: five
   // sentences answered one way leave the other on the sixth.
-  const [mode, setMode] = useState<DictationMode>(() =>
-    localStorage.getItem(DICTATION_MODE_KEY) === "semantic" ? "semantic" : "words"
-  );
-  const semanticMode = mode === "semantic";
+  const [mode, setMode] = useState<DictationMode>(savedMode);
+  // Both ask for the meaning and share their answers and their sentence; combined adds the word-for-word step
+  const semanticMode = mode !== "words";
   const [wordsSentenceIndex, setWordsSentenceIndex] = useState(0);
   const [semanticSentenceIndex, setSemanticSentenceIndex] = useState(0);
   const currentSentenceIndex = semanticMode ? semanticSentenceIndex : wordsSentenceIndex;
@@ -238,8 +234,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const [summaryRows, setSummaryRows] = useState<TranscriptItem[]>([]);
   // An early Send advances playback, but no answer is committed until recognition finishes.
-  const voiceSubmitRef = useRef<{ index: number; base: string; review: boolean } | null>(null);
-  const [jointOpen, setJointOpen] = useState(false);
+  const voiceSubmitRef = useRef<{ index: number; base: string; review: boolean; hold?: boolean } | null>(null);
   const [practice, setPractice] = useState<Practice>();
   const [fullAI, setFullAI] = useState(false);
   const syncWarning = useRef(false);
@@ -327,7 +322,7 @@ const VideoMain: React.ForwardRefRenderFunction<
   const composerRef = useRef<HTMLDivElement>(null);
   // The guide through the first sentence: its step, and the sentence it is done on. Then the tour:
   // the features shown after that, and which one is on
-  const [guide, setGuide] = useState<{ step: GuideStep; index: number; semantic: boolean; tour?: { stops: TourStop[]; at: number } } | null>(null);
+  const [guide, setGuide] = useState<{ step: GuideStep; index: number; mode: DictationMode; tour?: { stops: TourStop[]; at: number } } | null>(null);
   const guideRef = useRef(guide);
   guideRef.current = guide;
   const desktopRightRef = useRef<HTMLDivElement>(null);
@@ -344,8 +339,18 @@ const VideoMain: React.ForwardRefRenderFunction<
     localStorage.setItem(VIDEO_LAYOUT_KEY, on ? "floating" : "docked");
   };
 
+  // The retelling given, while the same sentence is being written down word for word
+  const [retold, setRetoldState] = useState<{ video: string; index: number; text: string } | null>(null);
+  const retoldRef = useRef(retold);
+  const setRetold = useCallback((next: typeof retoldRef.current) => {
+    retoldRef.current = next;
+    setRetoldState(next);
+  }, []);
+  // What was written for those sentences on this visit; the server keeps only its score
+  const [written, setWritten] = useState<Record<number, string>>({});
   const semantic = useSemanticDictation(channelId, videoId, semanticMode && loaded && !isLoadingTranscript, transcriptVersion);
   const semanticSession = semantic.session;
+  const meaningQuota = useMeaningQuota(semanticSession, `${channelId}:${videoId}`, loaded);
   const semanticAnswers = new Map((semanticSession?.answers ?? []).map((a) => [a.index, a]));
   const [isSemanticSummaryOpen, setIsSemanticSummaryOpen] = useState(false);
   // Answered on this visit: finishing opens the summary, reopening a finished video doesn't
@@ -370,7 +375,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     voice.cancel();
     stopCurrentSentence();
     setMode(next);
-    localStorage.setItem(DICTATION_MODE_KEY, next);
+    rememberMode(next);
     setUserInput("");
   };
 
@@ -1029,7 +1034,13 @@ const VideoMain: React.ForwardRefRenderFunction<
     measured = true
   ) => {
     if (text.trim() !== "" && semanticMode) {
-      semantic.submit(index, text);
+      const first = retoldRef.current;
+      if (first?.index === index) {
+        setRetold(null);
+        setWritten((prev) => ({ ...prev, [index]: text.trim() }));
+        semantic.submit(index, first.text,
+          coachEvent(index, { ...transcript[index], language: channel?.language, userInput: text.trim() }, false));
+      } else semantic.submit(index, text);
       semanticAnsweredRef.current = true;
       // Practice time is still saved with the word-by-word progress (whose answers stay as they were)
       setRevision((value) => value + 1);
@@ -1102,8 +1113,49 @@ const VideoMain: React.ForwardRefRenderFunction<
     return true;
   };
 
+  // Semantic dictation with the word-for-word step: keep the retelling and play the sentence again
+  const pairNext = (index: number) =>
+    mode === "combined" && !!transcriptVersion && retoldRef.current?.index !== index &&
+    canPair(index, transcript[index], revealedSentencesRef.current, semanticSession);
+  const holdForWords = (text: string, index: number) => {
+    if (!text.trim() || index !== currentSentenceIndex || !pairNext(index)) return false;
+    setRetold({ video: `${channelId}:${videoId}`, index, text: text.trim() });
+    setUserInput("");
+    lastActivityRef.current = Date.now();
+    playCurrentSentence();
+    return true;
+  };
+  // Without the word-for-word step, the retelling is an answer of its own
+  const keepRetelling = () => {
+    const first = retoldRef.current;
+    if (!first) return;
+    setRetold(null);
+    if (first.video !== `${channelId}:${videoId}`) return;
+    semantic.submit(first.index, first.text);
+    semanticAnsweredRef.current = true;
+    setRevision((value) => value + 1);
+  };
+  const keepRetellingRef = useRef(keepRetelling);
+  keepRetellingRef.current = keepRetelling;
+  // Moving on, unless what was said for it is still being recognized
+  useEffect(() => {
+    const first = retoldRef.current;
+    if (first && voiceSubmitRef.current?.index !== first.index) keepRetellingRef.current();
+  }, [currentSentenceIndex, mode]);
+  useEffect(() => {
+    setRetold(null);
+    setWritten({});
+  }, [channelId, videoId, setRetold]);
+  const skipWords = () => {
+    keepRetelling();
+    setUserInput("");
+    scheduleNextSentence();
+  };
+
   // The typed answer: on to the next sentence, unless this one gets a second listen first
   const submitTyped = () => {
+    if (holdForWords(userInput, currentSentenceIndex)) return;
+    if (retoldRef.current && !userInput.trim()) return skipWords();
     // The result has been looked at: this is only to go on
     if (pausedAt === currentSentenceIndex) {
       setPausedAt(null);
@@ -1127,6 +1179,12 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   const compareInputWithTranscript = (input: string, transcript: string) =>
     gradeAnswer(input, transcript, channel?.language);
+
+  const writtenWords = (index: number) => {
+    if (!written[index]) return undefined;
+    const { originalInputResult: typed, transcriptResult: original } = compareInputWithTranscript(written[index], transcript[index].transcript);
+    return { typed, original };
+  };
 
   const populateMissedWords = () => {
     const missedWords = transcript.flatMap((item, index) =>
@@ -1418,7 +1476,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     else stopCurrentSentence();
     setWordsSentenceIndex(index);
     setUserInput("");
-    setGuide({ step: 1, index, semantic: semanticMode });
+    setGuide({ step: 1, index, mode });
   };
   const startGuideRef = useRef(startGuide);
   startGuideRef.current = startGuide;
@@ -1429,7 +1487,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     dispatch(updateDictationConfig({ guide_seen: true }));
     void api.saveUserConfig({ dictation_config: { guide_seen: true } }).catch(() => undefined);
     // Back to the way of practising the learner had chosen
-    if (guide?.semantic) changeMode("semantic");
+    if (guide && guide.mode !== "words") changeMode(guide.mode);
     else if (finished) scheduleNextSentence();
   };
 
@@ -1659,7 +1717,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     base && text ? `${base} ${text}` : base || text;
   const voice = useVoiceInput({
     // The script alone cannot tell German, Spanish or French from English
-    language: semanticMode ? "auto"
+    language: semanticMode && !retold ? "auto"
       : ["de", "es", "fr"].includes(channel?.language ?? "") ? channel!.language
       : detectLanguage(transcript[currentSentenceIndex]?.transcript || ""),
     onText: (text, final) => {
@@ -1674,8 +1732,12 @@ const VideoMain: React.ForwardRefRenderFunction<
         // Commit the final answer once, with the first-attempt status at the time of Send.
         voiceSubmitRef.current = null;
         const answer = joinVoiceText(submitted.base, text);
+        if (submitted.hold && holdForWords(answer, submitted.index)) return;
         if (answer.trim()) saveUserInput(answer, submitted.index, false, submitted.review);
-        else keepFirstAnswer();
+        else {
+          keepFirstAnswer();
+          keepRetelling();
+        }
         return;
       }
       const answer = joinVoiceText(voiceBaseRef.current, text);
@@ -1686,6 +1748,7 @@ const VideoMain: React.ForwardRefRenderFunction<
     onError: (text) => {
       voiceSubmitRef.current = null;
       autoAnswerRef.current = null;
+      if (retoldRef.current && retoldRef.current.index !== currentSentenceIndex) keepRetelling();
       message.warning(text);
     },
   });
@@ -1750,15 +1813,18 @@ const VideoMain: React.ForwardRefRenderFunction<
       return;
     }
     autoAnswerRef.current = null;
+    const hold = pairNext(index);
     voiceSubmitRef.current = {
       index,
+      hold,
       base: voiceBaseRef.current,
       review: !!transcript[index]?.userInput || revealedSentencesRef.current.includes(index),
     };
     setUserInput("");
     voice.stop();
     if (isFirstEnterAfterRestore) setIsFirstEnterAfterRestore(false);
-    scheduleNextSentence();
+    // The word-for-word step stays on this sentence
+    if (!hold) scheduleNextSentence();
   };
   const sendVoiceRef = useRef(sendVoiceAnswer);
   sendVoiceRef.current = sendVoiceAnswer;
@@ -1776,7 +1842,7 @@ const VideoMain: React.ForwardRefRenderFunction<
 
   // An auto-mode answer has finished: grade it and play the next sentence
   const submitAutoAnswer = (answer: string, index: number) => {
-    if (index !== currentSentenceIndex) return;
+    if (index !== currentSentenceIndex || holdForWords(answer, index)) return;
     lastActivityRef.current = Date.now();
     saveUserInput(answer, index);
     revealCurrentSentence();
@@ -1821,6 +1887,10 @@ const VideoMain: React.ForwardRefRenderFunction<
   }, [aiJustOpened]);
   insightsRef.current = insights;
   const [sentenceInsight, setSentenceInsight] = useState<SentenceInsightTarget | null>(null);
+  // Both ways of dictating count towards the next listening report
+  const goal = useReportGoal(channelId, videoId, new Set([
+    ...revealedSentences.filter((index) => transcript[index]?.userInput), ...semanticAnswers.keys(),
+  ]).size, !!userInfo?.email && loaded && !isLoadingTranscript);
   const closeSentenceInsight = useCallback(() => setSentenceInsight(null), []);
   // The analysis open belongs to the mode it was opened in
   useEffect(() => setSentenceInsight(null), [channelId, videoId, mode]);
@@ -1829,7 +1899,6 @@ const VideoMain: React.ForwardRefRenderFunction<
     setSummaryRows([]);
     setIsSummaryOpen(false);
     setIsSemanticSummaryOpen(false);
-    setJointOpen(false);
     setPractice(undefined);
     setFullAI(false);
     syncWarning.current = false;
@@ -1914,11 +1983,6 @@ const VideoMain: React.ForwardRefRenderFunction<
   return (
     <>
       {guideCard()}
-      {jointOpen && channelId && videoId && transcriptVersion && (
-        <JointPractice channelId={channelId} videoId={videoId} transcript={transcript} language={channel?.language} version={transcriptVersion}
-          revealed={revealedSentences} onClose={() => setJointOpen(false)}
-          onSaved={() => { if (semanticMode) void semantic.reload(); }} />
-      )}
       {practice && <CoachPractice plan={practice} onClose={() => setPractice(undefined)} />}
       {summaryAnalysis && channelId && videoId && (
         <DictationSummaryModal
@@ -1929,12 +1993,13 @@ const VideoMain: React.ForwardRefRenderFunction<
           analysis={summaryAnalysis}
           rows={summaryRows} transcriptVersion={transcriptVersion}
           language={channel?.language} level={videoDifficulty}
-          onPractice={retrySentences} onReplay={previewSentence}
+          onPractice={retrySentences} onReplay={previewSentence} report={<ReportProgress goal={goal} />}
           onDrill={skill => { pauseForExercise(); setPractice({minutes:5, skill, language:channel?.language}); }}
         />
       )}
       {summaryAnalysis && (
         <EarlySummary open={isEarlySummaryOpen} analysis={summaryAnalysis} onContinue={leaveEarlySummary}
+          report={<ReportProgress goal={goal} />}
           onRetry={(indexes) => {
             setIsEarlySummaryOpen(false);
             retrySentences(indexes);
@@ -1948,7 +2013,7 @@ const VideoMain: React.ForwardRefRenderFunction<
           onClose={() => setIsSemanticSummaryOpen(false)}
           session={semanticSession}
           onRequest={semantic.requestSummary}
-          onPractice={retrySentences} onReplay={previewSentence}
+          onPractice={retrySentences} onReplay={previewSentence} report={<ReportProgress goal={goal} />}
         />
       )}
       <style>
@@ -2022,31 +2087,14 @@ const VideoMain: React.ForwardRefRenderFunction<
             }
           >
             {/* The video gives up height first, so the answer box and its buttons stay in view */}
-            <div className={`${floating ? "order-1 flex-shrink-0" : `max-w-xl flex-shrink-0 lg:flex-shrink ${showsQuota ? "lg:min-h-[14.5rem] [@media(max-height:779px)]:!min-h-[12rem]" : "lg:min-h-[12rem]"}`} w-full min-h-0 flex flex-col gap-2`}>
-              {/* Desktop quota info */}
-              {showsQuota && (
-                  <div className="flex-shrink-0 [@media(max-height:779px)]:hidden bg-blue-50 border-l-4 border-blue-500 px-3 py-1.5 rounded-md shadow-sm dark:bg-blue-900/30 dark:border-blue-400">
-                    <p className="text-sm text-blue-700 dark:text-blue-300">
-                      {t("quotaLeft", {
-                        count: Math.max(0, quotaInfo!.limit - quotaInfo!.used),
-                      })}
-                    </p>
-                  </div>
-                )}
-
+            <div className={`${floating ? "order-1 flex-shrink-0" : `max-w-xl flex-shrink-0 lg:flex-shrink lg:min-h-[12rem]`} w-full min-h-0 flex flex-col gap-2`}>
               {videoTitle && (
                 <div className="flex-shrink-0 w-full flex items-center gap-2.5 min-w-0">
                   {channel && <ChannelBadge channel={channel} />}
                   <h1 className="flex-1 min-w-0 text-left text-base lg:text-lg font-bold text-gray-800 dark:text-gray-200">
                     <ScrollingText text={videoTitle} />
                   </h1>
-                  {/* In a low window the line above has no room */}
-                  {showsQuota && (
-                    <span className="hidden [@media(max-height:779px)]:block max-w-[45%] flex-shrink-0 truncate text-xs text-blue-700 dark:text-blue-300"
-                      title={t("quotaLeft", { count: Math.max(0, quotaInfo!.limit - quotaInfo!.used) })}>
-                      {t("quotaLeft", { count: Math.max(0, quotaInfo!.limit - quotaInfo!.used) })}
-                    </span>
-                  )}
+                  {showsQuota && <FreeVideos used={quotaInfo!.used} limit={quotaInfo!.limit} />}
                   {videoDifficulty && (
                     <span
                       className="flex-shrink-0 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold text-gray-600 dark:text-gray-300 glass"
@@ -2117,41 +2165,14 @@ const VideoMain: React.ForwardRefRenderFunction<
               </div>
             </div>
             <div className={`${floating ? "order-3" : "max-w-xl"} w-full flex-shrink-0 space-y-3 [@media(max-height:779px)]:space-y-2`}>
-              <div className="flex flex-wrap items-center justify-center gap-2 text-xs [@media(max-height:779px)]:gap-1">
-                <div data-guide="semantic" className="glass inline-flex rounded-full p-0.5" role="radiogroup">
-                  {(["words", "semantic"] as const).map((key) => (
-                    // What the mode asks for, shown on hover instead of a line that takes up the column's height
-                    <Tooltip
-                      key={key}
-                      title={
-                        key === "semantic"
-                          ? t("semanticIntro", { batch: semanticSession?.batch ?? 5 })
-                          : t("dictationMode_wordsHint")
-                      }
-                      mouseEnterDelay={0.3}
-                    >
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={mode === key}
-                        onClick={() => changeMode(key)}
-                        className={`px-3 py-1 rounded-full transition-colors ${
-                          mode === key
-                            ? "bg-blue-500 text-white shadow-sm"
-                            : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
-                        }`}
-                      >
-                        {t(`dictationMode_${key}`)}
-                      </button>
-                    </Tooltip>
-                  ))}
-                </div>
+              <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 text-xs [@media(max-height:779px)]:gap-1">
+                <ModePicker mode={mode} onChange={changeMode} quota={meaningQuota} />
                 <button
                   type="button"
                   onClick={() => setVideoFloating(!floating)}
                   aria-pressed={floating}
                   title={t(floating ? "dockVideoHint" : "floatVideoHint")}
-                  className={`hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass transition-colors ${
+                  className={`hidden lg:inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-full glass transition-colors ${
                     floating
                       ? "text-blue-600 dark:text-blue-300"
                       : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
@@ -2173,36 +2194,11 @@ const VideoMain: React.ForwardRefRenderFunction<
                     floating={floating}
                   />
                 )}
-                {userInfo?.email && transcriptVersion && (
-                  <button type="button" data-guide="joint" className="glass-btn !px-3 !py-1.5 !text-xs text-indigo-700 dark:text-indigo-300"
-                    onClick={() => {pauseForExercise(); setJointOpen(true);}}>
-                    {t("coachJoint")}
-                  </button>
-                )}
-                {channelId && videoId && userInfo?.email && loaded && !isLoadingTranscript && (
-                  // Good to know, but the first thing to go in a low window
-                  <span className="contents [@media(max-height:779px)]:hidden">
-                  <ReportHint key={`${channelId}:${videoId}`} channelId={channelId} videoId={videoId}
-                    answered={new Set([
-                      ...revealedSentences.filter((index) => transcript[index]?.userInput), ...semanticAnswers.keys(),
-                    ]).size} />
-                  </span>
-                )}
-                {semanticMode && semanticSession && !semanticSession.quota.videoUnlocked && semanticSession.quota.period === "total" && (
-                  <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
-                    <QuotaDots used={semanticSession.quota.used} limit={semanticSession.quota.limit} />
-                    {semanticSession.quota.canProceed
-                      ? t("semanticTrialLeft", {
-                          left: Math.max(0, semanticSession.quota.limit - semanticSession.quota.used),
-                          limit: semanticSession.quota.limit,
-                        })
-                      : t(...meaningUsedUp(semanticSession.quota))}
-                    <UpgradeLink label={t("upgradeShort")} />
-                  </span>
-                )}
-                {semanticLocked && semanticSession?.quota.period === "month" && (
+                {/* How many are left is on the mode itself; words only once none is */}
+                {semanticLocked && semanticSession && (
                   <span className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400">
                     {t(...meaningUsedUp(semanticSession.quota))}
+                    {semanticSession.quota.period === "total" && <UpgradeLink label={t("upgradeShort")} />}
                   </span>
                 )}
               </div>
@@ -2271,6 +2267,19 @@ const VideoMain: React.ForwardRefRenderFunction<
                   </button>
                 </div>
               )}
+              {mode === "combined" && !!semanticSession && !semanticAnswers.has(currentSentenceIndex) && !!transcript[currentSentenceIndex]?.userInput && (
+                <p role="status" className="rounded-xl bg-indigo-500/10 px-4 py-2 text-center text-sm text-indigo-900 dark:text-indigo-100">
+                  {t("pairSeen")}
+                </p>
+              )}
+              {semanticMode && retold?.index === currentSentenceIndex && (
+                <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-500/10 px-4 py-2 text-sm text-indigo-900 dark:text-indigo-100">
+                  <span>{t("pairPrompt")}</span>
+                  <button type="button" className="glass-btn !px-3 !py-1 !text-xs" onClick={skipWords}>
+                    {t("pairSkip")}
+                  </button>
+                </div>
+              )}
               {pausedAt === currentSentenceIndex && (
                 <p role="status" className="rounded-xl bg-indigo-500/10 px-4 py-2 text-center text-sm text-indigo-900 dark:text-indigo-100">
                   {t("stopOnMistakePrompt", { key: keyCodeToDisplayName(shortcuts.next) })}
@@ -2300,7 +2309,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                 micReady={micReady}
                 onCancel={cancelVoice}
                 onSubmit={submitAnswer}
-                placeholder={semanticMode ? t("semanticPlaceholder") : undefined}
+                placeholder={semanticMode ? t(retold ? "pairPlaceholder" : "semanticPlaceholder") : undefined}
               />
               </div>
             </div>
@@ -2365,6 +2374,7 @@ const VideoMain: React.ForwardRefRenderFunction<
                                     original={item.transcript}
                                     answer={semanticAnswers.get(index)!}
                                     waiting={!!semanticSession && semanticPending(semanticSession) < semanticSession.batch}
+                                    written={writtenWords(index)}
                                   />
                                 ) : (
                                   <p className="text-gray-800 dark:text-gray-200">{item.transcript}</p>

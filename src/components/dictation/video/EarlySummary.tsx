@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Modal } from "antd";
 import { useTranslation } from "react-i18next";
 import { focusRows } from "@/utils/coach";
@@ -6,11 +7,12 @@ import type { DictationAnalysis } from "@/utils/weakPoints";
 const RETRY = 3;
 
 // A first look back after ten sentences, long before the full summary: worked out here, nothing is spent on it
-export default function EarlySummary({ open, analysis, onContinue, onRetry }: {
+export default function EarlySummary({ open, analysis, onContinue, onRetry, report }: {
   open: boolean;
   analysis: DictationAnalysis;
   onContinue: () => void;
   onRetry: (indexes: number[]) => void;
+  report?: ReactNode;
 }) {
   const { t } = useTranslation();
   const rows = focusRows(analysis).slice(0, RETRY);
@@ -39,6 +41,7 @@ export default function EarlySummary({ open, analysis, onContinue, onRetry }: {
             ))}
           </ul>
         )}
+        {report}
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <button type="button" className="glass-btn !text-sm" onClick={onContinue}>{t("earlySummaryContinue")}</button>
           {rows.length > 0 && (

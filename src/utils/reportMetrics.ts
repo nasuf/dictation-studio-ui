@@ -27,19 +27,23 @@ export function reportProgress(overview: ListeningOverview, language: string) {
   };
 }
 
-// The one thing still missing for the next report. Nothing for an account that cannot get another.
-export function reportHint(counter: ReportCounter, answered: number): { key: "here" | "videos" | "sentences" | "ready"; count: number } | null {
+// How far the next report is, counting the sentences just answered in this video. Nothing for an account that
+// cannot get another. here and sentences: what is still missing once the videos are counted, or in this one.
+export function reportGoal(counter: ReportCounter, answered: number) {
   if (counter.locked) return null;
   const here = Math.max(counter.here, answered);
-  if (here < counter.minPerVideo) return { key: "here", count: counter.minPerVideo - here };
   // This video qualified since the server was asked
-  const videos = counter.videos + Number(counter.here < counter.minPerVideo);
-  if (videos < counter.next) return { key: "videos", count: counter.next - videos };
-  if (counter.first && counter.complete < counter.minSentences) {
-    return { key: "sentences", count: counter.minSentences - counter.complete };
-  }
-  return { key: "ready", count: 0 };
+  const videos = counter.videos + Number(counter.here < counter.minPerVideo && here >= counter.minPerVideo);
+  const left = Math.max(0, counter.next - videos);
+  const total = Math.max(1, counter.first ? counter.next : Math.min(counter.next, REPORT_INTERVAL));
+  return {
+    total, left, done: Math.max(0, total - left),
+    here: Math.max(0, counter.minPerVideo - here),
+    sentences: counter.first && !left ? Math.max(0, counter.minSentences - counter.complete) : 0,
+  };
 }
+export type ReportGoal = NonNullable<ReturnType<typeof reportGoal>>;
+const REPORT_INTERVAL = 5;
 
 const groups = {
   details: ["numbers", "time", "negation", "direction", "degree", "relations", "entities"],

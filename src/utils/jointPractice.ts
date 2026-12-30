@@ -1,10 +1,7 @@
 import type { TranscriptItem } from "./type.ts";
 
 interface SessionFlags {
-  transcriptVersion?: string;
-  total: number;
   answers: { index: number }[];
-  seen?: number[];
   blocked?: number[];
 }
 
@@ -13,21 +10,12 @@ export function newlyBlocked(shown: SessionFlags | null, next: SessionFlags | nu
   return (next?.blocked ?? []).filter((index) => shown?.answers.some((a) => a.index === index));
 }
 
-// Pick only unexposed clips with usable original audio boundaries. The server checks
-// exposure again when accepting the batch.
-export function jointCandidates(
-  transcript: TranscriptItem[], version: string, revealed: number[], session: SessionFlags
-): number[] {
-  if (!version || session.transcriptVersion !== version || session.total !== transcript.length) return [];
-  const exposed = new Set([...revealed, ...(session.seen ?? []), ...(session.blocked ?? []), ...session.answers.map((a) => a.index)]);
-  const batch: number[] = [];
-  for (let i = 0; i < transcript.length && batch.length < 5; i++) {
-    const item = transcript[i];
-    if (exposed.has(i) || item.userInput?.trim() || !/[\p{L}\p{N}]/u.test(item.transcript)) continue;
-    if (!Number.isFinite(item.start) || !Number.isFinite(item.end) || item.start < 0 || item.end <= item.start) continue;
-    batch.push(i);
-  }
-  return batch;
+// Whether a sentence can be retold and then written down word for word: only while its original is unknown.
+// The server checks again, against what was practised elsewhere.
+export function canPair(index: number, item: TranscriptItem | undefined, revealed: number[], session: SessionFlags | null): boolean {
+  if (!session || !item || !/[\p{L}\p{N}]/u.test(item.transcript)) return false;
+  if (revealed.includes(index) || item.userInput?.trim()) return false;
+  return !session.answers.some((a) => a.index === index) && !session.blocked?.includes(index);
 }
 
 // An exercise suggestion for one response, not an estimate of a learner's overall level.

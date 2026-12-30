@@ -1,17 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { jointCandidates, jointFocus, newlyBlocked } from "./jointPractice.ts";
+import { canPair, jointFocus, newlyBlocked } from "./jointPractice.ts";
 
-test("joint practice excludes all exposed sentences and invalid clips, and caps each batch at five", () => {
-  const items = Array.from({ length: 13 }, (_, i) => ({
-    transcript: i === 4 ? "♪" : "こんにちは", start: i, end: i === 5 ? i : i + 1, userInput: i === 2 ? "a" : "",
-  }));
-  const session = { total: items.length, transcriptVersion: "v1", answers: [{ index: 3 }], seen: [1] };
-  assert.deepEqual(jointCandidates(items, "v1", [0], session), [6, 7, 8, 9, 10]);
-  assert.deepEqual(jointCandidates(items, "v2", [0], session), []);
-  assert.deepEqual(jointCandidates(items, "v1", [0], { ...session, total: 12 }), []);
-  assert.deepEqual(jointCandidates(items, "v1", [0], { ...session, seen: [1, 6, 7, 8, 9, 10] }), [11, 12]);
-  assert.deepEqual(jointCandidates(items, "v1", [0], { ...session, blocked: [6] }), [7, 8, 9, 10, 11]);
+test("only a sentence whose original is still unknown can be retold and then written down", () => {
+  const item = (userInput = "", transcript = "こんにちは") => ({ transcript, start: 0, end: 1, userInput });
+  const session = { answers: [{ index: 3 }], blocked: [4] };
+  assert.equal(canPair(0, item(), [], session), true);
+  assert.equal(canPair(1, item(), [1], session), false);
+  assert.equal(canPair(2, item("a"), [], session), false);
+  assert.equal(canPair(3, item(), [], session), false);
+  assert.equal(canPair(4, item(), [], session), false);
+  assert.equal(canPair(5, item("", "♪"), [], session), false);
+  assert.equal(canPair(0, item(), [], null), false);
+  assert.equal(canPair(9, undefined, [], session), false);
 });
 
 test("a refused answer is told once, when it leaves the screen", () => {
