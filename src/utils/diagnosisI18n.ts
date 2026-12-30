@@ -149,11 +149,11 @@ const labels: Record<string, [string, string, string, string, string]> = {
     "영상 문장을 어떤 뜻으로 이해했는지 원하는 언어로 써요. 영상 언어를 추천해요.",
   ],
   modeText_combined: [
-    "For the same sentence, do meaning dictation first, then word-by-word dictation.",
-    "同一句视频原句，先做语义听写，后做逐词听写。",
-    "同一句影片原句，先做語義聽寫，後做逐詞聽寫。",
-    "同じ文について、先に「意味」、次に「単語ごと」の書き取りをします。",
-    "같은 문장을 먼저 ‘의미’, 그다음 ‘단어별’로 받아써요.",
+    "For the same sentence, do meaning dictation first, then word-by-word dictation. It uses your meaning dictation allowance.",
+    "同一句视频原句，先做语义听写，后做逐词听写。会消耗语义听写额度。",
+    "同一句影片原句，先做語義聽寫，後做逐詞聽寫。會消耗語義聽寫額度。",
+    "同じ文について、先に「意味」、次に「単語ごと」の書き取りをします。「意味」の利用枠を消費します。",
+    "같은 문장을 먼저 ‘의미’, 그다음 ‘단어별’로 받아써요. ‘의미’ 받아쓰기 횟수가 차감돼요.",
   ],
   semanticLeft: [
     "{{left}} of {{limit}} videos left",

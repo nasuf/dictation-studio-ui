@@ -1019,7 +1019,7 @@ const fr: Record<string, string> = {
   pairSeen: "Vous avez déjà vu l’original de cette phrase : écrire son sens suffit.",
   modeText_words: "Écrivez mot à mot la phrase originale que vous entendez dans la vidéo.",
   modeText_semantic: "Écrivez dans la langue de votre choix ce que vous avez compris de la phrase originale. La langue de la vidéo est recommandée.",
-  modeText_combined: "Pour la même phrase, d’abord le mode Sens, puis le mode Mot à mot.",
+  modeText_combined: "Pour la même phrase, d’abord le mode Sens, puis le mode Mot à mot. Utilise votre quota du mode Sens.",
   semanticLeft: "{{left}} vidéos restantes sur {{limit}}",
   pairPrompt: "Sens enregistré. Réécoutez et écrivez la phrase mot à mot.",
   pairSkip: "Passer cette étape",

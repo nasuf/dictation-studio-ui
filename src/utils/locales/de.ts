@@ -1019,7 +1019,7 @@ const de: Record<string, string> = {
   pairSeen: "Das Original dieses Satzes kennst du schon: Es reicht, den Sinn zu schreiben.",
   modeText_words: "Schreib den Originalsatz aus dem Video Wort für Wort auf.",
   modeText_semantic: "Schreib in einer beliebigen Sprache, wie du den Originalsatz verstanden hast. Empfohlen ist die Sprache des Videos.",
-  modeText_combined: "Zum selben Satz erst Bedeutung, dann Wort für Wort.",
+  modeText_combined: "Zum selben Satz erst Bedeutung, dann Wort für Wort. Verbraucht dein Kontingent für den Modus Bedeutung.",
   semanticLeft: "noch {{left}} von {{limit}} Videos",
   pairPrompt: "Bedeutung gespeichert. Hör noch einmal zu und schreib den Satz Wort für Wort auf.",
   pairSkip: "Schritt überspringen",

@@ -1019,7 +1019,7 @@ const es: Record<string, string> = {
   pairSeen: "Ya viste el original de esta frase: basta con escribir su significado.",
   modeText_words: "Escribe palabra por palabra la frase original que oyes en el video.",
   modeText_semantic: "Escribe en cualquier idioma lo que entendiste de la frase original. Recomendamos el idioma del video.",
-  modeText_combined: "Con la misma frase, primero el modo Significado y después Palabra por palabra.",
+  modeText_combined: "Con la misma frase, primero el modo Significado y después Palabra por palabra. Consume tu cupo del modo Significado.",
   semanticLeft: "quedan {{left}} de {{limit}} videos",
   pairPrompt: "Significado guardado. Escucha otra vez y escribe la frase palabra por palabra.",
   pairSkip: "Saltar este paso",
