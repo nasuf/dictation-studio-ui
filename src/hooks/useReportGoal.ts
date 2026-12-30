@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { api } from "@/api/api";
 import type { ReportCounter } from "@/utils/listeningTypes";
 import { reportGoal, type ReportGoal } from "@/utils/reportMetrics";
@@ -7,7 +7,15 @@ const REFRESH_MS = 20_000;
 
 // The rail shows the progress of the last video practised, next to the way to the reports
 let current: ReportGoal | null = null;
+let counter: { channelId: string; videoId: string; value: ReportCounter } | null = null;
 const listeners = new Set<() => void>();
+const load = (channelId: string, videoId: string, wanted: () => boolean) =>
+  api.getReportCounter(channelId, videoId).then(({ data }) => {
+    if (!wanted()) return false;
+    counter = { channelId, videoId, value: data };
+    listeners.forEach((listener) => listener());
+    return true;
+  }).catch(() => false /* Only a hint: dictation goes on without it */);
 const publish = (goal: ReportGoal | null) => {
   if (JSON.stringify(goal) === JSON.stringify(current)) return;
   current = goal;
@@ -19,10 +27,19 @@ const subscribe = (listener: () => void) => {
 };
 export const useLatestReportGoal = () => useSyncExternalStore(subscribe, () => current);
 
+// A report was written or read: the count towards the next one starts, also away from the video
+export function refreshReportGoal() {
+  const last = counter;
+  if (!last) return;
+  void load(last.channelId, last.videoId, () => counter === last).then((done) => {
+    if (done && counter) publish(reportGoal(counter.value, 0));
+  });
+}
+
 // What is still missing for the next listening report. `answered` counts the sentences of this video on screen,
 // so it moves at once; the rest follows the server.
 export function useReportGoal(channelId?: string, videoId?: string, answered = 0, enabled = true): ReportGoal | null {
-  const [counter, setCounter] = useState<{ video: string; value: ReportCounter }>();
+  const latest = useSyncExternalStore(subscribe, () => counter);
   const loaded = useRef({ video: "", at: 0 });
   const video = `${channelId}:${videoId}`;
   useEffect(() => {
@@ -33,12 +50,12 @@ export function useReportGoal(channelId?: string, videoId?: string, answered = 0
     const wait = last ? Math.max(2_500, last + REFRESH_MS - Date.now()) : 0;
     const timer = window.setTimeout(() => {
       loaded.current = { video, at: Date.now() };
-      api.getReportCounter(channelId, videoId).then(({ data }) => { if (live) setCounter({ video, value: data }); })
-        .catch(() => { /* Only a hint: dictation goes on without it */ });
+      void load(channelId, videoId, () => live);
     }, wait);
     return () => { live = false; window.clearTimeout(timer); };
   }, [channelId, videoId, video, answered, enabled]);
-  const goal = counter?.video === video ? reportGoal(counter.value, answered) : null;
-  useEffect(() => { if (counter?.video === video) publish(goal); });
+  const here = enabled && !!latest && latest.channelId === channelId && latest.videoId === videoId;
+  const goal = here ? reportGoal(latest.value, answered) : null;
+  useEffect(() => { if (here) publish(goal); });
   return goal;
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reportGoal,
+import { goalText, reportGoal,
   abilityGroups, comparablePairs, completedPlan, evidenceExcerpt, nearestObservation, percent, pointBreakdown,
   reportLanguages, reportMode, reportProgress, skillKey, trendWindow,
 } from "./reportMetrics.ts";
@@ -114,12 +114,21 @@ test("all five report languages expose the same labels and interpolation variabl
 
 test("the next report counts this video as soon as enough of it is answered", () => {
   const counter = { language: "en", videos: 3, next: 5, first: true, complete: 30, minSentences: 50, minPerVideo: 5, here: 2, locked: false };
-  assert.deepEqual(reportGoal(counter, 3), { total: 5, left: 2, done: 3, here: 2, sentences: 0 });
-  assert.deepEqual(reportGoal(counter, 5), { total: 5, left: 1, done: 4, here: 0, sentences: 0 });
-  assert.deepEqual(reportGoal({ ...counter, here: 6 }, 6), { total: 5, left: 2, done: 3, here: 0, sentences: 0 });
-  assert.deepEqual(reportGoal({ ...counter, videos: 5, here: 6 }, 6), { total: 5, left: 0, done: 5, here: 0, sentences: 20 });
-  assert.deepEqual(reportGoal({ ...counter, videos: 5, here: 6, complete: 50 }, 6), { total: 5, left: 0, done: 5, here: 0, sentences: 0 });
+  assert.deepEqual(reportGoal(counter, 3), { first: true, total: 5, left: 2, done: 3, here: 2, sentences: 0 });
+  assert.deepEqual(reportGoal(counter, 5), { first: true, total: 5, left: 1, done: 4, here: 0, sentences: 0 });
+  assert.deepEqual(reportGoal({ ...counter, here: 6 }, 6), { first: true, total: 5, left: 2, done: 3, here: 0, sentences: 0 });
+  assert.deepEqual(reportGoal({ ...counter, videos: 5, here: 6 }, 6), { first: true, total: 5, left: 0, done: 5, here: 0, sentences: 20 });
+  assert.deepEqual(reportGoal({ ...counter, videos: 5, here: 6, complete: 50 }, 6), { first: true, total: 5, left: 0, done: 5, here: 0, sentences: 0 });
   // Later reports: five videos each, however many came before
-  assert.deepEqual(reportGoal({ ...counter, videos: 12, next: 15, first: false, here: 6 }, 6), { total: 5, left: 3, done: 2, here: 0, sentences: 0 });
+  assert.deepEqual(reportGoal({ ...counter, videos: 12, next: 15, first: false, here: 6 }, 6), { first: false, total: 5, left: 3, done: 2, here: 0, sentences: 0 });
   assert.equal(reportGoal({ ...counter, locked: true }, 6), null);
+});
+
+test("what is left is said in videos, then sentences, and a later report is called the next one", () => {
+  const counter = { language: "en", videos: 1, next: 5, first: true, complete: 30, minSentences: 50, minPerVideo: 5, here: 6, locked: false };
+  const said = (change: object) => goalText(reportGoal({ ...counter, ...change }, 6)!);
+  assert.deepEqual(said({}), ["reportGoalVideos", { count: 4 }]);
+  assert.deepEqual(said({ videos: 5 }), ["reportGoalSentences", { count: 20 }]);
+  assert.equal(said({ videos: 5, complete: 50 })[0], "reportGoalReady");
+  assert.deepEqual(said({ videos: 5, next: 10, first: false }), ["reportGoalNext", { count: 5 }]);
 });

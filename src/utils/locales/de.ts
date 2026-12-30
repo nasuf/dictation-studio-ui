@@ -1302,6 +1302,7 @@ const de: Record<string, string> = {
   reportGuideTerms: "Gültiges Video: {{per}} verschiedene Sätze beantwortet. Vollständige Antwort: Fehlende Passagen machen weniger als 40 % des Satzes aus.",
   reportLadder: "{{count}} vollständige Antworten",
   reportGoalVideos: "Videos bis zu deinem Hörbericht: {{count}}",
+  reportGoalNext: "Videos bis zu deinem nächsten Hörbericht: {{count}}",
   reportGoalSentences: "Sätze bis zu deinem Hörbericht: {{count}}",
   reportGoalReady: "Dein Hörbericht kann jetzt erstellt werden",
   reportGoalReadyText: "Er wird geschrieben, wenn du dieses Video verlässt. Ein roter Punkt links zeigt dir, dass er fertig ist.",

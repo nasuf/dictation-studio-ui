@@ -37,15 +37,15 @@ export function reportGoal(counter: ReportCounter, answered: number) {
   const left = Math.max(0, counter.next - videos);
   const total = Math.max(1, counter.first ? counter.next : Math.min(counter.next, REPORT_INTERVAL));
   return {
-    total, left, done: Math.max(0, total - left),
+    first: counter.first, total, left, done: Math.max(0, total - left),
     here: Math.max(0, counter.minPerVideo - here),
     sentences: counter.first && !left ? Math.max(0, counter.minSentences - counter.complete) : 0,
   };
 }
 export type ReportGoal = NonNullable<ReturnType<typeof reportGoal>>;
 /** What is left before the report, in words: arguments for t(). */
-export const goalText = ({ left, sentences }: ReportGoal): [string, { count: number }] =>
-  left ? ["reportGoalVideos", { count: left }] : sentences ? ["reportGoalSentences", { count: sentences }] : ["reportGoalReady", { count: 0 }];
+export const goalText = ({ first, left, sentences }: ReportGoal): [string, { count: number }] =>
+  left ? [first ? "reportGoalVideos" : "reportGoalNext", { count: left }] : sentences ? ["reportGoalSentences", { count: sentences }] : ["reportGoalReady", { count: 0 }];
 const REPORT_INTERVAL = 5;
 
 const groups = {

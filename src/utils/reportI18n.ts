@@ -574,6 +574,13 @@ const labels: Record<string, [string, string, string, string, string]> = {
     "あと {{count}} 本で、あなたのレポートができます",
     "영상 {{count}}개만 더 연습하면 듣기 보고서를 볼 수 있어요",
   ],
+  reportGoalNext: [
+    "Videos left until your next listening report: {{count}}",
+    "再练 {{count}} 个视频后可生成下一组听力报告",
+    "再練 {{count}} 部影片後可產生下一組聽力報告",
+    "あと {{count}} 本で、次のレポートができます",
+    "영상 {{count}}개를 더 연습하면 다음 듣기 보고서를 만들 수 있어요",
+  ],
   reportGoalSentences: [
     "Sentences left until your listening report: {{count}}",
     "再写 {{count}} 句后可生成听力报告",

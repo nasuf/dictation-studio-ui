@@ -1302,6 +1302,7 @@ const es: Record<string, string> = {
   reportGuideTerms: "Video válido: {{per}} frases distintas respondidas. Respuesta completa: los tramos sin escribir suman menos del 40% de la frase.",
   reportLadder: "{{count}} respuestas completas",
   reportGoalVideos: "Videos que faltan para tu informe de escucha: {{count}}",
+  reportGoalNext: "Videos que faltan para tu próximo informe de escucha: {{count}}",
   reportGoalSentences: "Frases que faltan para tu informe de escucha: {{count}}",
   reportGoalReady: "Tu informe de escucha ya se puede preparar",
   reportGoalReadyText: "Se escribe al salir de este video. Un punto rojo a la izquierda te avisará.",

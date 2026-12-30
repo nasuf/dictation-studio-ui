@@ -21,7 +21,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/api/api";
 import { useLanguageToggle } from "@/hooks/useLanguageToggle";
 import { UI_LANGUAGE_NAMES } from "@/utils/uiLanguage";
-import { useLatestReportGoal } from "@/hooks/useReportGoal";
+import { refreshReportGoal, useLatestReportGoal } from "@/hooks/useReportGoal";
 import { goalText } from "@/utils/reportMetrics";
 import { useReportBadge } from "@/hooks/useReportBadge";
 import { REPORTS_PATH } from "@/utils/reportBadge";
@@ -69,7 +69,7 @@ const RailRow = React.forwardRef<
 >(({ icon, label, collapsed, active = false, trailing, hint, onClick, className, ...rest }, ref) => {
   // Labels stay mounted and fade while the rail's width animates, so the icons never move
   return (
-    <Tooltip title={hint ?? (collapsed ? label : undefined)} placement="right">
+    <Tooltip title={hint ?? (collapsed ? label : undefined)} placement="right" overlayStyle={{ maxWidth: 360 }}>
       <button
         ref={ref}
         type="button"
@@ -126,6 +126,12 @@ const AppRail: React.FC<Props> = ({
   const authStatus = useSelector((state: RootState) => state.user.authStatus);
   const unread = useReportBadge(authStatus === "authenticated" ? userInfo?.email : undefined);
   const latestGoal = useLatestReportGoal();
+  // The mark comes when a report is written and goes when it is read; the count starts again
+  const wasUnread = useRef(unread);
+  useEffect(() => {
+    if (wasUnread.current !== unread) refreshReportGoal();
+    wasUnread.current = unread;
+  }, [unread]);
   const goal = authStatus === "authenticated" ? latestGoal : null;
   const { toggleLanguage, chooseLanguage, currentLanguage } = useLanguageToggle();
   const theme = useThemeMode();
@@ -302,7 +308,7 @@ const AppRail: React.FC<Props> = ({
             active={section.active}
             aria-current={section.active ? "page" : undefined}
             aria-label={section.key === "reports" && unread ? t("reportsUnread") : section.label}
-            hint={section.key === "reports" && goal && !unread ? t(...goalText(goal)) : undefined}
+            hint={section.key !== "reports" ? undefined : unread ? t("reportsUnread") : goal ? t(...goalText(goal)) : undefined}
             onClick={section.key === "reports" ? onOpenReports : () => navigate(section.to)}
           />
         ))}
