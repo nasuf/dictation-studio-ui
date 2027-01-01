@@ -29,6 +29,7 @@ export function ModeSelector({ content, selected, change }: {
 }) {
   const { t } = useTranslation();
   const { preferred, available } = reportMode(content);
+  if (available.length < 2) return null;
   return (
     <section className="flex flex-wrap items-center gap-x-5 gap-y-2">
       <div className="flex max-w-full flex-wrap gap-1 rounded-2xl border border-slate-200/60 bg-slate-100 p-1 dark:border-white/10 dark:bg-black/30">
@@ -46,7 +47,7 @@ export function ModeSelector({ content, selected, change }: {
         })}
       </div>
       <div className={`min-w-[14rem] flex-1 ${muted}`}>
-        {content.recent && <p>{t("reportRecent", content.recent)}</p>}
+        <p>{t("reportScope", { videos: content.videos })}</p>
         <div className="flex flex-wrap items-start gap-x-3">
           <span>{t("reportShared")}</span>
           <details>
@@ -62,15 +63,16 @@ export function ModeSelector({ content, selected, change }: {
 export function Sources({ content }: { content: StageContent }) {
   const { t } = useTranslation();
   const source = content.sourceCounts;
-  if (!source) return null;
+  // Worth a line only where earlier saved answers are mixed in
+  if (!source || !(source.savedWords + source.savedSemantic)) return null;
   return (
     <div className={`mt-3 border-t border-indigo-500/10 pt-3 ${muted}`}>
       <div className="flex flex-wrap gap-x-5 gap-y-1">
         {content.sampleCount != null && <strong>{t("reportUnique", { count: content.sampleCount })}</strong>}
-        <span>{t("reportMode_words")} · {t("reportSources", { first: source.firstWords, saved: source.savedWords })}</span>
-        <span>{t("reportMode_semantic")} · {t("reportSources", { first: source.firstSemantic, saved: source.savedSemantic })}</span>
+        {source.firstWords + source.savedWords > 0 && <span>{t("reportMode_words")} · {t("reportSources", { first: source.firstWords, saved: source.savedWords })}</span>}
+        {source.firstSemantic + source.savedSemantic > 0 && <span>{t("reportMode_semantic")} · {t("reportSources", { first: source.firstSemantic, saved: source.savedSemantic })}</span>}
       </div>
-      {(source.savedWords > 0 || source.savedSemantic > 0) && <p className="mt-1">{t("reportSavedHint")}</p>}
+      <p className="mt-1">{t("reportSavedHint")}</p>
     </div>
   );
 }

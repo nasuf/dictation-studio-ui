@@ -1,13 +1,25 @@
 // Sorts the differences of one answer by how they look, so practice can fit them. The type describes the
 // text. It is a likely reason, not a proven one: only a second listen shows whether a word can be heard.
 import type { Grade, GradedToken } from "./grading.ts";
+import { eastAsianDifferences, type WordDifference } from "./eastAsian.ts";
 import {
-  EUROPEAN, fold, isElided, isEuropean, sameEuropeanStem, type EuropeanLanguage,
+  EUROPEAN, europeanSound, fold, isElided, isEuropean, sameEuropeanStem, type EuropeanLanguage,
 } from "./europeanLanguages.ts";
 import { CONTRACTION, FUNCTION_WORDS, cleanWord as clean, sameStem } from "./wordForms.ts";
 
 export const DIFFERENCE_CAUSES = ["gap", "boundary", "weak", "ending", "sound", "word", "spelling"] as const;
 export type DifferenceCause = typeof DIFFERENCE_CAUSES[number];
+
+// Japanese and Korean have particles instead of small words, and endings of their own. The names and advice say so.
+const OWN_TEXTS: Partial<Record<DifferenceCause, [string, string[]]>> = {
+  weak: ["particles", ["ja", "ko"]], ending: ["verbs", ["ja", "ko"]], spelling: ["kana", ["ja"]],
+};
+const ownText = (cause: DifferenceCause, language?: string) => {
+  const [name, languages] = OWN_TEXTS[cause] ?? [];
+  return name && language && languages?.includes(language) ? `${cause}_${name}` : cause;
+};
+export const causeKey = (cause: DifferenceCause, language?: string) => "reportCause_" + ownText(cause, language);
+export const causeTipKey = (cause: DifferenceCause, language?: string) => "reportCauseTip_" + ownText(cause, language);
 
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 // Consecutive words with nothing written for them. Chinese and Japanese are counted in characters.
@@ -77,16 +89,27 @@ function wordCause(expected: string[], typed: string[], european?: EuropeanLangu
   if (answer) {
     if (sameSound(word, answer)) return "spelling";
     if (european ? sameEuropeanStem(fold(word), fold(answer), european) : sameStem(word, answer)) return "ending";
-    if (!isSmall(word, european) && frame(word).length >= 3 && frame(word) === frame(answer)) return "spelling";
+    if (!isSmall(word, european) && (european
+      ? typed.length === 1 && europeanSound(word, european).length >= 2 && europeanSound(word, european) === europeanSound(answer, european)
+      : frame(word).length >= 3 && frame(word) === frame(answer))) return "spelling";
   }
   if (expected.every((item) => isSmall(item, european))) return "weak";
   return answer && similarity(letters(expected), letters(typed)) >= 0.5 ? "sound" : "word";
 }
 
+// Japanese and Korean: each word that differs, with its type. Null for the other languages.
+export const wordDifferences = (grade: Grade, language?: string): WordDifference[] | null =>
+  eastAsianDifferences(grade, language, inGap(grade), (word, typed) => wordCause([clean(word)], typed ? [clean(typed)] : []));
+
 export function diagnoseDifferences(grade: Grade, language?: string): DifferenceCause[] {
   const european = isEuropean(language) ? language : undefined;
   const gaps = inGap(grade);
   const found = new Set<DifferenceCause>(gaps.size ? ["gap"] : []);
+  const words = wordDifferences(grade, language);
+  if (words) {
+    words.forEach(({ cause }) => found.add(cause));
+    return DIFFERENCE_CAUSES.filter((cause) => found.has(cause));
+  }
   const text = (tokens: GradedToken[], indexes: number[]) => indexes.map((i) => clean(tokens[i].word)).filter(Boolean);
   const differences = grade.edits
     .filter((edit) => !edit.expected.length || !edit.expected.every((i) => gaps.has(i)))

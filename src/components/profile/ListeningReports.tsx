@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Modal, Spin } from "antd";
 import {
@@ -16,7 +16,10 @@ import { REPORTS_CHANGED, REPORT_QUEUED } from "@/utils/reportBadge";
 import { AbilityChart, TrendChart } from "./ReportCharts";
 import { MeaningPanel, ModeSelector, PairedPanel, Preliminary, Recommendations, Sources, StageTimeline } from "./ReportModes";
 import { tipKey } from "@/utils/weakPoints";
+import { causeKey } from "@/utils/differenceCauses";
 import DiagnosisPanel from "./DiagnosisPanel";
+import LevelCard from "./LevelCard";
+import WrongPairs from "./WrongPairs";
 import ReportGuide, { EvidenceLadder } from "./ReportGuide";
 import AiNotice from "@/components/AiNotice";
 
@@ -39,21 +42,21 @@ function Failure({ retry }: { retry: () => void }) {
 
 function Progress({ overview, language, refresh }: { overview: ListeningOverview; language: string; refresh: () => void }) {
   const { t } = useTranslation();
-  const { filled, target, videos, left, sentencesLeft, first } = reportProgress(overview, language);
+  const { filled, total, videos, left, sentencesLeft, first } = reportProgress(overview, language);
   const row = overview.languages.find((l) => l.language === language);
   const locked = !overview.full && overview.trialUsed;
   const pending = overview.pending.includes(language);
   return (
-    <section className={`${panel} grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(250px,0.9fr)] lg:items-center`}>
+    <section className={`${panel} grid gap-4 lg:grid-cols-2 lg:gap-8`}>
       <div>
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="font-semibold">{t(first ? "reportFirstTarget" : "reportNextTarget")}</h2>
           <span className={`text-sm font-semibold tabular-nums ${accent}`}>
-            {t("reportProgress", { videos, target })}
+            {first ? t("reportGoalRail", { done: filled, total }) : t("reportProgress", { done: filled, total, videos })}
           </span>
         </div>
         <div className="my-2.5 flex gap-1.5" aria-hidden>
-          {Array.from({ length: overview.interval }, (_, i) => (
+          {Array.from({ length: total }, (_, i) => (
             <span key={i} className={`h-2 flex-1 rounded-full ${i < filled ? "bg-indigo-500" : "bg-slate-200 dark:bg-slate-700"}`} />
           ))}
         </div>
@@ -77,13 +80,12 @@ function Progress({ overview, language, refresh }: { overview: ListeningOverview
             {t("reportQuickProgress", { videos: row?.semanticVideos ?? 0, count: row?.semanticEligible ?? 0 })}
           </p>
         )}
-      </div>
-      <div className={muted}>
+        <div className={`mt-2 ${muted}`}>
         <p>{t("reportRule", { interval: overview.interval, min: overview.minSentences, per: overview.minPerVideo })}</p>
         {!overview.full && <p className={`mt-1 font-medium ${accent}`}>{t(locked ? "reportTrialUsed" : "reportTrial")}</p>}
         {row && (
           <p className="mt-1.5 flex flex-wrap gap-x-3 tabular-nums">
-            {row.words != null && row.semantic != null ? (
+            {row.words != null && row.semantic != null ? (row.semantic > 0 || !!row.saved) && (
               <span>{t("reportAllSamples", { words: row.words, semantic: row.semantic, saved: row.saved ?? 0 })}</span>
             ) : (
               <span>{t("reportAllFirst", { count: row.practiceSentences ?? row.sentences, score: percent(row.accuracy) })}</span>
@@ -91,7 +93,9 @@ function Progress({ overview, language, refresh }: { overview: ListeningOverview
             {row.minutes != null && <span>{t("reportTime", { minutes: row.minutes })}</span>}
           </p>
         )}
+        </div>
       </div>
+      <LevelCard level={row?.level} />
     </section>
   );
 }
@@ -142,6 +146,7 @@ function Summary({ report, mode }: { report: StageReport; mode?: ReportMode }) {
   const semantic = c.semantic;
   const first = c.sourceCounts;
   const comparison = mode === "semantic" ? semantic?.comparison : c.comparison;
+  const shown = (mode !== "semantic" && c.change) || comparison;
   const locale = report.explanationLanguage === "zhTraditional" ? "zh-Hant" : report.explanationLanguage;
   const ai = c.ai && !alternate;
   const measures: [string, string | number][] = mode === "semantic" ? [
@@ -165,7 +170,7 @@ function Summary({ report, mode }: { report: StageReport; mode?: ReportMode }) {
           {t(ai ? "reportCoach" : "reportBasic")}
           {report.trial && <span className="rounded-md bg-indigo-500/10 px-2 py-0.5 text-xs">{t("reportSampleCopy")}</span>}
         </h2>
-        <p className={muted}>{t(first ? "reportAsOfSamples" : "reportAsOf", {
+        <p className={muted}>{t("reportAsOfSamples", {
           date: reportDate(report.createdAt, i18n.language), videos: c.videos,
           sentences: c.sentences, semantic: c.semanticCount,
         })}</p>
@@ -202,9 +207,9 @@ function Summary({ report, mode }: { report: StageReport; mode?: ReportMode }) {
       <details className={`mt-3 ${muted}`}>
         <summary className={`cursor-pointer font-medium ${accent}`}>{t("reportHow")}</summary>
         <p className="mt-1">{c.complete != null && t("reportWeightRule") + " "}{t(first ? "reportSampleRules" : "reportMeasures")}</p>
-        <p className="mt-1">{comparison
+        <p className="mt-1">{c.change && mode !== "semantic" ? t("reportChange", c.change) : comparison
           ? t(mode === "semantic" ? "reportCompareMeaning" : "reportCompare", comparison)
-          : t("reportNoCompare")}{comparison?.changed === false && " " + t("reportWithinNoise", { margin: comparison.margin })}</p>
+          : t("reportNoCompare")}{shown?.changed === false && " " + t("reportWithinNoise", { margin: shown.margin })}</p>
         {mode === "combined" && semantic?.comparison && <p className="mt-1">{t("reportCompareMeaning", semantic.comparison)}</p>}
         {alternate && c.ai && <p className="mt-2" lang={locale}><strong>{t("reportCoach")} · </strong>{c.summary}</p>}
       </details>
@@ -227,7 +232,8 @@ function Examples({ evidence, open, busy }: { evidence: Evidence[]; open: OpenCl
   </>;
 }
 
-function Activities({ report, mode, onSync, pin, onComplete }: {
+function Activities({ report, mode, onSync, pin, onComplete, charts }: {
+  charts: ReactNode;
   report: StageReport;
   mode?: ReportMode;
   onSync: () => void;
@@ -240,6 +246,7 @@ function Activities({ report, mode, onSync, pin, onComplete }: {
   const plan = view?.plan ?? content.plan;
   const focus = view?.focus ?? content.focus;
   const tips = view && mode !== preferred ? view.tips : content.tips;
+  const improved = (content.improved ?? []).filter((item) => !mode || mode === "combined" || item.mode === mode);
   const days = completedPlan(report, mode);
   const words = mode !== "semantic" && (!view || (view.adequate && !!content.views?.words?.adequate));
   const [busy, setBusy] = useState(false);
@@ -303,9 +310,9 @@ function Activities({ report, mode, onSync, pin, onComplete }: {
         <button type="button" aria-label={t("closeModal")} onClick={() => setFailure("")}>×</button>
       </div>}
       {mode === "combined" && <PairedPanel joint={content.joint} open={(evidence) => open({ evidence })} busy={busy} />}
-      {mode !== "semantic" && content.diagnosis && <DiagnosisPanel diagnosis={content.diagnosis} busy={busy}
+      {mode !== "semantic" && content.diagnosis && <DiagnosisPanel diagnosis={content.diagnosis} language={report.language} busy={busy}
         examples={(evidence) => <Examples evidence={evidence} open={open} busy={busy} />}
-        practise={(cause) => open({ cause, view: mode })} />}
+        open={(evidence) => open({ evidence })} practise={(cause) => open({ cause, view: mode })} />}
       {(focus.length > 0 || !view || view.adequate) && <section className={panel}>
         <h2 className="flex items-center gap-2 text-base font-semibold"><ChartBarIcon className={icon} />{t("reportFocus")}</h2>
         {!focus.length ? <p className={`mt-2 ${muted}`}>{content.stage === "collecting" ? t("reportStage_collecting", { needed: content.needed })
@@ -318,8 +325,13 @@ function Activities({ report, mode, onSync, pin, onComplete }: {
                   <div className="flex flex-wrap items-baseline gap-x-3">
                     {item.mode && <span className={`rounded-md bg-slate-500/10 px-1.5 py-0.5 ${muted}`}>{t("reportMode_" + item.mode)}</span>}
                     <h3 className="font-semibold">{t(skillKey(item.key, item.mode))}</h3>
+                    {item.since && <span className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${item.since === "new"
+                      ? "bg-amber-500/10 text-amber-800 dark:text-amber-300" : "bg-slate-500/10 text-slate-700 dark:text-slate-300"}`}>
+                      {t("reportSince_" + item.since)}
+                    </span>}
                     <span className={muted}>{t(item.sentences != null ? "reportWordErrors" : "reportErrorRate", { total: item.total, errors: item.errors, videos: item.videos })}</span>
                   </div>
+                  {!!item.pairs?.length && <WrongPairs pairs={item.pairs} open={(evidence) => open({ evidence })} busy={busy} />}
                   <p className="break-words text-sm leading-relaxed">{item.note ||
                     (item.mode === "semantic" ? t("reportMeaningTip", { skill: t(skillKey(item.key, item.mode)) }) : t(tipKey(item.key, report.language)))}</p>
                   {item.mode === "semantic" && item.evidence[0]?.point && (
@@ -330,7 +342,7 @@ function Activities({ report, mode, onSync, pin, onComplete }: {
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Examples evidence={item.evidence} open={open} busy={busy} />
+                  {!item.pairs?.length && <Examples evidence={item.evidence} open={open} busy={busy} />}
                   <button type="button" className={chip} disabled={busy} onClick={() => open(mode ? { skill: item.key, mode: item.mode } : { skill: item.key })}>
                     <PlayIcon className="h-4 w-4" />{t("coachDrill")}
                   </button>
@@ -339,7 +351,16 @@ function Activities({ report, mode, onSync, pin, onComplete }: {
             ))}
           </ol>
         )}
+        {!!improved.length && <ul className="mt-3 space-y-1 border-t border-slate-200 pt-3 dark:border-white/10">
+          {improved.map((item) => (
+            <li key={`${item.mode}-${item.key}`} className="flex flex-wrap items-center gap-2 text-sm">
+              <CheckIcon className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-400" />
+              {t("reportImproved", { skill: t(skillKey(item.key, item.mode)), previous: item.previous, current: item.current })}
+            </li>
+          ))}
+        </ul>}
       </section>}
+      {charts}
 
       <div className={`grid items-start gap-4 ${words && plan.length ? "lg:grid-cols-2" : ""}`}>
         {words && <section className={panel}>
@@ -395,7 +416,7 @@ function Activities({ report, mode, onSync, pin, onComplete }: {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="sr-only">{t("reportDay", { day: item.day })} </span>
-                      <span className="block font-medium">{item.cause ? t("reportCause_" + item.cause) : item.skill ? t(skillKey(item.skill, item.mode)) : t("packMixed")}</span>
+                      <span className="block font-medium">{item.cause ? t(causeKey(item.cause, report.language)) : item.skill ? t(skillKey(item.skill, item.mode)) : t("packMixed")}</span>
                       <span className={muted}>{item.mode && t("reportMode_" + item.mode) + " · "}{t("reportKind_" + item.kind)}</span>
                     </span>
                     <span className={muted}>~{item.minutes} {t("minutes")}</span>
@@ -502,11 +523,11 @@ function Stage({ meta, live, viewed, refresh, pin }: {
       {mode && <ModeSelector content={content} selected={mode} change={(next) => { pin(); setManual(next); }} />}
       <Summary report={report} mode={mode} />
       {mode && mode !== "words" && content.semantic && <MeaningPanel semantic={content.semantic} />}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <AbilityChart key={mode} abilities={view?.abilities ?? content.abilities} measured={!!content.sourceCounts} />
-        <TrendChart key={live ? revision : "snapshot"} language={report.language} mode={mode} snapshot={live ? undefined : content.trends} />
-      </div>
       <Activities key={mode} report={report} mode={mode} pin={pin} onComplete={saveDays}
+        charts={<div className="grid gap-4 lg:grid-cols-2">
+          <AbilityChart key={mode} abilities={view?.abilities ?? content.abilities} measured={!!content.sourceCounts} />
+          <TrendChart key={live ? revision : "snapshot"} language={report.language} mode={mode} snapshot={live ? undefined : content.trends} />
+        </div>}
         onSync={() => { if (live) setRevision((n) => n + 1); }} />
       {mode && view?.adequate && <Recommendations id={id} mode={mode} />}
     </>

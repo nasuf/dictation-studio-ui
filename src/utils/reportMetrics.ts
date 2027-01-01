@@ -20,10 +20,12 @@ export function reportProgress(overview: ListeningOverview, language: string) {
   const first = !overview.history.some((h) => h.language === language);
   const left = Math.max(0, target - videos);
   const sentencesLeft = first ? Math.max(0, overview.minSentences - sentences) : 0;
+  // A first report may need fewer videos than the later ones
+  const total = first ? Math.max(1, Math.min(target, overview.interval)) : overview.interval;
   return {
-    target, videos, sentences, first, left, sentencesLeft,
-    // Progress in the current interval. Do not roll back to 0 when a report is being written.
-    filled: Math.max(0, Math.min(overview.interval, overview.interval - left)),
+    videos, sentences, first, left, sentencesLeft, total,
+    // New videos since the last report. Do not roll back to 0 when a report is being written.
+    filled: Math.max(0, total - left),
   };
 }
 

@@ -5,11 +5,12 @@ import { reportGoal, type ReportGoal } from "@/utils/reportMetrics";
 
 const REFRESH_MS = 20_000;
 
-// The rail shows the progress of the last video practised, next to the way to the reports
+// The rail shows the progress of the last video practised, or after signing in that of the language practised last
 let current: ReportGoal | null = null;
-let counter: { channelId: string; videoId: string; value: ReportCounter } | null = null;
+let counter: { channelId?: string; videoId?: string; value: ReportCounter } | null = null;
+let account: string | undefined;
 const listeners = new Set<() => void>();
-const load = (channelId: string, videoId: string, wanted: () => boolean) =>
+const load = (channelId: string | undefined, videoId: string | undefined, wanted: () => boolean) =>
   api.getReportCounter(channelId, videoId).then(({ data }) => {
     if (!wanted()) return false;
     counter = { channelId, videoId, value: data };
@@ -25,7 +26,20 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 };
-export const useLatestReportGoal = () => useSyncExternalStore(subscribe, () => current);
+export function useLatestReportGoal(email?: string) {
+  useEffect(() => {
+    if (email === account) return;
+    account = email;
+    counter = null;
+    publish(null);
+    if (!email) return;
+    // A video opened meanwhile knows more
+    void load(undefined, undefined, () => account === email && !counter).then((done) => {
+      if (done && counter) publish(reportGoal(counter.value, 0));
+    });
+  }, [email]);
+  return useSyncExternalStore(subscribe, () => current);
+}
 
 // A report was written or read: the count towards the next one starts, also away from the video
 export function refreshReportGoal() {

@@ -1,5 +1,5 @@
 import { gradeAnswer, type Grade, type GradedToken } from "./grading.ts";
-import { inGap } from "./differenceCauses.ts";
+import { inGap, wordDifferences } from "./differenceCauses.ts";
 import { measureAnswer, type DictationAnalysis, type SentenceAttempt, type WrongSentence } from "./weakPoints.ts";
 
 export interface Clip extends SentenceAttempt {
@@ -24,7 +24,13 @@ function measurementId() {
 }
 
 // Keep only short, aligned contrasts, never a full typed sentence or an unmatched insertion.
-function wordContrasts(grade: Grade) {
+function wordContrasts(grade: Grade, language?: string) {
+  const whole = wordDifferences(grade, language);
+  if (whole) {
+    const seen = new Set<string>();
+    return whole.filter(({ word, typed = "" }) => word && word.length <= 56 && typed.length <= 56 && !/[@:/]/.test(word + typed) &&
+      !seen.has(word) && seen.add(word)).slice(0, 10).map(({ word, typed }) => typed ? { word, typed } : { word });
+  }
   const phrase = (tokens: GradedToken[], indexes: number[]) => {
     if (!indexes.length || indexes.length > 4) return "";
     const parts = indexes.map(i => tokens[i].word.normalize("NFKC").replace(/[’‘]/g,"'")
@@ -63,7 +69,7 @@ export const coachEvent = (index: number, sentence: SentenceAttempt, review: boo
     score: Math.min(grade.edits.length ? 99 : 100, Math.round(grade.completionPercentage)),
     units: Math.max(1, grade.units),
     review: review || !!listening.second,
-    wrongWords: wordContrasts(grade),
+    wrongWords: wordContrasts(grade, sentence.language),
     ...skills,
     details: { ...details, ...listening },
   };

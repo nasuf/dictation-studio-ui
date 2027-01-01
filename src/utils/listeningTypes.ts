@@ -32,6 +32,20 @@ export type Ability = {
   high?: number | null;
 };
 
+// Written wrong: `typed` is missing where nothing was written for the word
+export type WrongPair = Evidence & { word: string };
+
+// The match rate to expect on a video of `level`, and the range it is likely in
+export type LevelEstimate = { level: number; score: number; low: number; high: number };
+export type DictationLevel = { settled: false; videos: number; sentences: number } | LevelEstimate & {
+  settled: true;
+  videos: number;
+  sentences: number;
+  early: boolean;
+  levels: LevelEstimate[];
+  history: (LevelEstimate & { videos: number })[];
+};
+
 export type Focus = {
   key: string;
   mode?: AttemptMode;
@@ -42,12 +56,15 @@ export type Focus = {
   note?: string;
   sentences?: number;
   tentative?: boolean;
+  pairs?: WrongPair[];
+  // Against the previous report
+  since?: "new" | "still";
 };
 
 export type Diagnosis = {
   count: number;
   differing: number;
-  causes: { key: DifferenceCause; sentences: number; videos: number; share: number; evidence: Evidence[] }[];
+  causes: { key: DifferenceCause; sentences: number; videos: number; share: number; evidence: Evidence[]; pairs?: WrongPair[] }[];
   length: { limit: number; short: { total: number; gaps: number }; long: { total: number; gaps: number } } | null;
   listens: { count: number; average: number; once: number; slowed: number } | null;
   second: {
@@ -162,6 +179,10 @@ export type StageContent = {
   incomplete?: number;
   reviewCount?: number;
   diagnosis?: Diagnosis | null;
+  // Since the reports allow for the difficulty of the videos
+  level?: DictationLevel | null;
+  change?: ReportComparison | null;
+  improved?: { key: string; mode?: AttemptMode; previous: number; current: number }[];
 };
 
 export type StageMeta = {
@@ -186,6 +207,7 @@ export type StageReport = StageMeta & {
 
 export type LanguageProgress = {
   language: string;
+  level?: DictationLevel | null;
   practiceVideos?: number;
   practiceSentences?: number;
   videos: number;

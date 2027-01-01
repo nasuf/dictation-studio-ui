@@ -12,6 +12,7 @@ import { fallbackThumbnail, thumbnailUrl, WIDE_THUMBNAIL } from "@/utils/image";
 import { AiQuota, DictationSummary, RecommendedVideo, VideoRecommendations } from "@/utils/type";
 import { CoachHistory } from "./CoachPractice";
 import { answerId, focusRows, priorities, reportData } from "@/utils/coach";
+import { causeKey, causeTipKey } from "@/utils/differenceCauses";
 import type { TranscriptItem } from "@/utils/type";
 import { type DictationAnalysis, tipKey } from "@/utils/weakPoints";
 import { AI_CARD_CLASS, AiGlow, QuotaDots, UpgradeLink } from "./InsightsPanel";
@@ -315,12 +316,12 @@ const DictationSummaryModal: React.FC<Props> = ({
                 <li key={key} className="flex items-center justify-between gap-3 py-2 last:pb-0">
                   <div className="min-w-0">
                     <p className="font-medium text-gray-800 dark:text-gray-100">
-                      {t("reportCause_" + key)}
+                      {t(causeKey(key, language))}
                       <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">
                         {t("summaryCauseCount", { count: indexes.length })}
                       </span>
                     </p>
-                    <p className="text-xs text-gray-600 dark:text-gray-300">{t("reportCauseTip_" + key)}</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-300">{t(causeTipKey(key, language))}</p>
                   </div>
                   {key !== "spelling" && (
                     <button type="button" onClick={() => onPractice(indexes.slice(0, MAX_CAUSE_PRACTICE))}

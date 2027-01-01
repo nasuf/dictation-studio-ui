@@ -2077,7 +2077,7 @@ const VideoMain: React.ForwardRefRenderFunction<
         />
       )}
       {summaryAnalysis && (
-        <EarlySummary open={isEarlySummaryOpen} analysis={summaryAnalysis} onContinue={leaveEarlySummary}
+        <EarlySummary open={isEarlySummaryOpen} analysis={summaryAnalysis} language={channel?.language} onContinue={leaveEarlySummary}
           report={<ReportProgress goal={goal} />}
           onRetry={(indexes) => {
             setIsEarlySummaryOpen(false);

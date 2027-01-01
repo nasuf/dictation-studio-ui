@@ -2,14 +2,16 @@ import type { ReactNode } from "react";
 import { Modal } from "antd";
 import { useTranslation } from "react-i18next";
 import { focusRows } from "@/utils/coach";
+import { causeKey, causeTipKey } from "@/utils/differenceCauses";
 import type { DictationAnalysis } from "@/utils/weakPoints";
 
 const RETRY = 3;
 
 // A first look back after ten sentences, long before the full summary: worked out here, nothing is spent on it
-export default function EarlySummary({ open, analysis, onContinue, onRetry, report }: {
+export default function EarlySummary({ open, analysis, language, onContinue, onRetry, report }: {
   open: boolean;
   analysis: DictationAnalysis;
+  language?: string;
   onContinue: () => void;
   onRetry: (indexes: number[]) => void;
   report?: ReactNode;
@@ -27,8 +29,8 @@ export default function EarlySummary({ open, analysis, onContinue, onRetry, repo
         {!rows.length && <p>{t("earlySummaryPerfect")}</p>}
         {cause && (
           <section>
-            <h3 className="font-semibold">{t("earlySummaryCause", { cause: t("reportCause_" + cause.key), count: cause.indexes.length })}</h3>
-            <p className="mt-1 text-gray-600 dark:text-gray-300">{t("reportCauseTip_" + cause.key)}</p>
+            <h3 className="font-semibold">{t("earlySummaryCause", { cause: t(causeKey(cause.key, language)), count: cause.indexes.length })}</h3>
+            <p className="mt-1 text-gray-600 dark:text-gray-300">{t(causeTipKey(cause.key, language))}</p>
           </section>
         )}
         {rows.length > 0 && (

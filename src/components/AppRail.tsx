@@ -125,14 +125,13 @@ const AppRail: React.FC<Props> = ({
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const authStatus = useSelector((state: RootState) => state.user.authStatus);
   const unread = useReportBadge(authStatus === "authenticated" ? userInfo?.email : undefined);
-  const latestGoal = useLatestReportGoal();
+  const goal = useLatestReportGoal(authStatus === "authenticated" ? userInfo?.email : undefined);
   // The mark comes when a report is written and goes when it is read; the count starts again
   const wasUnread = useRef(unread);
   useEffect(() => {
     if (wasUnread.current !== unread) refreshReportGoal();
     wasUnread.current = unread;
   }, [unread]);
-  const goal = authStatus === "authenticated" ? latestGoal : null;
   const { toggleLanguage, chooseLanguage, currentLanguage } = useLanguageToggle();
   const theme = useThemeMode();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
@@ -198,9 +197,9 @@ const AppRail: React.FC<Props> = ({
       icon: (
         <span className="relative inline-flex">
           <FileTextOutlined />
-          {goal && !unread && (
+          {goal && (
             <svg aria-hidden="true" viewBox="0 0 32 32" className="pointer-events-none absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 -rotate-90">
-              <circle cx="16" cy="16" r="14.5" fill="none" strokeWidth="1.5" className="stroke-gray-300 dark:stroke-gray-600" />
+              <circle cx="16" cy="16" r="14.5" fill="none" strokeWidth="2" className="stroke-gray-300 dark:stroke-gray-500" />
               <circle cx="16" cy="16" r="14.5" fill="none" strokeWidth="2" strokeLinecap="round" pathLength={100} strokeDasharray={`${(goal.done / goal.total) * 100} 100`} className={goal.done ? "stroke-indigo-500" : "stroke-transparent"} />
             </svg>
           )}

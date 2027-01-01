@@ -255,6 +255,22 @@ export function sameEuropeanStem(a: string, b: string, language: EuropeanLanguag
   }
   return false;
 }
+// How a word is said, roughly: two spellings with the same result cannot be told apart by ear. Vowels count,
+// unlike in English, because these languages write them as they sound.
+const SOUNDS: Record<EuropeanLanguage, [RegExp, string][]> = {
+  es: [[/ch/g, "C"], [/h/g, ""], [/v/g, "b"], [/ll/g, "y"], [/qu(?=[ei])/g, "k"], [/gu(?=[ei])/g, "G"], [/g(?=[ei])/g, "j"],
+    [/c(?=[ei])|z/g, "s"], [/c/g, "k"], [/x/g, "ks"], [/^r|(?<=[nls])r/g, "R"], [/rr/g, "R"], [/y$/, "i"], [/([^R])\1+/g, "$1"]],
+  de: [[/sch/g, "S"], [/chs/g, "ks"], [/ph|v/g, "f"], [/th|dt/g, "t"], [/ck|q(?=u)/g, "k"], [/tz|ts|c(?=[ei])/g, "z"], [/x/g, "ks"],
+    [/c(?!h)/g, "k"], [/ai|ay|ey/g, "ei"], [/aeu|oi|oy/g, "eu"], [/ieh|ih|ie/g, "i"], [/(?<=[aeiou])h(?![aeiou])/g, ""], [/y/g, "u"],
+    [/aa/g, "a"], [/ee/g, "e"], [/oo/g, "o"], [/d$/, "t"], [/b$/, "p"], [/g$/, "k"], [/([^aeiou])\1+/g, "$1"]],
+  fr: [[/ph/g, "f"], [/ch/g, "S"], [/gn/g, "N"], [/h/g, ""], [/qu|q/g, "k"], [/eau|au/g, "o"], [/gu(?=[eiy])/g, "G"], [/ge(?=[ao])|g(?=[eiy])/g, "j"],
+    [/(?<=[aeiouy])s(?=[aeiouy])/g, "z"], [/c(?=[eiy])|ss/g, "s"], [/c/g, "k"], [/t(?=ion)/g, "s"],
+    [/(?:ain|ein|aim|yn|ym|im|in)(?![aeiouy])/g, "I"], [/(?:en|em|am|an)(?![aeiouymn])/g, "A"], [/(?:on|om)(?![aeiouymnAIO])/g, "O"],
+    [/(?:es|[xstdpze])$/, ""],
+    [/ai|ei/g, "e"], [/oeu/g, "eu"], [/y/g, "i"], [/(.)\1+/g, "$1"]],
+};
+export const europeanSound = (word: string, language: EuropeanLanguage) =>
+  SOUNDS[language].reduce((text, [pattern, by]) => text.replace(pattern, by), fold(word).replace(/[^a-z]/g, ""));
 // French words run into the next one: j'ai, l'école, qu'il
 export const isElided = (word: string, language: EuropeanLanguage) =>
   language === "fr" && /^(?:[cdjlmnst]|qu|jusqu|lorsqu|puisqu)'\p{L}/u.test(word);

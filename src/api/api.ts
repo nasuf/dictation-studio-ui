@@ -128,8 +128,9 @@ export const api = {
   // left: the learner has just left a video, so a report that is due need not wait any longer
   getReportBadge: (left = false) =>
     axiosInstance.get<{unread:boolean;pending:boolean}>(stages + "/badge", { params: left ? { left: 1 } : undefined }),
-  getReportCounter: (channelId: string, videoId: string) =>
-    axiosInstance.get<ReportCounter>(`${stages}/progress/${channelId}/${videoId}`),
+  // Without a video: the language practised last
+  getReportCounter: (channelId?: string, videoId?: string) =>
+    axiosInstance.get<ReportCounter>(`${stages}/progress${channelId && videoId ? `/${channelId}/${videoId}` : ""}`),
   getListeningReport: (id: number, language?: string) => axiosInstance.get<StageReport>(stages + "/" + id, { params: { language } }),
   readListeningReport: (id: number) => axiosInstance.post(stages + "/" + id + "/read"),
   retryListeningReport: (language: string) => axiosInstance.post(stages + "/retry", { language }),

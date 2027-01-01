@@ -35,6 +35,14 @@ test("five videos alone do not unlock the initial report and the counter advance
   assert.equal(again.filled, 2);
   assert.equal(again.left, 3);
   assert.equal(again.sentencesLeft, 0);
+  assert.equal(again.total, 5);
+  assert.equal(again.videos, 7);
+  // Six videos in the first report, none since: nothing new yet, five to go
+  const fresh = reportProgress({ ...overview, languages: [{ ...overview.languages[0], videos: 6, next: 11 }] }, "ja");
+  assert.deepEqual([fresh.filled, fresh.total, fresh.left, fresh.videos], [0, 5, 5, 6]);
+  // A free account whose videos are in two languages needs fewer for its first report
+  const few = reportProgress({ ...overview, history: [], languages: [{ ...overview.languages[1], videos: 2, next: 3 }] }, "zh");
+  assert.deepEqual([few.filled, few.total, few.left], [2, 3, 1]);
 });
 
 test("trend windows preserve UTC gaps and recorded zeroes, never zero-fill missing dates", () => {

@@ -1,7 +1,7 @@
 // Diagnose differences in the submitted text. Listening, memory and spelling can all produce
 // the same difference, so no category claims to know the learner's cause.
 import { gradeAnswer, type Grade, type GradeEdit, type GradedToken } from "./grading.ts";
-import { DIFFERENCE_CAUSES, diagnoseDifferences, inGap, type DifferenceCause } from "./differenceCauses.ts";
+import { DIFFERENCE_CAUSES, diagnoseDifferences, inGap, wordDifferences, type DifferenceCause } from "./differenceCauses.ts";
 import { numericWord } from "./englishNumbers.ts";
 import {
   EUROPEAN, fold, isElided, isEuropean, isInflected, isNumberWord, sameEuropeanStem, type EuropeanLanguage,
@@ -236,6 +236,9 @@ function inspect(sentence: SentenceAttempt, grade: Grade, answered: boolean) {
   const errors = new Set<WeakPointKey>();
   const words: SentenceDiagnosis["words"] = [];
   const gaps = inGap(grade);
+  // 昨日 written きのう was understood: it costs points, but says nothing against the learner's time words
+  const respelled = new Set((answered ? wordDifferences(grade, sentence.language) : null)?.flatMap(({ cause, tokens }) =>
+    cause === "spelling" ? tokens : []));
   const contrasts = new Map<number, WeakPointKey>();
   const endings = new Set<number>();
   const inserted: WeakPointKey[] = [];
@@ -260,7 +263,7 @@ function inspect(sentence: SentenceAttempt, grade: Grade, answered: boolean) {
       const kind = cue && edit.kind === "near" ? "replacement" : edit.kind;
       const gap = edit.expected.length > 0 && edit.expected.every((index) => gaps.has(index));
       words.push({ word, typed, key, kind, missed: kind === "missing", impact: !!cue, ...(gap && { gap }) });
-      if (gap) continue;
+      if (gap || (edit.expected.length > 0 && edit.expected.every((index) => respelled.has(index)))) continue;
       if (key) errors.add(key);
       edit.expected.forEach((index) => {
         if (contrast) contrasts.set(index, contrast);
@@ -303,7 +306,13 @@ function inspect(sentence: SentenceAttempt, grade: Grade, answered: boolean) {
       if (matched) ok++;
       if (quick) count("fastSentences", matched);
       const cue = reference.get(i);
-      if (cue) count(cue, matched);
+      if (cue && sentence.language === "ja") {
+        // Japanese is split by character: 昨日 is one time word, not two
+        if (i > 0 && reference.get(i - 1) === cue && !gaps.has(i - 1)) return;
+        let whole = true;
+        for (let j = i; reference.get(j) === cue && !gaps.has(j); j++) whole &&= grade.transcriptResult[j].status === "correct" || respelled.has(j);
+        count(cue, whole);
+      } else if (cue) count(cue, matched || respelled.has(i));
       const bare = european ? fold(form) : form;
       if (european ? !/^\p{Script=Latin}/u.test(bare) || isNumberWord(bare, european) : !latin(form)) return;
       const functional = (european ? EUROPEAN[european].functionWords : FUNCTION_WORDS).has(bare);
